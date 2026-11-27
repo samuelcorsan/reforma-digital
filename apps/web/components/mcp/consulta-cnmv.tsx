@@ -6,7 +6,7 @@ import Link from 'next/link';
 
 export type ConsultaParams = Record<string, string | string[] | undefined>;
 
-const path = '/developers/mcp/cnmv';
+const path = '/developers/mcp/cnmv/pruebas';
 const dateFormat = new Intl.DateTimeFormat('es-ES', {
   day: 'numeric',
   month: 'short',

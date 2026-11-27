@@ -12,6 +12,7 @@ import { POST as contratacion } from '../../app/mcp/contratacion/route';
 import type { StaticImageData } from 'next/image';
 import type { Category } from './categorias';
 import congresoEscena from './escenas/congreso.png';
+import cnmvEscena from './escenas/cnmv.webp';
 import renfeEscena from './escenas/renfe.png';
 import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
@@ -31,7 +32,8 @@ type Servidor = {
   /** Imagen de `public/`. */
   logo: { src: string };
   /** Un asistente usando el servidor. Es una imagen, no código: los datos son ilustrativos. */
-  escena: StaticImageData | null;
+  escena: StaticImageData;
+  escenaAlt?: string;
   examples: string[];
 };
 
@@ -184,7 +186,9 @@ const servidores: Servidor[] = [
     name: 'CNMV',
     category: 'finanzas',
     logo: { src: '/organismos/cnmv.png' },
-    escena: null,
+    escena: cnmvEscena,
+    escenaAlt:
+      'Ejemplo de una consulta sobre Repsol. Sobre la línea de cotización aparecen triángulos verdes hacia arriba para las compras y rojos hacia abajo para las ventas. Datos simulados.',
     summary:
       'Notificaciones de operaciones de directivos y personas vinculadas. Busca por empresa y fecha, consulta las operaciones declaradas y abre el documento original de la CNMV. Datos normalizados por OpenInsider.',
     examples: [
