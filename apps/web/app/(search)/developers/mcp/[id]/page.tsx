@@ -219,6 +219,14 @@ export default async function Page({ params }: Props) {
           <p className="mt-5 max-w-[65ch] text-lg leading-relaxed text-muted-foreground">
             {server.summary}
           </p>
+          {process.env.NODE_ENV === 'development' && server.id === 'cnmv' && (
+            <Link
+              className="mt-3 inline-block text-sm underline underline-offset-4"
+              href={path + '/pruebas?emisor=Repsol'}
+            >
+              Probar con Repsol
+            </Link>
+          )}
         </div>
 
         {/* En escritorio se queda fija a la derecha mientras baja el resto. */}

@@ -1,18 +1,9 @@
-import { POST as cnmv } from '../../app/mcp/cnmv/route';
-import { POST as congreso } from '../../app/mcp/congreso/route';
-import { POST as renfe } from '../../app/mcp/renfe/route';
-import { POST as boe } from '../../app/mcp/boe/route';
-import { POST as carburantes } from '../../app/mcp/carburantes/route';
-import { POST as ine } from '../../app/mcp/ine/route';
-import { POST as alsa } from '../../app/mcp/alsa/route';
-import { POST as eustat } from '../../app/mcp/eustat/route';
-import { POST as redElectrica } from '../../app/mcp/red-electrica/route';
-import { POST as catastro } from '../../app/mcp/catastro/route';
-import { POST as contratacion } from '../../app/mcp/contratacion/route';
 import type { StaticImageData } from 'next/image';
 import type { Category } from './categorias';
-import congresoEscena from './escenas/congreso.png';
+import { mensajeRpc } from './rpc';
+import { handlers } from './servidores';
 import cnmvEscena from './escenas/cnmv.webp';
+import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
 import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
@@ -22,6 +13,9 @@ import eustatEscena from './escenas/eustat.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
 import contratacionEscena from './escenas/contratacion.png';
+import subvencionesEscena from './escenas/subvenciones.png';
+import municipiosEscena from './escenas/municipios.png';
+import traficoEscena from './escenas/trafico.png';
 
 /** Lo que el servidor no sabe de sí mismo; las herramientas se le preguntan a él (`servers()`). */
 type Servidor = {
@@ -124,6 +118,21 @@ const servidores: Servidor[] = [
     ],
   },
   {
+    id: 'municipios',
+    name: 'Ayuntamientos',
+    category: 'administracion-local',
+    // Sin organismo único: un edificio público (Lucide).
+    logo: { src: '/mcp/municipios.svg' },
+    escena: municipiosEscena,
+    summary:
+      'Deuda, pago a proveedores, cuentas, impuestos, contratos, subvenciones y sueldos de cada ayuntamiento de España, comparados con los de su tamaño.',
+    examples: [
+      '¿Cuánto debe mi ayuntamiento por vecino y cuánto tarda en pagar a sus proveedores?',
+      '¿Cuánto cobra el alcalde de Badalona y cuál es el tope legal?',
+      '¿Qué ayuntamientos de Huelva de más de 20.000 habitantes gestionan peor su dinero?',
+    ],
+  },
+  {
     id: 'carburantes',
     name: 'Precios de carburantes',
     category: 'consumo',
@@ -182,6 +191,35 @@ const servidores: Servidor[] = [
     ],
   },
   {
+    id: 'subvenciones',
+    name: 'Subvenciones públicas',
+    category: 'ayudas',
+    logo: { src: '/organismos/igae.png' },
+    escena: subvencionesEscena,
+    summary:
+      'Las convocatorias de subvenciones y ayudas de todas las administraciones, con su plazo de solicitud, y las concesiones a entidades.',
+    examples: [
+      '¿Qué ayudas para rehabilitar viviendas hay abiertas en Euskadi?',
+      '¿Qué subvenciones de eficiencia energética ha convocado el Estado este año?',
+      '¿Qué ayudas a la contratación puede pedir una pyme en Gipuzkoa?',
+    ],
+  },
+  {
+    id: 'trafico',
+    name: 'Tráfico',
+    category: 'transporte',
+    // Sin logo propio: un cono de tráfico (Lucide).
+    logo: { src: '/mcp/trafico.svg' },
+    escena: traficoEscena,
+    summary:
+      'Las incidencias de tráfico activas que publica la DGT cada minuto, por carretera y tramo de puntos kilométricos, por provincia o cerca de unas coordenadas. La DGT solo publica la severidad de una parte de las incidencias, y el feed no incluye lo gestionado por la SCT ni por el Gobierno Vasco: la nota viaja con cada respuesta.',
+    examples: [
+      '¿Hay algo en la AP-7 entre el PK 680 y el 700?',
+      '¿Qué retenciones hay ahora mismo en la provincia de Valencia?',
+      '¿Hay alguna incidencia cerca de las coordenadas 41.3874, 2.1686?',
+    ],
+  },
+  {
     id: 'cnmv',
     name: 'CNMV',
     category: 'finanzas',
@@ -218,24 +256,13 @@ export type McpServer = Servidor & { tools: Tool[] };
 type Entry = Servidor & { handler: (request: Request) => Promise<Response> };
 
 // Las herramientas se le piden al propio servidor (`servers()`), así la ficha no puede quedarse atrás.
-const handlers: Record<string, Entry['handler']> = {
-  congreso,
-  renfe,
-  boe,
-  ine,
-  eustat,
-  catastro,
-  carburantes,
-  'red-electrica': redElectrica,
-  alsa,
-  contratacion,
-  cnmv,
-};
 const entries: Entry[] = servidores.map((s) => {
-  const handler = handlers[s.id];
+  const handler = handlers.get(s.id);
   if (!handler) throw new Error(`Falta el handler del servidor MCP ${s.id}`);
   return { ...s, handler };
 });
+for (const id of handlers.keys())
+  if (!entries.some((e) => e.id === id)) throw new Error(`Falta la ficha del servidor MCP ${id}`);
 
 /** Ids de los servidores reales, para el sitemap y las rutas estáticas. */
 export const serverIds = entries.map(({ id }) => id);
@@ -256,12 +283,7 @@ async function rpc(
       body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
     }),
   );
-  const text = await response.text();
-  // Sin sesión el SDK puede responder como evento SSE: el JSON va en la línea `data:`.
-  const body = JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text) as {
-    result?: unknown;
-    error?: { message: string };
-  };
+  const body = mensajeRpc(await response.text());
   if (!response.ok || !body.result) throw new Error(`MCP ${method}: ${body.error?.message}`);
   return body.result;
 }

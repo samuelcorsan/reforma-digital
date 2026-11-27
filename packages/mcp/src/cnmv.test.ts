@@ -51,8 +51,18 @@ describe('CNMV', () => {
     const mock = source(page([]));
     await buscarNotificaciones({ vigencia: 'todas' });
     const url = mock.mock.calls[0]?.[0];
-    expect(url).toBeInstanceOf(URL);
-    expect((url as URL).searchParams.get('amendment_scope')).toBe('all');
+    if (!(url instanceof URL)) throw new Error('Se esperaba una petición con URL.');
+    expect(url.searchParams.get('amendment_scope')).toBe('all');
+  });
+
+  it('uses a canonical issuer id as returned by the source, including encoded characters', async () => {
+    const id = 'issuer:es:emisor%20de~ejemplo';
+    const mock = source(page([]));
+    await buscarNotificaciones({ emisor: id });
+    const url = mock.mock.calls[0]?.[0];
+    if (!(url instanceof URL)) throw new Error('Se esperaba una petición con URL.');
+    expect(url.pathname).toMatch(/\/filings$/);
+    expect(url.searchParams.get('issuer_id')).toBe(id);
   });
 
   it('asks for an issuer when the name is ambiguous', async () => {
@@ -67,6 +77,57 @@ describe('CNMV', () => {
       emisores: expect.any(Array),
     });
     expect(mock).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves the declared nature of a non-purchase and rejects malformed document links', async () => {
+    const filing = {
+      jurisdiction: 'ES',
+      source_authority: 'CNMV',
+      source_filing_id: '123',
+      issuer_id: 'issuer:es:ejemplo',
+      issuer_name: 'Emisor de ejemplo',
+      insider_name: null,
+      published_at: '2026-11-18T17:00:00',
+      transactions_count: 1,
+      is_effective: true,
+      amends_filing_id: null,
+      amended_by_filing_ids: [],
+      amendment_resolution_state: 'NOT_AMENDMENT',
+      source_document_url: null,
+    };
+    source(
+      Response.json(filing),
+      page([
+        {
+          filing_id: 'filing:es:123',
+          jurisdiction: 'ES',
+          source_authority: 'CNMV',
+          executed_at: null,
+          direction: 'BUY',
+          direction_label: null,
+          source_native_transaction_nature: 'Donación',
+          instrument_id: null,
+          quantity: '33',
+          unit_price: null,
+          currency: null,
+        },
+      ]),
+      Response.json({ ...filing, source_document_url: 'enlace incompleto' }),
+    );
+    const result = await verNotificacion({ registro: '123' });
+    expect(result.notificacion.published_at).toBe('2026-11-18T17:00:00Z');
+    expect(result.operaciones[0]?.source_native_transaction_nature).toBe('Donación');
+    await expect(verNotificacion({ registro: '123' })).rejects.toThrow('formato');
+  });
+
+  it('distinguishes a missing filing from an unavailable collection', async () => {
+    source(new Response(null, { status: 404 }), new Response(null, { status: 404 }));
+    await expect(verNotificacion({ registro: '123' })).rejects.toThrow(
+      'No se ha encontrado la notificación',
+    );
+    await expect(buscarNotificaciones({})).rejects.toThrow(
+      'OpenInsider no ha podido atender la consulta',
+    );
   });
 
   it('rejects foreign or malformed filings and distinguishes upstream failure from an empty page', async () => {

@@ -140,9 +140,11 @@ export function createCongresoMcp(api: CongresoApi) {
 export { createBoeMcp } from './boe';
 export { createCarburantesMcp } from './carburantes';
 export { createCatastroMcp } from './catastro';
+export { createCnmvMcp, buscarNotificaciones, verNotificacion } from './cnmv';
 export { createContratacionMcp } from './contratacion';
 export { createEustatMcp } from './eustat';
 export { createIneMcp } from './ine';
 export { createRedElectricaMcp } from './red-electrica';
-
-export { createCnmvMcp, buscarNotificaciones, verNotificacion } from './cnmv';
+export { createTraficoMcp } from './trafico';
+export { createSubvencionesMcp } from './subvenciones';
+export { createMunicipiosMcp } from './municipios';

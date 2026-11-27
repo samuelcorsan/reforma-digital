@@ -5,13 +5,15 @@ const source = 'Fuente original: CNMV. Datos normalizados por OpenInsider.';
 const filters = { jurisdiction: 'ES', source_authority: 'CNMV' };
 const register = z.string().regex(/^\d{1,20}$/, 'Introduce el número de registro de la CNMV.');
 const cursor = z.string().min(1).max(4096).optional();
-const issuerId = z.string().regex(/^issuer:es:[\w.-]+$/i);
+const issuerId = z
+  .string()
+  .max(255)
+  .regex(/^issuer:[^\s]+$/);
 const search = z.object({
   emisor: z
     .string()
     .trim()
-    .min(3)
-    .max(200)
+    .pipe(z.union([issuerId, z.string().min(3).max(200)]))
     .optional()
     .describe('Nombre de empresa o identificador de emisor.'),
   vigencia: z
@@ -26,15 +28,21 @@ const search = z.object({
 });
 const detail = z.object({ registro: register, cursor: cursor.describe('Página de operaciones.') });
 const issuer = z.object({ id: issuerId, display_name: z.string() });
-const pdf = z.url().refine((value) => {
-  const url = new URL(value);
+const pdf = z.string().refine((value) => {
+  const url = URL.parse(value);
   return (
+    url !== null &&
     url.protocol === 'https:' &&
     ['www.cnmv.es', 'cnmv.es'].includes(url.hostname) &&
     !url.username &&
     !url.password
   );
 });
+// OpenInsider también conserva fechas UTC sin sufijo en registros históricos.
+const timestamp = z.iso
+  .datetime({ offset: true, local: true })
+  .transform((value) => (/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z'))
+  .nullable();
 const filing = z.object({
   jurisdiction: z.literal('ES'),
   source_authority: z.literal('CNMV'),
@@ -42,7 +50,7 @@ const filing = z.object({
   issuer_id: issuerId,
   issuer_name: z.string(),
   insider_name: z.string().nullable(),
-  published_at: z.string().nullable(),
+  published_at: timestamp,
   transactions_count: z.number().int().nonnegative(),
   is_effective: z.boolean(),
   amends_filing_id: z.string().nullable(),
@@ -54,8 +62,10 @@ const operation = z.object({
   filing_id: z.string(),
   jurisdiction: z.literal('ES'),
   source_authority: z.literal('CNMV'),
-  executed_at: z.string().nullable(),
+  executed_at: timestamp,
   direction: z.string().nullable(),
+  direction_label: z.string().nullable(),
+  source_native_transaction_nature: z.string().nullable(),
   instrument_id: z.string().nullable(),
   quantity: z.string().nullable(),
   unit_price: z.string().nullable(),
@@ -72,14 +82,8 @@ function page<T extends z.ZodType>(item: T) {
 async function read<T extends z.ZodType>(path: string, query: URLSearchParams, schema: T) {
   const key = process.env.OPENINSIDER_API_KEY;
   if (!key) throw new SourceError('Falta configurar la clave de OpenInsider en el servidor.');
-  const url = new URL(
-    (process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/partners/cnmv/v1').replace(
-      /\/$/,
-      '',
-    ) +
-      '/' +
-      path,
-  );
+  const base = process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/partners/cnmv/v1';
+  const url = new URL(`${base.replace(/\/$/, '')}/${path}`);
   url.search = query.toString();
   let response;
   try {
@@ -92,7 +96,8 @@ async function read<T extends z.ZodType>(path: string, query: URLSearchParams, s
   } catch {
     throw new SourceError('OpenInsider no responde. Vuelve a intentarlo en unos minutos.');
   }
-  if (response.status === 404) throw new SourceError('No se ha encontrado la notificación.');
+  if (response.status === 404 && path.startsWith('filings/'))
+    throw new SourceError('No se ha encontrado la notificación.');
   if (response.status === 429)
     throw new SourceError('Se ha alcanzado la cuota de OpenInsider. Prueba más tarde.');
   if (!response.ok)
