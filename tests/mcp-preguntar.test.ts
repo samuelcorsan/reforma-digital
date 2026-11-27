@@ -58,6 +58,10 @@ describe('preguntar a la biblioteca MCP', () => {
       'contratacion',
       'subvenciones',
       'trafico',
+      'idescat',
+      'borme',
+      'presupuestos',
+      'serpavi',
       'cnmv',
       'ninguno',
     ]);

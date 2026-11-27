@@ -1,5 +1,5 @@
 import type { StaticImageData } from 'next/image';
-import type { Category } from './categorias';
+import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import cnmvEscena from './escenas/cnmv.webp';
@@ -16,12 +16,17 @@ import contratacionEscena from './escenas/contratacion.png';
 import subvencionesEscena from './escenas/subvenciones.png';
 import municipiosEscena from './escenas/municipios.png';
 import traficoEscena from './escenas/trafico.png';
+import idescatEscena from './escenas/idescat.png';
+import bormeEscena from './escenas/borme.png';
+import presupuestosEscena from './escenas/presupuestos.png';
+import serpaviEscena from './escenas/serpavi.png';
 
 /** Lo que el servidor no sabe de sí mismo; las herramientas se le preguntan a él (`servers()`). */
 type Servidor = {
   id: string;
   name: string;
   category: Category;
+  ambito: Ambito;
   summary: string;
   /** Imagen de `public/`. */
   logo: { src: string };
@@ -36,6 +41,7 @@ const servidores: Servidor[] = [
     id: 'congreso',
     name: 'Congreso de los Diputados',
     category: 'parlamento',
+    ambito: { tipo: 'estatal' },
     // El hemiciclo de la portada, como un sol que sale.
     logo: { src: '/congreso/hemiciclo.svg' },
     escena: congresoEscena,
@@ -51,6 +57,7 @@ const servidores: Servidor[] = [
     id: 'renfe',
     name: 'RENFE',
     category: 'transporte',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/renfe.png' },
     escena: renfeEscena,
     summary:
@@ -65,6 +72,7 @@ const servidores: Servidor[] = [
     id: 'boe',
     name: 'BOE',
     category: 'normativa',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/boe-sello.png' },
     escena: boeEscena,
     summary:
@@ -79,6 +87,7 @@ const servidores: Servidor[] = [
     id: 'ine',
     name: 'INE',
     category: 'estadistica',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/ine.svg' },
     escena: ineEscena,
     summary:
@@ -93,6 +102,7 @@ const servidores: Servidor[] = [
     id: 'eustat',
     name: 'Eustat',
     category: 'estadistica',
+    ambito: { tipo: 'autonomico', territorio: 'País Vasco' },
     logo: { src: '/organismos/eustat.png' },
     escena: eustatEscena,
     summary:
@@ -107,6 +117,7 @@ const servidores: Servidor[] = [
     id: 'catastro',
     name: 'Catastro',
     category: 'vivienda',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/catastro.png' },
     escena: catastroEscena,
     summary:
@@ -121,6 +132,7 @@ const servidores: Servidor[] = [
     id: 'municipios',
     name: 'Ayuntamientos',
     category: 'administracion-local',
+    ambito: { tipo: 'estatal' },
     // Sin organismo único: un edificio público (Lucide).
     logo: { src: '/mcp/municipios.svg' },
     escena: municipiosEscena,
@@ -136,6 +148,7 @@ const servidores: Servidor[] = [
     id: 'carburantes',
     name: 'Precios de carburantes',
     category: 'consumo',
+    ambito: { tipo: 'estatal' },
     // Sin logo propio: un surtidor (Lucide).
     logo: { src: '/mcp/carburantes.svg' },
     escena: carburantesEscena,
@@ -151,6 +164,7 @@ const servidores: Servidor[] = [
     id: 'red-electrica',
     name: 'Red Eléctrica',
     category: 'consumo',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/red-electrica.png' },
     escena: redElectricaEscena,
     summary:
@@ -165,6 +179,7 @@ const servidores: Servidor[] = [
     id: 'alsa',
     name: 'ALSA',
     category: 'transporte',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/alsa.svg' },
     escena: alsaEscena,
     summary:
@@ -179,6 +194,7 @@ const servidores: Servidor[] = [
     id: 'contratacion',
     name: 'Licitaciones públicas',
     category: 'contratacion',
+    ambito: { tipo: 'estatal' },
     // El símbolo de la marca de la Plataforma de Contratación del Sector Público.
     logo: { src: '/organismos/placsp.svg' },
     escena: contratacionEscena,
@@ -194,6 +210,7 @@ const servidores: Servidor[] = [
     id: 'subvenciones',
     name: 'Subvenciones públicas',
     category: 'ayudas',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/igae.png' },
     escena: subvencionesEscena,
     summary:
@@ -208,6 +225,7 @@ const servidores: Servidor[] = [
     id: 'trafico',
     name: 'Tráfico',
     category: 'transporte',
+    ambito: { tipo: 'estatal' },
     // Sin logo propio: un cono de tráfico (Lucide).
     logo: { src: '/mcp/trafico.svg' },
     escena: traficoEscena,
@@ -220,9 +238,73 @@ const servidores: Servidor[] = [
     ],
   },
   {
+    id: 'idescat',
+    name: 'Idescat',
+    category: 'estadistica',
+    ambito: { tipo: 'autonomico', territorio: 'Cataluña' },
+    logo: { src: '/organismos/idescat.png' },
+    escena: idescatEscena,
+    summary:
+      'Las estadísticas oficiales de Cataluña, sus comarcas y municipios: población, empleo, afiliación, nacimientos y economía.',
+    examples: [
+      '¿Cuántos habitantes tiene Girona?',
+      '¿Cuál es la tasa de paro en Cataluña?',
+      '¿Cuántos afiliados a la Seguridad Social viven en el Baix Llobregat?',
+    ],
+  },
+  {
+    id: 'borme',
+    name: 'BORME',
+    category: 'empresas',
+    ambito: { tipo: 'estatal' },
+    // Lo publica la Agencia Estatal BOE, con el mismo sello.
+    logo: { src: '/organismos/boe-sello.png' },
+    escena: bormeEscena,
+    summary:
+      'Los actos que inscriben cada día los registros mercantiles: constituciones, nombramientos, ceses, cambios de domicilio, disoluciones y concursos de empresas.',
+    examples: [
+      '¿Qué empresas se constituyeron ayer en Gipuzkoa?',
+      '¿Qué empresas de Madrid han entrado en concurso esta semana?',
+      '¿Qué ha publicado el BORME este mes sobre una empresa de Bizkaia?',
+    ],
+  },
+  {
+    id: 'presupuestos',
+    name: 'Presupuestos Generales del Estado',
+    category: 'cuentas',
+    ambito: { tipo: 'estatal' },
+    // Sin logo propio: un edificio público (Lucide).
+    logo: { src: '/mcp/presupuestos.svg' },
+    escena: presupuestosEscena,
+    summary:
+      'Los presupuestos de 2017 a 2026 hasta el último concepto, lo realmente gastado según la IGAE, las inversiones por provincia (Adif y AENA incluidas), los ingresos previstos y el personal.',
+    examples: [
+      '¿En qué gasta más dinero el Estado este año?',
+      '¿Cuánto invierte el Estado en Málaga y en qué proyectos?',
+      '¿Cuánto se ha gastado ya de lo presupuestado para becas?',
+    ],
+  },
+  {
+    id: 'serpavi',
+    name: 'Precio del alquiler',
+    category: 'vivienda',
+    ambito: { tipo: 'estatal' },
+    // El escudo del logotipo del Ministerio de Vivienda y Agenda Urbana.
+    logo: { src: '/organismos/mivau.svg' },
+    escena: serpaviEscena,
+    summary:
+      'La renta mensual del alquiler en cada municipio, con su superficie y cuántas viviendas tienen datos, según SERPAVI, el índice de referencia del Ministerio de Vivienda y Agenda Urbana.',
+    examples: [
+      '¿Cuánto cuesta alquilar un piso en Madrid?',
+      '¿Qué municipios de Barcelona tienen el alquiler más caro?',
+      'Compara el alquiler de Madrid y Móstoles en 2024.',
+    ],
+  },
+  {
     id: 'cnmv',
     name: 'CNMV',
     category: 'finanzas',
+    ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/cnmv.png' },
     escena: cnmvEscena,
     escenaAlt:
