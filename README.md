@@ -114,6 +114,8 @@ pnpm dev:data                # Postgres de compose.yaml con los datos del Congre
 DATABASE_URL=postgres://gov:gov@127.0.0.1:5442/gov pnpm dev
 ```
 
+Para probar la CNMV, configura `OPENINSIDER_API_KEY` en `apps/web/.env.local`. El servidor consulta la API v2 de OpenInsider con esa clave. Puedes apuntar a una instancia de desarrollo con `OPENINSIDER_API_URL`. Abre `/developers/mcp/cnmv?emisor=Repsol` para consultar la cobertura de esa instancia o conecta un cliente MCP a `/mcp/cnmv`. Las dos herramientas comparten la misma consulta que el formulario y cada notificación enlaza al original cuando está disponible.
+
 El pipeline de búsqueda con IA (`packages/ai`) ya no tiene interfaz en la web; se ejecuta con las evaluaciones (`pnpm eval`). La extensión no depende de estos servicios. Configuración y evaluaciones en [docs/search.md](docs/search.md).
 
 Para trabajar en la extensión:

@@ -1,0 +1,188 @@
+import { z } from 'zod';
+import { READ_ONLY_EXTERNAL, run, server, SourceError } from './comun';
+
+const source = 'Fuente original: CNMV. Datos normalizados por OpenInsider.';
+const filters = { jurisdiction: 'ES', source_authority: 'CNMV' };
+const register = z.string().regex(/^\d{1,20}$/, 'Introduce el número de registro de la CNMV.');
+const cursor = z.string().min(1).max(4096).optional();
+const issuerId = z.string().regex(/^issuer:es:[\w.-]+$/i);
+const search = z.object({
+  emisor: z
+    .string()
+    .trim()
+    .min(3)
+    .max(200)
+    .optional()
+    .describe('Nombre de empresa o identificador de emisor.'),
+  desde: z.iso.date().optional().describe('Primer día de publicación, UTC.'),
+  hasta: z.iso.date().optional().describe('Último día de publicación, UTC.'),
+  cursor: cursor.describe('Página siguiente con los mismos filtros.'),
+});
+const detail = z.object({ registro: register, cursor: cursor.describe('Página de operaciones.') });
+const issuer = z.object({ id: issuerId, display_name: z.string() });
+const pdf = z.url().refine((value) => {
+  const url = new URL(value);
+  return (
+    url.protocol === 'https:' &&
+    ['www.cnmv.es', 'cnmv.es'].includes(url.hostname) &&
+    !url.username &&
+    !url.password
+  );
+});
+const filing = z.object({
+  jurisdiction: z.literal('ES'),
+  source_authority: z.literal('CNMV'),
+  source_filing_id: register,
+  issuer_id: issuerId,
+  issuer_name: z.string(),
+  insider_name: z.string().nullable(),
+  published_at: z.string().nullable(),
+  transactions_count: z.number().int().nonnegative(),
+  is_effective: z.boolean(),
+  amends_filing_id: z.string().nullable(),
+  amended_by_filing_ids: z.array(z.string()),
+  amendment_resolution_state: z.string(),
+  source_document_url: pdf.nullable(),
+});
+const operation = z.object({
+  filing_id: z.string(),
+  jurisdiction: z.literal('ES'),
+  source_authority: z.literal('CNMV'),
+  executed_at: z.string().nullable(),
+  direction: z.string(),
+  instrument_id: z.string().nullable(),
+  quantity: z.string().nullable(),
+  unit_price: z.string().nullable(),
+  currency: z.string().nullable(),
+});
+function page<T extends z.ZodType>(item: T) {
+  return z.object({
+    data: z.array(item),
+    next_cursor: z.string().nullable(),
+    has_more: z.boolean(),
+  });
+}
+
+async function read<T extends z.ZodType>(path: string, query: URLSearchParams, schema: T) {
+  const key = process.env.OPENINSIDER_API_KEY;
+  if (!key) throw new SourceError('Falta configurar la clave de OpenInsider en el servidor.');
+  const url = new URL(
+    (process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/v2').replace(/\/$/, '') +
+      '/' +
+      path,
+  );
+  url.search = query.toString();
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: { Accept: 'application/json', 'X-API-Key': key },
+      redirect: 'error',
+      signal: AbortSignal.timeout(12000),
+      cache: 'no-store',
+    });
+  } catch {
+    throw new SourceError('OpenInsider no responde. Vuelve a intentarlo en unos minutos.');
+  }
+  if (response.status === 404) throw new SourceError('No se ha encontrado la notificación.');
+  if (response.status === 429)
+    throw new SourceError('Se ha alcanzado la cuota de OpenInsider. Prueba más tarde.');
+  if (!response.ok)
+    throw new SourceError(
+      'OpenInsider no ha podido atender la consulta (' + response.status + ').',
+    );
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch {
+    throw new SourceError('OpenInsider ha enviado una respuesta incompleta o ilegible.');
+  }
+  const parsed = schema.safeParse(body);
+  if (!parsed.success)
+    throw new SourceError('La respuesta de OpenInsider no coincide con el formato esperado.');
+  return parsed.data;
+}
+
+export async function buscarNotificaciones(args: z.infer<typeof search>) {
+  const valid = search.safeParse(args);
+  if (!valid.success)
+    throw new SourceError('Comprueba el nombre, las fechas y la página de la búsqueda.');
+  args = valid.data;
+  if (args.desde && args.hasta && args.desde > args.hasta)
+    throw new SourceError('La fecha inicial debe ser anterior o igual a la final.');
+  const query = new URLSearchParams({ ...filters, amendment_scope: 'effective', limit: '6' });
+  if (args.emisor) {
+    let id = args.emisor;
+    if (!issuerId.safeParse(id).success) {
+      const matches = await read(
+        'issuers',
+        new URLSearchParams({ ...filters, search: id, limit: '8' }),
+        page(issuer),
+      );
+      const [first, second] = matches.data;
+      if (!first || second || matches.has_more)
+        return { tipo: 'emisores' as const, emisores: matches.data, hay_mas: matches.has_more };
+      id = first.id;
+    }
+    query.set('issuer_id', id);
+  }
+  if (args.desde) query.set('published_from', args.desde + 'T00:00:00Z');
+  if (args.hasta) query.set('published_to', args.hasta + 'T23:59:59.999999Z');
+  if (args.cursor) query.set('cursor', args.cursor);
+  const result = await read('filings', query, page(filing));
+  return {
+    tipo: 'notificaciones' as const,
+    notificaciones: result.data,
+    siguiente: result.next_cursor,
+  };
+}
+export async function verNotificacion(args: z.infer<typeof detail>) {
+  if (!detail.safeParse(args).success)
+    throw new SourceError('Comprueba el número de registro y la página de operaciones.');
+  const id = 'filing:es:' + args.registro;
+  const item = await read('filings/' + encodeURIComponent(id), new URLSearchParams(), filing);
+  if (item.source_filing_id !== args.registro)
+    throw new SourceError('El registro recibido no coincide con el solicitado.');
+  const query = new URLSearchParams({
+    ...filters,
+    issuer_id: item.issuer_id,
+    filing_id: id,
+    limit: '25',
+  });
+  if (args.cursor) query.set('cursor', args.cursor);
+  const result = await read('transactions', query, page(operation));
+  if (result.data.some((row) => row.filing_id !== id))
+    throw new SourceError('Las operaciones recibidas no corresponden al registro.');
+  return { notificacion: item, operaciones: result.data, siguiente: result.next_cursor };
+}
+
+export function createCnmvMcp() {
+  return server(
+    { name: 'reforma-digital-cnmv', title: 'CNMV' },
+    'Notificaciones de operaciones de directivos y personas vinculadas. Las fechas de búsqueda son de publicación. Comprueba las rectificaciones y el documento original. ' +
+      source,
+    (s) => {
+      s.registerTool(
+        'buscar_notificaciones',
+        {
+          title: 'Buscar notificaciones',
+          description:
+            'Busca notificaciones vigentes por empresa y fecha de publicación. Si hay varios emisores, elige su identificador.',
+          inputSchema: search,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        (args) => run(source, () => buscarNotificaciones(args)),
+      );
+      s.registerTool(
+        'ver_notificacion',
+        {
+          title: 'Ver una notificación',
+          description:
+            'Consulta por número de registro las operaciones, sus fechas de ejecución, las rectificaciones y el documento oficial de la CNMV.',
+          inputSchema: detail,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        (args) => run(source, () => verNotificacion(args)),
+      );
+    },
+  );
+}

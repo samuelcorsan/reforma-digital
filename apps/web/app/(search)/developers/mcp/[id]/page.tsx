@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { ConsultaCnmv, type ConsultaParams } from '../../../../../components/mcp/consulta-cnmv';
 import { notFound } from 'next/navigation';
 import { ButtonLink } from '@reforma-digital/design/ui/button-link';
 import {
@@ -22,7 +23,7 @@ import { serverIds, servers, type McpServer, type Tool } from '../../../../../li
 import { agentPrompt, endpoint, fichaPath, instinctPrompt } from '../../../../../lib/mcp/rutas';
 import { pageMetadata, webPage } from '../../../../../lib/seo';
 
-type Props = { params: Promise<{ id: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<ConsultaParams> };
 
 export function generateStaticParams() {
   return serverIds.map((id) => ({ id }));
@@ -189,7 +190,7 @@ function Connect({ server }: { server: McpServer }) {
   );
 }
 
-export default async function Page({ params }: Props) {
+export default async function Page({ params, searchParams }: Props) {
   const server = await find(params);
   const path = fichaPath(server.id);
 
@@ -223,13 +224,17 @@ export default async function Page({ params }: Props) {
 
         {/* En escritorio se queda fija a la derecha mientras baja el resto. */}
         <div className="mt-10 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-start">
-          <Image
-            src={server.escena}
-            alt=""
-            // Tal cual se exportó (3x): el optimizador la recomprime y emborrona el texto.
-            unoptimized
-            className="mx-auto h-auto w-full max-w-[520px]"
-          />
+          {server.escena ? (
+            <Image
+              src={server.escena}
+              alt=""
+              // Tal cual se exportó (3x): el optimizador la recomprime y emborrona el texto.
+              unoptimized
+              className="mx-auto h-auto w-full max-w-[520px]"
+            />
+          ) : (
+            <ConsultaCnmv params={await searchParams} />
+          )}
         </div>
 
         <div className="min-w-0 lg:col-start-1">

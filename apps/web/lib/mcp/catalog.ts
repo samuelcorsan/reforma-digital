@@ -1,3 +1,4 @@
+import { POST as cnmv } from '../../app/mcp/cnmv/route';
 import { POST as congreso } from '../../app/mcp/congreso/route';
 import { POST as renfe } from '../../app/mcp/renfe/route';
 import { POST as boe } from '../../app/mcp/boe/route';
@@ -30,7 +31,7 @@ type Servidor = {
   /** Imagen de `public/`. */
   logo: { src: string };
   /** Un asistente usando el servidor. Es una imagen, no código: los datos son ilustrativos. */
-  escena: StaticImageData;
+  escena: StaticImageData | null;
   examples: string[];
 };
 
@@ -178,6 +179,19 @@ const servidores: Servidor[] = [
       '¿Qué obras se han adjudicado estos días en Bizkaia, a quién y por cuánto?',
     ],
   },
+  {
+    id: 'cnmv',
+    name: 'CNMV',
+    category: 'finanzas',
+    logo: { src: '/organismos/cnmv.png' },
+    escena: null,
+    summary:
+      'Notificaciones de operaciones de directivos y personas vinculadas. Busca por empresa y fecha, consulta las operaciones declaradas y abre el documento original de la CNMV. Datos normalizados por OpenInsider.',
+    examples: [
+      '¿Cuáles son las últimas notificaciones de Repsol?',
+      '¿Qué operaciones recoge una notificación de la CNMV?',
+    ],
+  },
 ];
 
 type Param = {
@@ -211,6 +225,7 @@ const handlers: Record<string, Entry['handler']> = {
   'red-electrica': redElectrica,
   alsa,
   contratacion,
+  cnmv,
 };
 const entries: Entry[] = servidores.map((s) => {
   const handler = handlers[s.id];
