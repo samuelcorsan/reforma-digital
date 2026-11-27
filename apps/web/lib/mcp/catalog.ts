@@ -2,7 +2,7 @@ import type { StaticImageData } from 'next/image';
 import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
-import cnmvEscena from './escenas/cnmv.webp';
+import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
 import boeEscena from './escenas/boe.png';
