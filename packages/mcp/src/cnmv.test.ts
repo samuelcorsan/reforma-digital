@@ -8,7 +8,6 @@ afterEach(() => {
 });
 
 function source(...responses: Response[]) {
-  vi.stubEnv('OPENINSIDER_API_KEY', 'clave-de-prueba');
   const mock = vi.fn<typeof fetch>(async () => {
     const next = responses.shift();
     if (!next) throw new Error('Petición inesperada');
@@ -44,7 +43,7 @@ describe('CNMV', () => {
       published_from: '2026-11-18T00:00:00Z',
       published_to: '2026-11-18T23:59:59.999999Z',
     });
-    expect(init?.headers).toMatchObject({ 'X-API-Key': 'clave-de-prueba' });
+    expect(new Headers(init?.headers).has('X-API-Key')).toBe(false);
   });
 
   it('includes superseded disclosures on request', async () => {
@@ -133,6 +132,6 @@ describe('CNMV', () => {
   it('rejects foreign or malformed filings and distinguishes upstream failure from an empty page', async () => {
     source(Response.json({ source_authority: 'AMF' }), new Response(null, { status: 429 }));
     await expect(verNotificacion({ registro: '123' })).rejects.toThrow('formato');
-    await expect(buscarNotificaciones({})).rejects.toThrow('cuota');
+    await expect(buscarNotificaciones({})).rejects.toThrow('demasiadas peticiones');
   });
 });

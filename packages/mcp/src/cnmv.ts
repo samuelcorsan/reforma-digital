@@ -80,15 +80,13 @@ function page<T extends z.ZodType>(item: T) {
 }
 
 async function read<T extends z.ZodType>(path: string, query: URLSearchParams, schema: T) {
-  const key = process.env.OPENINSIDER_API_KEY;
-  if (!key) throw new SourceError('Falta configurar la clave de OpenInsider en el servidor.');
   const base = process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/partners/cnmv/v1';
   const url = new URL(`${base.replace(/\/$/, '')}/${path}`);
   url.search = query.toString();
   let response;
   try {
     response = await fetch(url, {
-      headers: { Accept: 'application/json', 'X-API-Key': key },
+      headers: { Accept: 'application/json' },
       redirect: 'error',
       signal: AbortSignal.timeout(12000),
       cache: 'no-store',
@@ -99,7 +97,7 @@ async function read<T extends z.ZodType>(path: string, query: URLSearchParams, s
   if (response.status === 404 && path.startsWith('filings/'))
     throw new SourceError('No se ha encontrado la notificación.');
   if (response.status === 429)
-    throw new SourceError('Se ha alcanzado la cuota de OpenInsider. Prueba más tarde.');
+    throw new SourceError('OpenInsider recibe demasiadas peticiones. Prueba más tarde.');
   if (!response.ok)
     throw new SourceError(
       'OpenInsider no ha podido atender la consulta (' + response.status + ').',
