@@ -14,6 +14,12 @@ const search = z.object({
     .max(200)
     .optional()
     .describe('Nombre de empresa o identificador de emisor.'),
+  vigencia: z
+    .enum(['vigentes', 'sustituidas', 'todas'])
+    .optional()
+    .describe(
+      'Por defecto, vigentes. Usa todas para incluir también las notificaciones sustituidas.',
+    ),
   desde: z.iso.date().optional().describe('Primer día de publicación, UTC.'),
   hasta: z.iso.date().optional().describe('Último día de publicación, UTC.'),
   cursor: cursor.describe('Página siguiente con los mismos filtros.'),
@@ -49,7 +55,7 @@ const operation = z.object({
   jurisdiction: z.literal('ES'),
   source_authority: z.literal('CNMV'),
   executed_at: z.string().nullable(),
-  direction: z.string(),
+  direction: z.string().nullable(),
   instrument_id: z.string().nullable(),
   quantity: z.string().nullable(),
   unit_price: z.string().nullable(),
@@ -67,7 +73,10 @@ async function read<T extends z.ZodType>(path: string, query: URLSearchParams, s
   const key = process.env.OPENINSIDER_API_KEY;
   if (!key) throw new SourceError('Falta configurar la clave de OpenInsider en el servidor.');
   const url = new URL(
-    (process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/v2').replace(/\/$/, '') +
+    (process.env.OPENINSIDER_API_URL || 'https://api.openinsider.eu/api/partners/cnmv/v1').replace(
+      /\/$/,
+      '',
+    ) +
       '/' +
       path,
   );
@@ -109,7 +118,12 @@ export async function buscarNotificaciones(args: z.infer<typeof search>) {
   args = valid.data;
   if (args.desde && args.hasta && args.desde > args.hasta)
     throw new SourceError('La fecha inicial debe ser anterior o igual a la final.');
-  const query = new URLSearchParams({ ...filters, amendment_scope: 'effective', limit: '6' });
+  const scope = { vigentes: 'effective', sustituidas: 'superseded', todas: 'all' } as const;
+  const query = new URLSearchParams({
+    ...filters,
+    amendment_scope: scope[args.vigencia ?? 'vigentes'],
+    limit: '6',
+  });
   if (args.emisor) {
     let id = args.emisor;
     if (!issuerId.safeParse(id).success) {
@@ -166,7 +180,7 @@ export function createCnmvMcp() {
         {
           title: 'Buscar notificaciones',
           description:
-            'Busca notificaciones vigentes por empresa y fecha de publicación. Si hay varios emisores, elige su identificador.',
+            'Busca notificaciones por empresa, fecha de publicación y vigencia. Si hay varios emisores, elige su identificador.',
           inputSchema: search,
           annotations: READ_ONLY_EXTERNAL,
         },

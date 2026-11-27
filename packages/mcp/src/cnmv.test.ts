@@ -47,6 +47,14 @@ describe('CNMV', () => {
     expect(init?.headers).toMatchObject({ 'X-API-Key': 'clave-de-prueba' });
   });
 
+  it('includes superseded disclosures on request', async () => {
+    const mock = source(page([]));
+    await buscarNotificaciones({ vigencia: 'todas' });
+    const url = mock.mock.calls[0]?.[0];
+    expect(url).toBeInstanceOf(URL);
+    expect((url as URL).searchParams.get('amendment_scope')).toBe('all');
+  });
+
   it('asks for an issuer when the name is ambiguous', async () => {
     const mock = source(
       page([
