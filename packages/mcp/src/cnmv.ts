@@ -24,7 +24,7 @@ const search = z.object({
     ),
   desde: z.iso.date().optional().describe('Primer día de publicación, UTC.'),
   hasta: z.iso.date().optional().describe('Último día de publicación, UTC.'),
-  cursor: cursor.describe('Página siguiente con los mismos filtros.'),
+  cursor: cursor.describe('Página siguiente de notificaciones con los mismos filtros.'),
 });
 const detail = z.object({ registro: register, cursor: cursor.describe('Página de operaciones.') });
 const issuer = z.object({ id: issuerId, display_name: z.string() });
@@ -185,7 +185,7 @@ export function createCnmvMcp() {
         {
           title: 'Buscar notificaciones',
           description:
-            'Busca notificaciones por empresa, fecha de publicación y vigencia. Si hay varios emisores, elige su identificador.',
+            'Busca notificaciones por empresa, fecha de publicación y vigencia. Si hay varios emisores, elige su identificador. Si hay más coincidencias, afina el nombre.',
           inputSchema: search,
           annotations: READ_ONLY_EXTERNAL,
         },

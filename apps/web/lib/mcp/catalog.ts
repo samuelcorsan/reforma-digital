@@ -32,7 +32,6 @@ type Servidor = {
   logo: { src: string };
   /** Un asistente usando el servidor. Es una imagen, no código: los datos son ilustrativos. */
   escena: StaticImageData;
-  escenaAlt?: string;
   examples: string[];
 };
 
@@ -303,12 +302,10 @@ const servidores: Servidor[] = [
   {
     id: 'cnmv',
     name: 'CNMV',
-    category: 'finanzas',
+    category: 'empresas',
     ambito: { tipo: 'estatal' },
     logo: { src: '/organismos/cnmv.png' },
     escena: cnmvEscena,
-    escenaAlt:
-      'Ejemplo de una consulta sobre Repsol. Sobre la línea de cotización aparecen triángulos verdes hacia arriba para las compras y rojos hacia abajo para las ventas. Datos simulados.',
     summary:
       'Notificaciones de operaciones de directivos y personas vinculadas. Busca por empresa y fecha, consulta las operaciones declaradas y abre el documento original de la CNMV. Datos normalizados por OpenInsider.',
     examples: [

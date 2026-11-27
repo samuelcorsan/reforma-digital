@@ -219,21 +219,14 @@ export default async function Page({ params }: Props) {
           <p className="mt-5 max-w-[65ch] text-lg leading-relaxed text-muted-foreground">
             {server.summary}
           </p>
-          {process.env.NODE_ENV === 'development' && server.id === 'cnmv' && (
-            <Link
-              className="mt-3 inline-block text-sm underline underline-offset-4"
-              href={path + '/pruebas?emisor=Repsol'}
-            >
-              Probar con Repsol
-            </Link>
-          )}
         </div>
 
         {/* En escritorio se queda fija a la derecha mientras baja el resto. */}
         <div className="mt-10 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-start">
           <Image
             src={server.escena}
-            alt={server.escenaAlt ?? ''}
+            alt=""
+            // Tal cual se exportó (3x): el optimizador la recomprime y emborrona el texto.
             unoptimized
             className="mx-auto h-auto w-full max-w-[520px]"
           />

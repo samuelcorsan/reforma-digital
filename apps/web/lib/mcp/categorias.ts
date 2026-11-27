@@ -1,5 +1,4 @@
 export const categories = {
-  finanzas: { name: 'Mercados financieros' },
   parlamento: { name: 'Parlamento' },
   transporte: { name: 'Transporte' },
   normativa: { name: 'Normativa' },
