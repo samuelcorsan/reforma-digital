@@ -245,7 +245,8 @@ export function createCremMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Datos de una tabla',
         description: `Los datos de una tabla cuyo nombre contiene todas las palabras de \`q\`, como «Yecla 2026» o «total octubre 2026». Cada dato lleva el nombre de sus niveles, como «Yecla · Octubre 2026». Como mucho ${MAX_DATOS}.`,
-        inputSchema: z.object({ tabla, q: z.string().max(200).optional() }),
+        // Sin palabras, el filtro casaría con todo y la respuesta parecería filtrada.
+        inputSchema: z.object({ tabla, q: z.string().trim().min(1).max(200).optional() }),
         annotations: READ_ONLY_EXTERNAL,
       },
       ({ tabla, q }) => run(SOURCE, () => datosTabla(fetchImpl, tabla, q)),
