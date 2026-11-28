@@ -19,7 +19,32 @@ function source(...responses: Response[]) {
 
 const page = (data: unknown[]) => Response.json({ data, next_cursor: null, has_more: false });
 
+const filing = {
+  jurisdiction: 'ES',
+  source_authority: 'CNMV',
+  source_filing_id: '123',
+  issuer_id: 'issuer:es:ejemplo',
+  issuer_name: 'Emisor de ejemplo',
+  insider_name: null,
+  published_at: '2026-11-18T17:00:00',
+  transactions_count: 1,
+  is_effective: true,
+  amends_filing_id: null,
+  amended_by_filing_ids: [],
+  amendment_resolution_state: 'NOT_AMENDMENT',
+  source_document_url: null,
+};
+
 describe('CNMV', () => {
+  it('returns CNMV publication days and preserves unknown dates', async () => {
+    source(page([filing, { ...filing, published_at: null }]));
+    const result = await buscarNotificaciones({});
+    expect(result).toMatchObject({
+      tipo: 'notificaciones',
+      notificaciones: [{ published_at: '2026-11-18' }, { published_at: null }],
+    });
+  });
+
   it('resolves a company and queries effective disclosures for the full publication days', async () => {
     const mock = source(
       page([{ id: 'issuer:es:ejemplo', display_name: 'Emisor de ejemplo' }]),
@@ -79,21 +104,6 @@ describe('CNMV', () => {
   });
 
   it('preserves the declared nature of a non-purchase and rejects malformed document links', async () => {
-    const filing = {
-      jurisdiction: 'ES',
-      source_authority: 'CNMV',
-      source_filing_id: '123',
-      issuer_id: 'issuer:es:ejemplo',
-      issuer_name: 'Emisor de ejemplo',
-      insider_name: null,
-      published_at: '2026-11-18T17:00:00',
-      transactions_count: 1,
-      is_effective: true,
-      amends_filing_id: null,
-      amended_by_filing_ids: [],
-      amendment_resolution_state: 'NOT_AMENDMENT',
-      source_document_url: null,
-    };
     source(
       Response.json(filing),
       page([
@@ -101,7 +111,7 @@ describe('CNMV', () => {
           filing_id: 'filing:es:123',
           jurisdiction: 'ES',
           source_authority: 'CNMV',
-          executed_at: null,
+          executed_at: '2026-07-11T01:00:00+09:00',
           direction: 'BUY',
           direction_label: null,
           source_native_transaction_nature: 'Donación',
@@ -114,7 +124,8 @@ describe('CNMV', () => {
       Response.json({ ...filing, source_document_url: 'enlace incompleto' }),
     );
     const result = await verNotificacion({ registro: '123' });
-    expect(result.notificacion.published_at).toBe('2026-11-18T17:00:00Z');
+    expect(result.notificacion.published_at).toBe('2026-11-18');
+    expect(result.operaciones[0]?.executed_at).toBe('2026-07-10');
     expect(result.operaciones[0]?.source_native_transaction_nature).toBe('Donación');
     await expect(verNotificacion({ registro: '123' })).rejects.toThrow('formato');
   });

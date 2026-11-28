@@ -38,10 +38,15 @@ const pdf = z.string().refine((value) => {
     !url.password
   );
 });
-// OpenInsider también conserva fechas UTC sin sufijo en registros históricos.
-const timestamp = z.iso
+// La CNMV publica el día. OpenInsider lo almacena a las 18:00 de Madrid.
+const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
+const disclosureDay = z.iso
   .datetime({ offset: true, local: true })
-  .transform((value) => (/(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z'))
+  .transform((value) => {
+    // En el histórico hay fechas UTC sin sufijo.
+    const iso = /(?:Z|[+-]\d{2}:\d{2})$/.test(value) ? value : value + 'Z';
+    return madrid.format(new Date(iso));
+  })
   .nullable();
 const filing = z.object({
   jurisdiction: z.literal('ES'),
@@ -50,7 +55,7 @@ const filing = z.object({
   issuer_id: issuerId,
   issuer_name: z.string(),
   insider_name: z.string().nullable(),
-  published_at: timestamp,
+  published_at: disclosureDay,
   transactions_count: z.number().int().nonnegative(),
   is_effective: z.boolean(),
   amends_filing_id: z.string().nullable(),
@@ -62,7 +67,7 @@ const operation = z.object({
   filing_id: z.string(),
   jurisdiction: z.literal('ES'),
   source_authority: z.literal('CNMV'),
-  executed_at: timestamp,
+  executed_at: disclosureDay,
   direction: z.string().nullable(),
   direction_label: z.string().nullable(),
   source_native_transaction_nature: z.string().nullable(),
