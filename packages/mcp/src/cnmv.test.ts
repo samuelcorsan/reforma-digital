@@ -27,7 +27,7 @@ const filing = {
   issuer_name: 'Emisor de ejemplo',
   insider_name: null,
   published_at: '2026-11-18T17:00:00',
-  transactions_count: 1,
+  transactions_count: 0,
   is_effective: true,
   amends_filing_id: null,
   amended_by_filing_ids: [],
@@ -105,7 +105,7 @@ describe('CNMV', () => {
 
   it('preserves the declared nature of a non-purchase and rejects malformed document links', async () => {
     source(
-      Response.json(filing),
+      Response.json({ ...filing, transactions_count: 1 }),
       page([
         {
           filing_id: 'filing:es:123',
@@ -145,6 +145,13 @@ describe('CNMV', () => {
     );
     await expect(buscarNotificaciones({})).rejects.toThrow(
       'OpenInsider no ha podido atender la consulta',
+    );
+  });
+
+  it('reports incomplete detail when the only page omits a declared operation', async () => {
+    source(Response.json({ ...filing, transactions_count: 1 }), page([]));
+    await expect(verNotificacion({ registro: '123' })).rejects.toThrow(
+      'El número de operaciones recibidas no coincide con el total declarado',
     );
   });
 

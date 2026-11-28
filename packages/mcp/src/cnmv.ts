@@ -184,6 +184,10 @@ export async function verNotificacion(args: z.infer<typeof detail>) {
   const result = await read('transactions', query, page(operation));
   if (result.data.some((row) => row.filing_id !== id))
     throw new SourceError('Las operaciones recibidas no corresponden al registro.');
+  if (!args.cursor && result.next_cursor === null && result.data.length !== item.transactions_count)
+    throw new SourceError(
+      'El número de operaciones recibidas no coincide con el total declarado en la notificación.',
+    );
   return { notificacion: item, operaciones: result.data, siguiente: result.next_cursor };
 }
 
