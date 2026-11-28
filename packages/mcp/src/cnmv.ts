@@ -27,8 +27,9 @@ const search = z.object({
   cursor: cursor.describe('Página siguiente de notificaciones con los mismos filtros.'),
 });
 const detail = z.object({
-  registro: register
-    .or(z.templateLiteral(['filing:es:', register]))
+  registro: z
+    .string()
+    .regex(/^(?:filing:es:)?\d{1,20}$/)
     .describe('Número de registro de la CNMV o referencia de rectificación (filing:es:…).'),
   cursor: cursor.describe('Página de operaciones.'),
 });
