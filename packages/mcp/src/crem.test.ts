@@ -4,6 +4,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   buscarTabla as buscarTablaCrem,
+  createCremMcp,
   datosTabla as datosTablaCrem,
   verTabla as verTablaCrem,
 } from './crem';
@@ -180,6 +181,91 @@ describe('CREM', () => {
     await expect(
       datosTablaCrem(fetchXml(cambia(paro)), 'PU_paroRegistrado/xml/xml4.xml'),
     ).rejects.toThrow('formato que el servidor no sabe leer');
+  });
+
+  it('refuses XML that is not well formed instead of attaching a value to the wrong name', async () => {
+    // Sin el cierre de Murcia, Yecla y sus valores quedarían dentro de ella.
+    const sinCierre = paro.replace(
+      '</dimension>\n    <dimension val="1">',
+      '\n    <dimension val="1">',
+    );
+    expect(sinCierre).not.toBe(paro);
+    await expect(
+      datosTablaCrem(fetchXml(sinCierre), 'PU_paroRegistrado/xml/xml4.xml'),
+    ).rejects.toThrow('formato que el servidor no sabe leer');
+  });
+
+  it('reads a dimension name even when <valor> comes before it', async () => {
+    const alReves = paro.replace(
+      '<nombre>Octubre    2026</nombre><nivel>0</nivel><valor>2191</valor>',
+      '<valor>2191</valor><nombre>Octubre    2026</nombre><nivel>0</nivel>',
+    );
+    expect(alReves).not.toBe(paro);
+    expect(
+      (await datosTablaCrem(fetchXml(alReves), 'PU_paroRegistrado/xml/xml4.xml', 'yecla')).datos,
+    ).toEqual([
+      { serie: 'Yecla · Octubre 2026', valor: 2191 },
+      { serie: 'Yecla · Septiembre 2026', valor: -0.5 },
+    ]);
+  });
+
+  it('ignores a commented-out row', async () => {
+    const comentada = paro.replace(
+      '</datos>',
+      '<!-- <dimension val="2"><nombre>Jumilla</nombre><valor>1</valor></dimension> --></datos>',
+    );
+    const { datos, niveles } = await datosTablaCrem(
+      fetchXml(comentada),
+      'PU_paroRegistrado/xml/xml4.xml',
+    ).then(async (d) => ({
+      datos: d.datos,
+      niveles: (await verTablaCrem(fetchXml(comentada), 'PU_paroRegistrado/xml/xml4.xml')).niveles,
+    }));
+    expect(datos).toHaveLength(3);
+    expect(niveles[0]?.valores).not.toContain('Jumilla');
+  });
+
+  describe('as a registered tool', () => {
+    const llamar = async (name: string, args: Record<string, unknown>) => {
+      const response = await createCremMcp(fetchXml()).fetch(
+        new Request('http://localhost/mcp', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            accept: 'application/json, text/event-stream',
+            'mcp-protocol-version': '2025-06-18',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'tools/call',
+            params: { name, arguments: args },
+          }),
+        }),
+      );
+      const text = await response.text();
+      const { result } = JSON.parse(/^data: (.*)$/m.exec(text)?.[1] ?? text) as {
+        result: { content: { text: string }[]; isError?: boolean };
+      };
+      return { isError: result.isError === true, texto: result.content[0]?.text ?? '' };
+    };
+    const tabla = 'PU_paroRegistrado/xml/xml4.xml';
+
+    it.each([[' '], ['\u0301'], ['  \u0301 ']])(
+      'rejects the filter %j in datos_tabla',
+      async (q) => {
+        expect((await llamar('datos_tabla', { tabla, q })).isError).toBe(true);
+      },
+    );
+
+    it('rejects a search with no words and still answers without a filter', async () => {
+      expect((await llamar('buscar_tabla', { q: '\u0301\u0301' })).isError).toBe(true);
+      const sinQ = await llamar('datos_tabla', { tabla });
+      expect(sinQ.isError).toBe(false);
+      expect(JSON.parse(sinQ.texto)).toMatchObject({ total: 3 });
+      const conQ = await llamar('datos_tabla', { tabla, q: 'yecla' });
+      expect(JSON.parse(conQ.texto)).toMatchObject({ total: 2 });
+    });
   });
 
   it('says which table is missing instead of a bare 404', async () => {

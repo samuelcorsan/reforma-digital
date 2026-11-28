@@ -1,6 +1,7 @@
 // Servidor MCP del CREM (Centro Regional de Estadística de la Región de Murcia): las tablas de su
 // banco de datos SICREM, que se publican en XML sin clave. No hay API de búsqueda propia: el
 // catálogo sale del portal de datos abiertos de la Región (CKAN), que enlaza cada tabla.
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { z } from 'zod';
 import {
   decode,
@@ -29,7 +30,7 @@ Algunas tablas llevan años sin actualizarse: di siempre la fecha de \`actualiza
 Solo están las tablas que enlaza el portal de datos abiertos de la Región, no todo el banco de datos del CREM. Si el nombre del portal y el título de la tabla no coinciden, vale el título.
 ${SOURCE}`;
 
-type Tabla = { id: string; nombres: string[]; modificada: string };
+type Tabla = { id: string; nombres: Set<string>; modificada: string };
 let catalogo: Promise<Tabla[]> | undefined;
 
 // El id es la ruta de la tabla dentro de SICREM; el portal la enlaza con http:// o https://.
@@ -57,22 +58,18 @@ async function pedirCatalogo(fetchImpl: Fetch) {
     throw new SourceError('El catálogo del CREM tiene más tablas de las que se pueden pedir.');
   // El portal enlaza a veces un mismo XML con nombres distintos («Hombres» y «Ambos sexos»): no
   // se sabe cuál es el bueno sin abrirlo.
-  const porId = new Map<string, { nombres: Set<string>; modificada: string }>();
+  const porId = new Map<string, Tabla>();
   for (const p of body.result.results)
     for (const url of p.res_url) {
       const id = ID.exec(url)?.[1];
       if (!id) continue;
-      const tabla = porId.get(id) ?? { nombres: new Set<string>(), modificada: '' };
+      const tabla = porId.get(id) ?? { id, nombres: new Set<string>(), modificada: '' };
       tabla.nombres.add(p.title);
       const modificada = p.metadata_modified.slice(0, 10);
       if (modificada > tabla.modificada) tabla.modificada = modificada;
       porId.set(id, tabla);
     }
-  return [...porId].map(([id, { nombres, modificada }]): Tabla => ({
-    id,
-    nombres: [...nombres],
-    modificada,
-  }));
+  return [...porId.values()];
 }
 
 export async function buscarTabla(fetchImpl: Fetch, q: string) {
@@ -82,21 +79,26 @@ export async function buscarTabla(fetchImpl: Fetch, q: string) {
   });
   const w = words(q);
   const found = (await catalogo)
-    .filter((t) => t.nombres.some((n) => matches(n, w)))
+    .filter((t) => [...t.nombres].some((n) => matches(n, w)))
     .sort((a, b) => b.modificada.localeCompare(a.modificada));
   return {
     total: found.length,
     tablas: found.slice(0, 30).map(({ id, nombres, modificada }) => ({
       id,
-      nombre: nombres.join(' | '),
+      nombre: [...nombres].join(' | '),
       modificada,
       aviso:
-        nombres.length > 1
+        nombres.size > 1
           ? 'El portal enlaza esta tabla con varios nombres: mira su título con ver_tabla antes de usarla.'
           : undefined,
     })),
   };
 }
+
+// Con la misma normalización con la que se casa: sin palabras, el filtro casaría con todo y la
+// respuesta parecería filtrada (un espacio o un acento suelto no son palabras).
+const conPalabras = (q: string) => words(q).length > 0;
+const sinPalabras = { message: 'Escribe al menos una palabra.' };
 
 const texto = (s: string) => decode(s).replace(/\s+/g, ' ').trim();
 
@@ -109,56 +111,73 @@ const numero = (valor: string) =>
 const ilegible = () =>
   new SourceError('El CREM ha dado esta tabla con un formato que el servidor no sabe leer.');
 
+// Las entidades se leen con `decode`, que sabe las numéricas y las de HTML; el parser no las toca.
+// Los comentarios los descarta el parser: una fila comentada no es un dato.
+const parser = new XMLParser({
+  ignoreAttributes: false,
+  attributeNamePrefix: '@_',
+  processEntities: false,
+  parseTagValue: false,
+  trimValues: true,
+  isArray: (nombre) => nombre === 'dimension' || nombre === 'fuente',
+});
+
+type Nodo = { [clave: string]: unknown };
+const esNodo = (valor: unknown): valor is Nodo =>
+  typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+
+/** El texto de un elemento que solo lleva texto; lo demás es un formato que no sabemos leer. */
+function leerTexto(valor: unknown) {
+  if (valor === undefined || valor === '') return '';
+  if (typeof valor === 'string') return texto(valor);
+  if (esNodo(valor) && typeof valor['#text'] === 'string') return texto(valor['#text']);
+  throw ilegible();
+}
+
 /** Una tabla del SICREM: sus datos, uno por cada combinación de dimensiones, y su ficha. */
 function leerTabla(xml: string) {
-  const info = /<info val="([^"]*)"/.exec(xml)?.[1];
-  const titulo = /<titulo>([\s\S]*?)<\/titulo>/.exec(xml)?.[1];
-  if (titulo === undefined) throw new SourceError('El CREM no ha dado una tabla con ese id.');
-  const cuerpo = /<datos>([\s\S]*)<\/datos>/.exec(xml)?.[1];
-  // Una dimensión o un nombre vacíos descuadrarían los nombres de los datos que los siguen.
-  if (cuerpo === undefined || /<(dimension|nombre)\b[^>]*\/>/.test(cuerpo)) throw ilegible();
+  if (XMLValidator.validate(xml) !== true) throw ilegible();
+  const raiz: unknown = parser.parse(xml);
+  const tabla = esNodo(raiz) && esNodo(raiz['publicacion']) ? raiz['publicacion'] : undefined;
+  if (tabla?.['titulo'] === undefined)
+    throw new SourceError('El CREM no ha dado una tabla con ese id.');
+  const datosXml = tabla['datos'];
+  if (!esNodo(datosXml) || !Array.isArray(datosXml['dimension'])) throw ilegible();
+  const info = esNodo(tabla['info']) ? tabla['info']['@_val'] : undefined;
   // Por orden: la fecha de actualización, notas y «- Organismo». Puede faltar la fecha o el organismo.
-  const fuente = [...xml.matchAll(/<fuente>([\s\S]*?)<\/fuente>/g)].map((m) => texto(m[1] ?? ''));
+  const fuente = ((tabla['fuente'] as unknown[] | undefined) ?? []).map(leerTexto);
   const fecha = /^Fecha de actualización: (\d{2})\/(\d{2})\/(\d{4})/.exec(fuente[0] ?? '');
   if (fecha) fuente.shift();
   const origen = /^-\s*(.+)/.exec(fuente.at(-1) ?? '')?.[1];
   if (origen !== undefined) fuente.pop();
   const niveles: Set<string>[] = [];
   const datos: { serie: string; valor: number | string | null }[] = [];
-  const ruta: string[] = [];
-  // Si cada dimensión abierta tiene ya un <valor> o dimensiones dentro. Una hoja sin <valor> (el
-  // CREM las da, como «Otros» en el último mes) es un dato que no da, como <valor/>: null.
-  const llena: boolean[] = [];
   // Cada <dimension> anida a las siguientes; las hojas llevan <valor>, o <valor/> si no hay dato.
-  for (const m of cuerpo.matchAll(
-    /<dimension\b[^>]*>|<\/dimension>|<nombre>([\s\S]*?)<\/nombre>|<valor>([\s\S]*?)<\/valor>|<valor\s*\/>/g,
-  )) {
-    if (m[0] === '</dimension>') {
-      if (!ruta.at(-1)) throw ilegible();
-      if (!llena.pop()) datos.push({ serie: ruta.join(' · '), valor: null });
-      ruta.pop();
-    } else if (m[0].startsWith('<dimension')) {
-      llena.fill(true, -1);
-      ruta.push('');
-      llena.push(false);
-    } else if (ruta.length === 0) throw ilegible();
-    else if (m[1] !== undefined) {
-      const nombre = texto(m[1]);
+  // Una hoja sin <valor> (el CREM las da, como «Otros» en el último mes) es un dato que no da: null.
+  const recorrer = (dimensiones: unknown[], ruta: string[]) => {
+    for (const d of dimensiones) {
+      // Una dimensión vacía o sin nombre descuadraría los nombres de los datos que la siguen.
+      if (!esNodo(d) || typeof d['nombre'] !== 'string') throw ilegible();
+      const nombre = leerTexto(d['nombre']);
       if (nombre === '') throw ilegible();
-      ruta[ruta.length - 1] = nombre;
-      (niveles[ruta.length - 1] ??= new Set()).add(nombre);
-    } else {
-      const valor = texto(m[2] ?? '');
-      llena.fill(true, -1);
-      datos.push({ serie: ruta.join(' · '), valor: valor === '' ? null : numero(valor) });
+      const aqui = [...ruta, nombre];
+      (niveles[ruta.length] ??= new Set()).add(nombre);
+      const hijas = d['dimension'];
+      if (hijas !== undefined && !Array.isArray(hijas)) throw ilegible();
+      if (Array.isArray(d['valor'])) throw ilegible();
+      const valor = leerTexto(d['valor']);
+      if (d['valor'] !== undefined || hijas === undefined)
+        datos.push({ serie: aqui.join(' · '), valor: valor === '' ? null : numero(valor) });
+      if (hijas) recorrer(hijas, aqui);
     }
-  }
+  };
+  recorrer(datosXml['dimension'], []);
   if (datos.length === 0) throw ilegible();
   return {
     ficha: {
-      titulo: texto(titulo).replace(/^\d+\.\s*/, ''),
+      titulo: leerTexto(tabla['titulo']).replace(/^\d+\.\s*/, ''),
       // En las tablas de un corte (un mes, un sexo…), cuál es.
-      corte: info === undefined ? undefined : texto(info),
+      corte: typeof info === 'string' ? texto(info) : undefined,
       actualizada: fecha ? `${fecha[3]}-${fecha[2]}-${fecha[1]}` : undefined,
       origen,
       notas: fuente,
@@ -224,7 +243,7 @@ export function createCremMcp(fetchImpl: Fetch = fetch) {
         title: 'Buscar tabla',
         description:
           'Las tablas del CREM cuyo título contiene las palabras de `q`, de la modificada más recientemente en el portal a la más antigua. Los títulos nombran el tema, no el lugar: busca «paro registrado municipios», no «paro Yecla».',
-        inputSchema: z.object({ q: z.string().min(2).max(100) }),
+        inputSchema: z.object({ q: z.string().min(2).max(100).refine(conPalabras, sinPalabras) }),
         annotations: READ_ONLY_EXTERNAL,
       },
       ({ q }) => run(SOURCE, () => buscarTabla(fetchImpl, q)),
@@ -245,8 +264,10 @@ export function createCremMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Datos de una tabla',
         description: `Los datos de una tabla cuyo nombre contiene todas las palabras de \`q\`, como «Yecla 2026» o «total octubre 2026». Cada dato lleva el nombre de sus niveles, como «Yecla · Octubre 2026». Como mucho ${MAX_DATOS}.`,
-        // Sin palabras, el filtro casaría con todo y la respuesta parecería filtrada.
-        inputSchema: z.object({ tabla, q: z.string().trim().min(1).max(200).optional() }),
+        inputSchema: z.object({
+          tabla,
+          q: z.string().max(200).refine(conPalabras, sinPalabras).optional(),
+        }),
         annotations: READ_ONLY_EXTERNAL,
       },
       ({ tabla, q }) => run(SOURCE, () => datosTabla(fetchImpl, tabla, q)),
