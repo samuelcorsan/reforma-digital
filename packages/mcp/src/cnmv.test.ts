@@ -112,10 +112,13 @@ describe('CNMV', () => {
           jurisdiction: 'ES',
           source_authority: 'CNMV',
           executed_at: '2026-07-11T01:00:00+09:00',
-          direction: 'BUY',
-          direction_label: null,
-          source_native_transaction_nature: 'Donación',
+          direction: 'OTHER',
+          direction_label: 'Otros',
+          transaction_nature: 'EXERCISE',
+          source_native_transaction_nature: 'Ejercicio de opciones',
           instrument_id: null,
+          instrument_type: 'OPTION',
+          settlement_type: 'CASH',
           quantity: '33',
           unit_price: null,
           currency: null,
@@ -126,7 +129,12 @@ describe('CNMV', () => {
     const result = await verNotificacion({ registro: '123' });
     expect(result.notificacion.published_at).toBe('2026-11-18');
     expect(result.operaciones[0]?.executed_at).toBe('2026-07-10');
-    expect(result.operaciones[0]?.source_native_transaction_nature).toBe('Donación');
+    expect(result.operaciones[0]).toMatchObject({
+      transaction_nature: 'EXERCISE',
+      source_native_transaction_nature: 'Ejercicio de opciones',
+      instrument_type: 'OPTION',
+      settlement_type: 'CASH',
+    });
     await expect(verNotificacion({ registro: '123' })).rejects.toThrow('formato');
   });
 
