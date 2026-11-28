@@ -307,10 +307,10 @@ const servidores: Servidor[] = [
     logo: { src: '/organismos/cnmv.png' },
     escena: cnmvEscena,
     summary:
-      'Notificaciones de operaciones de directivos y personas vinculadas. Busca por empresa y fecha, consulta las operaciones declaradas y abre el documento original de la CNMV. Datos normalizados por OpenInsider.',
+      'El servidor de la CNMV cubre por ahora las notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos (insiders). Busca por empresa y fecha y consulta el documento original. Datos normalizados por OpenInsider.',
     examples: [
-      '¿Cuáles son las últimas notificaciones de Repsol?',
-      '¿Qué operaciones recoge una notificación de la CNMV?',
+      '¿Qué operaciones han notificado los insiders de Repsol?',
+      '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
     ],
   },
 ];

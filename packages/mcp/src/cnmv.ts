@@ -190,26 +190,26 @@ export async function verNotificacion(args: z.infer<typeof detail>) {
 export function createCnmvMcp() {
   return server(
     { name: 'reforma-digital-cnmv', title: 'CNMV' },
-    'Notificaciones de operaciones de directivos y personas vinculadas. Las fechas de búsqueda son de publicación. Comprueba las rectificaciones y el documento original. ' +
+    'El servidor de la CNMV cubre por ahora las notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos (insiders). Las fechas de búsqueda son de publicación. Comprueba las rectificaciones y el documento original. ' +
       source,
     (s) => {
       s.registerTool(
-        'buscar_notificaciones',
+        'buscar_notificaciones_insiders',
         {
-          title: 'Buscar notificaciones',
+          title: 'Buscar notificaciones de operaciones de insiders',
           description:
-            'Busca notificaciones por empresa, fecha de publicación y vigencia. Si hay varios emisores, elige su identificador. Si hay más coincidencias, afina el nombre.',
+            'Busca notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos por empresa, fecha de publicación y vigencia. Si hay varios emisores, elige su identificador. Si hay más coincidencias, afina el nombre.',
           inputSchema: search,
           annotations: READ_ONLY_EXTERNAL,
         },
         (args) => run(source, () => buscarNotificaciones(args)),
       );
       s.registerTool(
-        'ver_notificacion',
+        'ver_notificacion_insiders',
         {
-          title: 'Ver una notificación',
+          title: 'Ver una notificación de operaciones de insiders',
           description:
-            'Consulta por número de registro las operaciones, sus fechas de ejecución, las rectificaciones y el documento oficial de la CNMV.',
+            'Consulta por registro una notificación de operaciones de directivos y personas estrechamente vinculadas a ellos. Devuelve las operaciones declaradas, sus fechas de ejecución, las rectificaciones y el documento oficial de la CNMV cuando está disponible.',
           inputSchema: detail,
           annotations: READ_ONLY_EXTERNAL,
         },
