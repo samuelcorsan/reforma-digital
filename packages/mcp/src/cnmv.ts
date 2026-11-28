@@ -26,7 +26,12 @@ const search = z.object({
   hasta: z.iso.date().optional().describe('Último día de publicación, UTC.'),
   cursor: cursor.describe('Página siguiente de notificaciones con los mismos filtros.'),
 });
-const detail = z.object({ registro: register, cursor: cursor.describe('Página de operaciones.') });
+const detail = z.object({
+  registro: register
+    .or(z.templateLiteral(['filing:es:', register]))
+    .describe('Número de registro de la CNMV o referencia de rectificación (filing:es:…).'),
+  cursor: cursor.describe('Página de operaciones.'),
+});
 const issuer = z.object({ id: issuerId, display_name: z.string() });
 const pdf = z.string().refine((value) => {
   const url = URL.parse(value);
@@ -163,9 +168,10 @@ export async function buscarNotificaciones(args: z.infer<typeof search>) {
 export async function verNotificacion(args: z.infer<typeof detail>) {
   if (!detail.safeParse(args).success)
     throw new SourceError('Comprueba el número de registro y la página de operaciones.');
-  const id = 'filing:es:' + args.registro;
+  const registro = args.registro.replace(/^filing:es:/, '');
+  const id = 'filing:es:' + registro;
   const item = await read('filings/' + encodeURIComponent(id), new URLSearchParams(), filing);
-  if (item.source_filing_id !== args.registro)
+  if (item.source_filing_id !== registro)
     throw new SourceError('El registro recibido no coincide con el solicitado.');
   const query = new URLSearchParams({
     ...filters,

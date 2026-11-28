@@ -148,6 +148,35 @@ describe('CNMV', () => {
     );
   });
 
+  it('opens an amendment reference returned in a filing', async () => {
+    const mock = source(
+      Response.json({ ...filing, amended_by_filing_ids: ['filing:es:456'] }),
+      page([]),
+      Response.json({ ...filing, source_filing_id: '456', amends_filing_id: 'filing:es:123' }),
+      page([]),
+    );
+    const original = await verNotificacion({ registro: '123' });
+    const [reference] = original.notificacion.amended_by_filing_ids;
+    if (!reference) throw new Error('Se esperaba una referencia de rectificación.');
+    const amendment = await verNotificacion({ registro: reference });
+    expect(amendment.notificacion.amends_filing_id).toBe('filing:es:123');
+    const filingUrl = mock.mock.calls[2]?.[0];
+    const operationsUrl = mock.mock.calls[3]?.[0];
+    if (!(filingUrl instanceof URL) || !(operationsUrl instanceof URL))
+      throw new Error('Se esperaban las URL de la notificación y sus operaciones.');
+    expect(decodeURIComponent(filingUrl.pathname)).toMatch(/\/filings\/filing:es:456$/);
+    expect(operationsUrl.searchParams.get('filing_id')).toBe(reference);
+  });
+
+  it.each(['filing:fr:123', 'filing:es:', 'filing:es:12/3'])(
+    'rejects invalid CNMV reference %s before querying OpenInsider',
+    async (registro) => {
+      const mock = source();
+      await expect(verNotificacion({ registro })).rejects.toThrow('registro');
+      expect(mock).not.toHaveBeenCalled();
+    },
+  );
+
   it('rejects foreign or malformed filings and distinguishes upstream failure from an empty page', async () => {
     source(Response.json({ source_authority: 'AMF' }), new Response(null, { status: 429 }));
     await expect(verNotificacion({ registro: '123' })).rejects.toThrow('formato');
