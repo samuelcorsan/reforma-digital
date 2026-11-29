@@ -62,6 +62,7 @@ describe('preguntar a la biblioteca MCP', () => {
       'borme',
       'presupuestos',
       'serpavi',
+      'cnmv',
       'ninguno',
     ]);
   });
