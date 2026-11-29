@@ -259,21 +259,6 @@
   text-underline-offset: 0.25em;
 }
 
-/* Cabecera de la web: pliega el logotipo al bajar (ver header.tsx). --pliegue se registra como
-   número para que la transición lo interpole. */
-@property --pliegue {
-  syntax: '<number>';
-  inherits: true;
-  initial-value: 0;
-}
-
-@utility transition-pliegue {
-  transition: --pliegue 200ms var(--ease-brand);
-  @media (prefers-reduced-motion: reduce) {
-    transition: none;
-  }
-}
-
 /* Mientras se espera una respuesta (el buscador de la biblioteca MCP): manchas de sol amarillas que
    cruzan la píldora por dentro. */
 @keyframes comprobando-deriva {
