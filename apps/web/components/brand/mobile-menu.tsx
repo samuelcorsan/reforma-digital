@@ -37,7 +37,21 @@ export function MobileMenu({
         onOpenChange={setOpen}
         render={<header data-part="in-nav" className={className} onKeyDown={onKeyDown} />}
       >
-        <div className="flex items-center gap-3">
+        <div
+          className={cn(
+            'absolute -inset-x-px -top-px z-0 h-[calc(100%+2px)] overflow-hidden rounded-2xl border border-border bg-background transition-acordeon motion-reduce:transition-none',
+            open && 'max-[800px]:h-[calc(100dvh-1rem)]',
+          )}
+        >
+          <div
+            id="menu-movil"
+            inert={!open}
+            className="flex h-full flex-col px-2 pt-13 pb-2 min-[801px]:hidden"
+          >
+            <Nav variant="menu" current={current} onNavigate={close} />
+          </div>
+        </div>
+        <div className="relative z-10 flex items-center gap-3">
           {children}
           <CollapsibleTrigger
             render={
@@ -59,16 +73,6 @@ export function MobileMenu({
               <Icon name="mas" size={18} />
             </span>
           </CollapsibleTrigger>
-        </div>
-        <div
-          id="menu-movil"
-          inert={!open}
-          className={cn(
-            'flex flex-col min-[801px]:hidden overflow-hidden transition-acordeon motion-reduce:transition-none',
-            open ? 'h-[calc(100dvh-4.875rem)]' : 'h-0',
-          )}
-        >
-          <Nav variant="menu" current={current} onNavigate={close} />
         </div>
       </Collapsible>
     </>
