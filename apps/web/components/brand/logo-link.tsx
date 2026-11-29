@@ -6,18 +6,36 @@ import {
   ContextMenuTrigger,
 } from '@reforma-digital/design/ui/context-menu';
 import Link from 'next/link';
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useState, useSyncExternalStore, type MouseEvent, type ReactNode } from 'react';
 import { LogoMark, logoSvg } from './logo';
 
-// Plegado, el logotipo es un icono: un clic vuelve arriba en vez de cambiar de página. Con el
-// botón derecho (o pulsación larga) se copia la R en SVG.
+// Se pliega al pasar de 40 px y se despliega por debajo de 20 px: entre los dos umbrales se queda
+// como estaba, para que no tiemble al pararse justo en uno.
+let plegado = false;
+function subscribe(onChange: () => void) {
+  const update = () => {
+    const next = window.scrollY > (plegado ? 20 : 40);
+    if (next === plegado) return;
+    plegado = next;
+    onChange();
+  };
+  update();
+  window.addEventListener('scroll', update, { passive: true });
+  return () => window.removeEventListener('scroll', update);
+}
+
 export function LogoLink({ className, children }: { className: string; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [copia, setCopia] = useState<'copiado' | 'error' | null>(null);
+  const folded = useSyncExternalStore(
+    subscribe,
+    () => plegado,
+    () => false,
+  );
 
   function onClick(event: MouseEvent) {
     const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-    if (modified || window.scrollY < 40) return;
+    if (modified || !folded) return;
     event.preventDefault();
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
@@ -48,6 +66,7 @@ export function LogoLink({ className, children }: { className: string; children:
             href="/"
             aria-label="Reforma Digital, portada de la iniciativa"
             className={className}
+            data-plegado={folded || undefined}
             onClick={onClick}
           />
         }

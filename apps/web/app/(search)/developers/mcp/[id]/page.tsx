@@ -18,6 +18,7 @@ import { JsonLd } from '../../../../../components/json-ld';
 import { ServerLogo } from '../../../../../components/mcp/logo';
 import { Texto } from '../../../../../components/developers/texto';
 import { InstinctButton, OnboardButton } from '../../../../../components/mcp/onboard';
+import { Ejemplos } from './ejemplos';
 import { serverIds, servers, type McpServer, type Tool } from '../../../../../lib/mcp/catalog';
 import { agentPrompt, endpoint, fichaPath, instinctPrompt } from '../../../../../lib/mcp/rutas';
 import { pageMetadata, webPage } from '../../../../../lib/seo';
@@ -85,7 +86,7 @@ function ToolItem({ tool }: { tool: Tool }) {
             {tool.params.length} {tool.params.length === 1 ? 'parámetro' : 'parámetros'}
           </span>
         )}
-        <span className="transition-transform duration-150 group-data-panel-open:rotate-90 motion-reduce:transition-none">
+        <span className="transition-transform duration-200 ease-(--ease-brand) group-data-panel-open:rotate-90 motion-reduce:transition-none">
           <Icon name="derecha" size={16} />
         </span>
       </CollapsibleTrigger>
@@ -196,7 +197,7 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <JsonLd graph={[webPage({ name: server.name, description: server.summary, path })]} />
-      <Header current="/developers" />
+      <Header current="/developers/mcp" />
       <main
         id="main"
         tabIndex={-1}
@@ -227,7 +228,10 @@ export default async function Page({ params }: Props) {
             src={server.escena}
             alt=""
             // Tal cual se exportó (3x): el optimizador la recomprime y emborrona el texto.
+            // Está encima del pliegue: se precarga en vez de esperar al layout.
+            priority
             unoptimized
+            sizes="(min-width: 1024px) 440px, 100vw"
             className="mx-auto h-auto w-full max-w-[520px]"
           />
         </div>
@@ -245,13 +249,7 @@ export default async function Page({ params }: Props) {
 
           {server.examples.length > 0 && (
             <Section id="ejemplos" title="Prueba a preguntar">
-              <ul className="grid gap-3">
-                {server.examples.map((example) => (
-                  <li key={example} className="rounded-2xl bg-muted px-5 py-4">
-                    «{example}»
-                  </li>
-                ))}
-              </ul>
+              <Ejemplos examples={server.examples} />
             </Section>
           )}
         </div>

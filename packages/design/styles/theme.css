@@ -152,6 +152,7 @@
   --disabled-foreground: #767676;
   --page-gutter: clamp(20px, 3vw, 24px);
   --ease-brand: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-brand-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --brand-gradient:
     radial-gradient(
@@ -220,25 +221,6 @@
   }
 }
 
-/* Cabecera de la web: pliega el logotipo al bajar (ver header.tsx). Fuera de @theme porque la
-   usa `animation-name` suelto, que Tailwind no reconoce como uso. */
-@keyframes cabecera-pliegue {
-  to {
-    --pliegue: 1;
-  }
-}
-
-@utility cabecera-pliegue {
-  animation-name: cabecera-pliegue;
-  animation-fill-mode: both;
-  animation-timing-function: linear;
-  animation-timeline: scroll();
-  animation-range: 0 40px;
-  @media (prefers-reduced-motion: reduce) {
-    animation-timing-function: steps(1, end);
-  }
-}
-
 /* El margen lateral de una banda a sangre cuyo contenido se alinea con el ancho máximo. Es una
    utilidad y no una variable de :root para que `--container-content` se lea en el elemento:
    /congreso y /elecciones lo ensanchan en la cabecera. */
@@ -277,10 +259,19 @@
   text-underline-offset: 0.25em;
 }
 
+/* Cabecera de la web: pliega el logotipo al bajar (ver header.tsx). --pliegue se registra como
+   número para que la transición lo interpole. */
 @property --pliegue {
   syntax: '<number>';
   inherits: true;
   initial-value: 0;
+}
+
+@utility transition-pliegue {
+  transition: --pliegue 200ms var(--ease-brand);
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 /* Mientras se espera una respuesta (el buscador de la biblioteca MCP): manchas de sol amarillas que

@@ -1,0 +1,45 @@
+/* React nombra cada nodo bajo ViewTransition. El nombre fijo en main junta la página
+   que sale y la que entra; el resto (la cabecera incluida) no entra en la captura. */
+body :not(main) {
+  view-transition-name: none !important;
+}
+
+main {
+  view-transition-name: pagina !important;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-group(root),
+::view-transition-group(pagina) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(pagina),
+  ::view-transition-new(.equipo-entra) {
+    animation: sol-pagina-entra 200ms var(--ease-brand) both;
+  }
+
+  ::view-transition-old(pagina),
+  ::view-transition-old(.equipo-sale) {
+    animation: sol-pagina-sale 160ms var(--ease-brand) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(pagina),
+  ::view-transition-new(pagina),
+  ::view-transition-group(pagina),
+  ::view-transition-new(.equipo-entra),
+  ::view-transition-old(.equipo-sale) {
+    animation: none;
+  }
+}

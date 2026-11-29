@@ -2,10 +2,14 @@ import { cn } from '@reforma-digital/design/lib/utils';
 import { ButtonLink } from '@reforma-digital/design/ui/button-link';
 
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
+import escenaCongreso from '../../lib/mcp/escenas/congreso.png';
+
 import { Icon } from '../../components/brand/icon';
+import { Historia } from '../../components/brand/historia';
 import { Header } from '../../components/brand/header';
 import { Footer } from '../../components/brand/footer';
 import { ProjectScene } from '../../components/brand/project-scene';
@@ -64,51 +68,70 @@ const enlaceTexto = 'flex min-h-11 w-fit items-center gap-2 underline underline-
 const aire = 'scroll-mt-20 pt-24 max-[480px]:pt-16';
 const contenedor = 'mx-auto max-w-(--container-content) px-(--page-gutter)';
 const seccion = `${aire} ${contenedor}`;
-// Fondos de la imagen de cada proyecto.
 const amarillo =
   'bg-[radial-gradient(100%_100%_at_100%_0%,color-mix(in_oklch,var(--brand-yellow),var(--background)_60%)_0%,transparent_70%),linear-gradient(150deg,var(--brand-yellow)_35%,color-mix(in_oklch,var(--brand-yellow),var(--brand-orange)_55%)_100%)]';
 const rojo = 'gradient-brand text-background';
 
-/**
- * La tarjeta de un proyecto: su imagen arriba, decorativa, y el texto debajo. Toda la tarjeta es
- * el enlace.
- */
+/** Imagen decorativa arriba y texto debajo. `quieta` no sube la miniatura (la API). */
 function Proyecto({
   titulo,
   texto,
   enlace,
   fondo,
+  quieta = false,
   children,
 }: {
   titulo: string;
   texto: string;
   enlace: { href: string; texto: string };
   fondo: string;
+  quieta?: boolean;
   children: ReactNode;
 }) {
-  const Enlace = enlace.href.startsWith('/') ? Link : 'a';
+  const interno = enlace.href.startsWith('/');
   return (
-    <li className="relative flex w-[min(80vw,344px)] shrink-0 snap-start flex-col overflow-hidden rounded-20 border border-border">
+    <Historia className="group flex w-[min(80vw,344px)] shrink-0 snap-start flex-col overflow-hidden rounded-20 border border-border [--mov:1] [@media(prefers-reduced-motion:_reduce)]:[--mov:0]">
       <div className={cn('aspect-4/3 overflow-hidden select-none', fondo)} aria-hidden="true">
-        {children}
+        <div
+          className={cn(
+            'h-full',
+            !quieta &&
+              'transition-transform duration-200 ease-(--ease-brand) group-focus-within:[transform:translateY(calc(var(--translate-6px)_*_-1_*_var(--mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:group-hover:[transform:translateY(calc(var(--translate-6px)_*_-1_*_var(--mov)))]',
+          )}
+        >
+          {children}
+        </div>
       </div>
       <div className="flex flex-1 flex-col items-start gap-2 p-6">
         <h3 className="m-0 font-heading text-2xl leading-1.15 font-normal">{titulo}</h3>
         <p className="m-0 text-(--text-secondary)">{texto}</p>
-        <Enlace
-          href={enlace.href}
-          className={cn(
-            enlaceTexto,
-            'mt-auto outline-none after:absolute after:inset-0 after:rounded-20 focus-visible:after:inset-ring-4 focus-visible:after:inset-ring-background focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-foreground',
-          )}
+        <ButtonLink
+          variant="outline"
+          size="xl"
+          className="mt-auto"
+          href={interno ? undefined : enlace.href}
+          render={interno ? <Link href={enlace.href} /> : undefined}
         >
           {enlace.texto}
-          {Enlace === 'a' && <Icon name="externo" size={16} />}
-        </Enlace>
+          {!interno && <Icon name="externo" size={16} />}
+        </ButtonLink>
       </div>
-    </li>
+    </Historia>
   );
 }
+
+/**
+ * La historia del MCP sobre su escena: un fondo vacía el hilo y cada pieza vuelve recortada de la
+ * misma imagen. Recorte en % de la miniatura (4:3 con `object-contain`: la escena, casi cuadrada,
+ * ocupa el 75,6 % del ancho, centrada) y momento en que entra, en ms.
+ */
+const escenaMcp = [
+  [9.69, 15.46, 80.49, 20.35, 500], // La pregunta.
+  [21.9, 75.39, 71.58, 15.55, 1700], // «Ha usado»…
+  [21.9, 50.48, 71.58, 25, 1760], // …buscar_votaciones…
+  [21.9, 31.01, 71.58, 49.85, 1820], // …y ver_votacion.
+  [30.81, 15.46, 24.87, 15.41, 2900], // La votación.
+] as const;
 
 const hemiciclo = semicircle();
 // El radio de fuera, que es también el centro en x y la base en y; la fila de dentro está al 40 %.
@@ -127,19 +150,28 @@ function Hemiciclo() {
           fila < 0.5
             ? `color-mix(in oklch, var(--brand-orange) ${Math.round(fila * 200)}%, var(--brand))`
             : `color-mix(in oklch, var(--brand-yellow) ${Math.round(fila * 200 - 100)}%, var(--brand-orange))`;
-        return <circle key={`${x} ${y}`} cx={x} cy={y} r="6.5" fill={tono} />;
+        return (
+          <circle
+            key={`${x} ${y}`}
+            cx={x}
+            cy={y}
+            r="6.5"
+            fill={tono}
+            className="miniatura-escano"
+            style={{ '--retraso': fila.toFixed(4) }}
+          />
+        );
       })}
     </svg>
   );
 }
 
-/** Una papeleta del 29N: la fecha y, sin nombres, tres casillas con una marcada. */
 function Papeleta() {
   return (
     <div className="grid h-full place-items-center">
       <div className="relative h-39 w-58">
-        <div className="absolute inset-0 translate-x-3 -translate-y-2 rotate-6 rounded-xl bg-background/60" />
-        <div className="absolute inset-0 flex -rotate-3 items-center gap-5 rounded-xl bg-background p-5 text-foreground shadow-(--shadow-overlay)">
+        <div className="miniatura-papeleta-fondo absolute inset-0 translate-x-3 -translate-y-2 rotate-6 rounded-xl bg-background/60" />
+        <div className="miniatura-papeleta absolute inset-0 flex -rotate-3 items-center gap-5 rounded-xl bg-background p-5 text-foreground shadow-(--shadow-overlay)">
           <p className="m-0 font-heading text-6xl leading-none">29N</p>
           <div className="grid flex-1 gap-3">
             {[1, 2, 3].map((casilla) => (
@@ -147,7 +179,7 @@ function Papeleta() {
                 <span
                   className={cn(
                     'grid size-4 shrink-0 place-items-center rounded-4 border border-foreground/30',
-                    casilla === 2 && 'border-brand bg-brand text-background',
+                    casilla === 2 && 'miniatura-marca border-brand bg-brand text-background',
                   )}
                 >
                   {casilla === 2 && <Icon name="hecho" size={10} />}
@@ -162,25 +194,25 @@ function Papeleta() {
   );
 }
 
-/** La raíz de la API, resumida: los campos que faltan van como «…». */
 function Peticion() {
   return (
     <pre className="m-0 h-full overflow-hidden rounded-t-2xl bg-foreground p-4 font-mono text-xs leading-1.7 text-background">
-      <span className="text-brand-yellow">GET</span> /api/congreso
-      {`
-
+      <span className="miniatura-api-envio block">
+        <span className="text-brand-yellow">GET</span> /api/congreso
+      </span>
+      <span className="miniatura-api-json block" style={{ '--i': 0 }}>{`
 {
-  "version": 1,
-  "atribucion": {
+  "version": 1,`}</span>
+      <span className="miniatura-api-json block" style={{ '--i': 1 }}>{`  "atribucion": {
     "origen": "Escaño Abierto",
     "licencia": "CC BY 4.0", …
-  },
-  "endpoints": [
+  },`}</span>
+      <span className="miniatura-api-json block" style={{ '--i': 2 }}>{`  "endpoints": [
     "votaciones",
     "preguntas",
     "sesiones", …
   ], …
-}`}
+}`}</span>
     </pre>
   );
 }
@@ -227,10 +259,41 @@ export default function HomePage() {
               Son experimentales: las probamos y las mejoramos en comunidad.
             </p>
           </header>
-          {/* Una fila con scroll horizontal nativo; la siguiente tarjeta asoma. Hasta 1280 px llega a
-              los bordes de la ventana. Desde ahí se corta en el ancho de la retícula: la fila mide
-              48 px más por cada lado y en ese margen las tarjetas se funden. */}
-          <ul className="m-0 flex snap-x snap-mandatory list-none gap-6 overflow-x-auto pt-0 px-gutter-wide pb-4 [scroll-padding-inline:max(var(--page-gutter),_calc((100%_-_var(--container-content))_/_2_+_var(--page-gutter)))] xl:mx-auto xl:max-w-[calc(var(--container-content)+48px)] xl:scroll-px-12 xl:px-12 xl:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%_-_48px),transparent)]">
+          <ul className="m-0 flex snap-x snap-mandatory list-none gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pt-0 px-gutter-wide pb-4 [scroll-padding-inline:max(var(--page-gutter),_calc((100%_-_var(--container-content))_/_2_+_var(--page-gutter)))] xl:mx-auto xl:max-w-[calc(var(--container-content)+48px)] xl:scroll-px-12 xl:px-12 xl:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%_-_48px),transparent)]">
+            <Proyecto
+              titulo="MCP"
+              texto="Servidores MCP para que tu asistente consulte datos públicos de España: el Congreso, Renfe y más. De solo lectura y sin clave."
+              enlace={{ href: '/developers/mcp', texto: 'Ver los servidores' }}
+              fondo="bg-muted"
+            >
+              <div className="relative h-full">
+                <Image
+                  src={escenaCongreso}
+                  alt=""
+                  unoptimized
+                  fill
+                  sizes="344px"
+                  className="object-contain"
+                />
+                <span className="miniatura-mcp-vacio absolute inset-[9.69%_15.46%_24.87%_15.41%] bg-muted opacity-0" />
+                {escenaMcp.map(([arriba, derecha, abajo, izquierda, entra]) => (
+                  <Image
+                    key={entra}
+                    src={escenaCongreso}
+                    alt=""
+                    unoptimized
+                    fill
+                    sizes="344px"
+                    className="miniatura-mcp-capa origin-(--origen) object-contain [clip-path:var(--recorte)]"
+                    style={{
+                      '--recorte': `inset(${arriba}% ${derecha}% ${abajo}% ${izquierda}%)`,
+                      '--origen': `${(izquierda + 100 - derecha) / 2}% ${(arriba + 100 - abajo) / 2}%`,
+                      '--entra': `${entra}ms`,
+                    }}
+                  />
+                ))}
+              </div>
+            </Proyecto>
             <Proyecto
               titulo="El Congreso"
               texto="Consulta qué se debate, cómo se vota y quién te representa, con enlaces a las fuentes oficiales."
@@ -242,22 +305,23 @@ export default function HomePage() {
               </div>
             </Proyecto>
             <Proyecto
+              titulo="API"
+              texto="Votaciones, preguntas, Diarios de Sesiones y datasets del Congreso, en abierto."
+              enlace={{ href: '/developers/api', texto: 'Leer la documentación' }}
+              fondo={amarillo}
+              quieta
+            >
+              <div className="h-full px-6 pt-6">
+                <Peticion />
+              </div>
+            </Proyecto>
+            <Proyecto
               titulo="Elecciones"
               texto="Las generales con datos oficiales: lo que deja la legislatura, cómo se reparten los 350 escaños, cuarenta y nueve años de elecciones y las encuestas."
               enlace={{ href: electionsBase, texto: 'Ver las elecciones' }}
               fondo={rojo}
             >
               <Papeleta />
-            </Proyecto>
-            <Proyecto
-              titulo="API"
-              texto="Votaciones, preguntas, Diarios de Sesiones y datasets del Congreso, en abierto."
-              enlace={{ href: '/developers/api', texto: 'Leer la documentación' }}
-              fondo={amarillo}
-            >
-              <div className="h-full px-6 pt-6">
-                <Peticion />
-              </div>
             </Proyecto>
             <Proyecto
               titulo="Extensión para Chrome"

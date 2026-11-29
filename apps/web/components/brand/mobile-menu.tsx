@@ -1,102 +1,76 @@
 'use client';
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Button } from '@reforma-digital/design/ui/button';
-import { ButtonLink } from '@reforma-digital/design/ui/button-link';
-import { Sheet, SheetContent, SheetTitle } from '@reforma-digital/design/ui/sheet';
+import { Collapsible, CollapsibleTrigger } from '@reforma-digital/design/ui/collapsible';
+import { cn } from '@reforma-digital/design/lib/utils';
 import { Icon } from './icon';
-import { Logo } from './logo';
+import { Nav } from './nav';
 
-type MenuLink = {
-  href: string;
-  text: string;
-  current: boolean;
-  /** Una sección con subpáginas (Desarrolladores): su nombre y debajo los enlaces. */
-  children?: { href: string; text: string }[];
-};
-
-export function MobileMenu({ links }: { links: readonly MenuLink[] }) {
+export function MobileMenu({
+  current,
+  className,
+  children,
+}: {
+  current?: string;
+  className: string;
+  children: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.key === 'Escape') close();
+  }
+
   return (
     <>
-      <Button
-        variant="outline"
-        size="icon"
-        className="hidden size-11 max-[800px]:inline-flex"
-        aria-label="Abrir el menú"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
+      <div
+        aria-hidden
+        className={cn(
+          'fixed inset-0 z-30 hidden bg-black/10 transition-opacity duration-200 ease-(--ease-brand) max-[800px]:block',
+          open ? 'opacity-100' : 'pointer-events-none opacity-0',
+        )}
+        onClick={close}
+      />
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        render={<header data-part="in-nav" className={className} onKeyDown={onKeyDown} />}
       >
-        <Icon name="mas" size={18} />
-      </Button>
-      <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent
-          side="top"
-          showCloseButton={false}
-          className="data-[side=top]:inset-2 data-[side=top]:h-[calc(100dvh-16px)]"
-        >
-          <SheetTitle className="sr-only">Menú</SheetTitle>
-          <div className="flex min-h-20 items-center justify-between px-(--page-gutter) py-4">
-            <Link href="/" aria-label="Reforma Digital, portada de la iniciativa" onClick={close}>
-              <Logo size={36} />
-            </Link>
-            <Button
-              variant="sunset"
-              size="icon"
-              className="size-11"
-              aria-label="Cerrar el menú"
-              onClick={close}
+        <div className="flex items-center gap-3">
+          {children}
+          <CollapsibleTrigger
+            render={
+              <Button
+                variant={open ? 'sunset' : 'outline'}
+                size="icon"
+                className="hidden size-11 max-[800px]:inline-flex"
+                aria-label={open ? 'Cerrar el menú' : 'Abrir el menú'}
+                aria-controls="menu-movil"
+              />
+            }
+          >
+            <span
+              className={cn(
+                'inline-flex transition-transform duration-200 ease-(--ease-brand) motion-reduce:transition-none',
+                open && 'rotate-45',
+              )}
             >
-              <span className="rotate-45">
-                <Icon name="mas" size={18} />
-              </span>
-            </Button>
-          </div>
-          <nav
-            aria-label="Menú"
-            className="mx-[var(--page-gutter)] mt-8 grid border-t border-foreground/15"
-          >
-            {links.map(({ href, text, current, children }) =>
-              children ? (
-                <div key={href} className="border-b border-foreground/15 pt-5 pb-3">
-                  <p className="font-heading text-4xl leading-tight">{text}</p>
-                  {children.map((child) => (
-                    <Link
-                      key={child.href}
-                      href={child.href}
-                      onClick={close}
-                      className="flex min-h-12 items-center justify-between pl-4 text-2xl no-underline"
-                    >
-                      {child.text}
-                      <Icon name="derecha" size={16} />
-                    </Link>
-                  ))}
-                </div>
-              ) : (
-                <Link
-                  key={href}
-                  href={href}
-                  aria-current={current ? 'page' : undefined}
-                  onClick={close}
-                  className="flex min-h-[76px] items-center justify-between border-b border-foreground/15 font-heading text-4xl leading-tight no-underline"
-                >
-                  {text}
-                  <Icon name="derecha" size={18} />
-                </Link>
-              ),
-            )}
-          </nav>
-          <ButtonLink
-            render={<Link href="/#participar" />}
-            onClick={close}
-            variant="sunset"
-            className="mx-[var(--page-gutter)] mt-auto mb-[var(--page-gutter)] min-h-13"
-          >
-            Participar <Icon name="derecha" size={16} />
-          </ButtonLink>
-        </SheetContent>
-      </Sheet>
+              <Icon name="mas" size={18} />
+            </span>
+          </CollapsibleTrigger>
+        </div>
+        <div
+          id="menu-movil"
+          inert={!open}
+          className={cn(
+            'flex flex-col min-[801px]:hidden overflow-hidden transition-acordeon motion-reduce:transition-none',
+            open ? 'h-[calc(100dvh-4.875rem)]' : 'h-0',
+          )}
+        >
+          <Nav variant="menu" current={current} onNavigate={close} />
+        </div>
+      </Collapsible>
     </>
   );
 }

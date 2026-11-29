@@ -35,8 +35,8 @@ if [ "$(git -C "$source" rev-parse HEAD 2>/dev/null)" != "$revision" ]; then
   git -C "$source" checkout -q FETCH_HEAD
 fi
 
-"$python" -c "$recent" 2>/dev/null || "${PYTHON:-python3}" -m venv --clear .cache/congreso-python
-"$python" -m pip install -q -r apps/ingestion/requirements.txt
+# El recolector se instala con uv (apps/ingestion/pyproject.toml); ya no hay requirements.txt.
+UV_PROJECT_ENVIRONMENT="$PWD/.cache/congreso-python" uv sync --project apps/ingestion --locked
 CONGRESS_WORKDIR="$PWD/.cache/congreso-data" "$python" apps/ingestion/run.py bootstrap --local --source "$source"
 
 echo "Listo. Arranca la web con: DATABASE_URL=$DATABASE_URL pnpm dev"

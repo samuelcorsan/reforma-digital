@@ -54,3 +54,122 @@
     translate 520ms var(--ease-brand),
     scale 480ms var(--ease-brand);
 }
+@utility transition-acordeon {
+  transition: height 200ms var(--ease-brand);
+}
+
+/* Historias de #proyectos (`data-historia`). El `!important` gana a las animaciones con menos movimiento. */
+@media (prefers-reduced-motion: reduce) {
+  .miniatura-mcp-capa,
+  .miniatura-escano,
+  .miniatura-api-envio,
+  .miniatura-api-json,
+  .miniatura-papeleta,
+  .miniatura-papeleta-fondo,
+  .miniatura-marca,
+  .miniatura-extension,
+  .miniatura-resultado {
+    transform: none !important;
+  }
+}
+.miniatura-escano {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+[data-historia] .miniatura-mcp-vacio {
+  animation: miniatura-vacia 200ms var(--ease-brand) forwards;
+}
+[data-historia] .miniatura-mcp-capa {
+  animation: miniatura-entra 250ms var(--ease-brand) var(--entra) both;
+}
+
+[data-historia] .miniatura-escano {
+  animation:
+    miniatura-sale 200ms var(--ease-brand) forwards,
+    miniatura-entra 250ms var(--ease-brand) forwards;
+  animation-delay: calc(var(--retraso) * 270ms), calc(900ms + var(--retraso) * 540ms);
+}
+
+[data-historia] .miniatura-api-envio {
+  animation:
+    miniatura-sale 200ms var(--ease-brand) forwards,
+    miniatura-entra 250ms var(--ease-brand) 2800ms forwards;
+}
+[data-historia] .miniatura-api-json {
+  animation:
+    miniatura-sale 200ms var(--ease-brand) forwards,
+    miniatura-entra 250ms var(--ease-brand) forwards;
+  animation-delay: calc(150ms + var(--i) * 40ms), calc(1000ms + var(--i) * 60ms);
+}
+
+[data-historia] .miniatura-marca {
+  animation:
+    miniatura-sale 200ms var(--ease-brand) forwards,
+    miniatura-entra 250ms var(--ease-brand) 1300ms forwards;
+}
+[data-historia] .miniatura-papeleta {
+  animation: miniatura-papeleta 2.5s var(--ease-brand-in-out) 300ms both;
+}
+[data-historia] .miniatura-papeleta-fondo {
+  animation: miniatura-papeleta-fondo 2.5s var(--ease-brand-in-out) 350ms both;
+}
+
+[data-historia] .miniatura-resultado {
+  animation:
+    miniatura-sale 200ms var(--ease-brand) forwards,
+    miniatura-entra 250ms var(--ease-brand) forwards;
+  animation-delay: calc(var(--i) * 30ms), calc(600ms + var(--i) * 60ms);
+}
+[data-historia] .miniatura-extension {
+  animation: miniatura-extension 2.6s var(--ease-brand-in-out) 1600ms both;
+}
+
+@keyframes miniatura-vacia {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes miniatura-sale {
+  to {
+    opacity: 0;
+    transform: translateY(calc(var(--translate-6px) * -1)) scale(0.97);
+  }
+}
+/* Con `to` explícito: si no, llegaría al valor de debajo, que tras `miniatura-sale` es el oculto. */
+@keyframes miniatura-entra {
+  from {
+    opacity: 0;
+    transform: translateY(var(--translate-6px)) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes miniatura-papeleta {
+  12%,
+  88% {
+    transform: translateY(calc(var(--translate-6px) * -2)) rotate(-2deg);
+  }
+}
+@keyframes miniatura-papeleta-fondo {
+  12%,
+  88% {
+    transform: translate(calc(var(--translate-6px) * 3), calc(var(--translate-6px) * -2))
+      rotate(4deg);
+  }
+}
+@keyframes miniatura-extension {
+  11.5%,
+  88.5% {
+    transform: translateY(-32%);
+  }
+}
+
+/* En `base` y con `:where` para no sumarse a un `scroll-mt-*` que la sección ya declara. */
+@layer base {
+  :where(:target) {
+    scroll-margin-top: 5rem;
+  }
+}

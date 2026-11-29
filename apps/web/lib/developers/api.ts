@@ -43,8 +43,6 @@ export type Endpoint = {
   id: string;
   path: string;
   title: string;
-  /** Nombre y una línea para el menú «Desarrolladores» de la cabecera. */
-  menu?: { label: string; text: string };
   text: string;
   params?: Param[];
   /** Ruta y consulta de ejemplo, tras la URL base. */
@@ -74,7 +72,6 @@ export const endpoints: Endpoint[] = [
     id: 'votaciones',
     path: '/votaciones',
     title: 'Listar votaciones',
-    menu: { label: 'Votaciones', text: 'Votaciones del Pleno con el voto de cada diputado.' },
     text: 'Devuelve las votaciones del Pleno ordenadas de la más reciente a la más antigua, con el recuento de votos de cada sentido.',
     params: [...listParams, search],
     example: '/votaciones?q=vivienda&limite=5',
@@ -104,7 +101,6 @@ export const endpoints: Endpoint[] = [
     id: 'preguntas',
     path: '/preguntas',
     title: 'Listar preguntas',
-    menu: { label: 'Preguntas', text: 'Preguntas parlamentarias, sus autores y su estado.' },
     text: 'Devuelve las preguntas parlamentarias con su número de expediente, sus autores y su estado de tramitación.',
     params: [
       ...listParams,
@@ -124,7 +120,6 @@ export const endpoints: Endpoint[] = [
     id: 'sesiones',
     path: '/sesiones',
     title: 'Listar sesiones',
-    menu: { label: 'Sesiones', text: 'Diarios de Sesiones del Pleno y las comisiones.' },
     text: 'Devuelve los Diarios de Sesiones del Pleno y de las comisiones, con el número de intervenciones de cada uno.',
     params: [...listParams, ['q', 'texto', 'Filtra por el nombre del órgano.']],
     example: '/sesiones?q=pleno&desde=2025-01-01',
@@ -152,7 +147,6 @@ export const endpoints: Endpoint[] = [
     id: 'datasets',
     path: '/datasets/<ruta.json>',
     title: 'Obtener un dataset',
-    menu: { label: 'Datasets', text: 'Los archivos originales que alimentan la web.' },
     text: 'Devuelve uno de los archivos originales que alimentan la web, como `leyes.json`, `temas.json` o `elecciones/historico.json`. La lista completa de rutas está en el campo `conjuntos` del índice. Las respuestas incluyen `ETag`.',
     example: '/datasets/leyes.json',
   },

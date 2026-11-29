@@ -3,7 +3,9 @@ import { Analytics } from '@vercel/analytics/next';
 import type { Metadata, Viewport } from 'next';
 import { fuentesSol } from '../components/brand/fuentes';
 import { Estadisticas } from '../components/estadisticas';
+import { PageTransition } from '../components/page-transition';
 import { RouteFocus } from '../components/route-focus';
+import './page-transition.css';
 import { pageMetadata } from '../lib/seo';
 import { siteUrl } from '../lib/site';
 
@@ -30,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="es"
-      className={`${fuentesSol} motion-safe:[&::view-transition-new(.equipo-entra)]:animate-pagina-entra motion-safe:[&::view-transition-old(.equipo-sale)]:animate-pagina-sale motion-reduce:[&::view-transition-new(.equipo-entra)]:animate-none motion-reduce:[&::view-transition-old(.equipo-sale)]:animate-none`}
+      className={`${fuentesSol} motion-safe:scroll-smooth`}
       data-bg-landing=""
       data-scroll-behavior="smooth"
     >
@@ -44,7 +46,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Saltar al contenido
         </a>
         <RouteFocus />
-        {children}
+        <PageTransition>{children}</PageTransition>
         <Analytics />
         <Estadisticas />
       </body>

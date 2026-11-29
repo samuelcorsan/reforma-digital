@@ -63,8 +63,9 @@ export default function Privacy() {
           pregunta.
         </li>
         <li>
-          <strong>Fotos del equipo.</strong> Vienen de GitHub, pero nuestro servidor las descarga y
-          las optimiza: tu navegador no se conecta con GitHub para verlas.
+          <strong>Fotos del equipo.</strong> Las del core team vienen de X y las de quienes
+          contribuyen, de GitHub. Nuestro servidor las descarga y las optimiza: tu navegador no se
+          conecta con X ni con GitHub para verlas.
         </li>
         <li>
           <strong>Vídeos de las entrevistas.</strong> En «Las entrevistas» de Elecciones, el vídeo
