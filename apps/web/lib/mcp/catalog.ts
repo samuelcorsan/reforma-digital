@@ -2,6 +2,7 @@ import type { StaticImageData } from 'next/image';
 import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
+import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
 import boeEscena from './escenas/boe.png';
@@ -313,6 +314,20 @@ const servidores: Servidor[] = [
       '¿Cuánto cuesta alquilar un piso en Madrid?',
       '¿Qué municipios de Barcelona tienen el alquiler más caro?',
       'Compara el alquiler de Madrid y Móstoles en 2024.',
+    ],
+  },
+  {
+    id: 'cnmv',
+    name: 'CNMV',
+    category: 'empresas',
+    ambito: { tipo: 'estatal' },
+    logo: { src: '/organismos/cnmv.png' },
+    escena: cnmvEscena,
+    summary:
+      'El servidor de la CNMV cubre por ahora las notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos (insiders). Busca por empresa y fecha y consulta el documento original. Datos normalizados por OpenInsider.',
+    examples: [
+      '¿Qué operaciones han notificado los insiders de Repsol?',
+      '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
     ],
   },
 ];

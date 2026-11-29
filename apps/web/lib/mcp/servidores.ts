@@ -3,6 +3,7 @@ import {
   createBoeMcp,
   createCarburantesMcp,
   createCatastroMcp,
+  createCnmvMcp,
   createContratacionMcp,
   createCremMcp,
   createEustatMcp,
@@ -39,6 +40,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   borme: createBormeMcp(),
   presupuestos: createPresupuestosMcp(),
   serpavi: createSerpaviMcp(),
+  cnmv: createCnmvMcp(),
 };
 
 /**
