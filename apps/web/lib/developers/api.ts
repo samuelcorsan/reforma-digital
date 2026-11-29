@@ -28,7 +28,7 @@ export const pagination = {
 };
 
 /** [nombre, tipo, descripción, valor por defecto] */
-export type Param = [name: string, type: string, text: string, value?: string];
+type Param = [name: string, type: string, text: string, value?: string];
 const listParams: Param[] = [
   ['pagina', 'entero', 'Número de página, empezando por 1.', '1'],
   ['limite', 'entero', 'Resultados por página, entre 1 y 100.', '24'],
