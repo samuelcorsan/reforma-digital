@@ -10,7 +10,7 @@ import {
 } from 'react';
 import { Badge } from '@reforma-digital/design/ui/badge';
 import { Button } from '@reforma-digital/design/ui/button';
-import { Card, CardContent, CardHeader } from '@reforma-digital/design/ui/card';
+import { Card, CardHeader } from '@reforma-digital/design/ui/card';
 import {
   Collapsible,
   CollapsibleContent,
@@ -35,7 +35,7 @@ import { Texto } from './texto';
 export type ApiGroup = { title: string; links: readonly (readonly [string, string])[] };
 
 const linkClass =
-  'flex min-h-11 items-center rounded-lg px-3 text-sm no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
+  'flex min-h-11 min-w-0 items-center overflow-hidden rounded-lg px-3 text-sm whitespace-nowrap no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 // La sección visible no es estado de React: la decide el scroll. Se cachea porque
 // getSnapshot tiene que devolver el mismo valor mientras no haya otro evento.
@@ -104,14 +104,14 @@ function Groups({
           </p>
           <ul className="grid gap-0.5">
             {group.links.map(([id, label]) => (
-              <li key={id}>
+              <li key={id} className="min-w-0">
                 <a
                   href={`#${id}`}
                   onClick={onPick}
                   aria-current={id === current ? 'location' : undefined}
                   className={linkClass}
                 >
-                  {label}
+                  <span className="min-w-0 truncate">{label}</span>
                 </a>
               </li>
             ))}
@@ -328,7 +328,7 @@ export function TryIt({
   }
 
   return (
-    <div className="grid items-start gap-8 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,22rem)]">
+    <div className="grid items-start gap-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(20rem,1fr)]">
       <div className="min-w-0">
         {intro}
         {fields.length > 0 && (
@@ -360,11 +360,10 @@ export function TryIt({
             </Table>
           </>
         )}
-        {response}
       </div>
       <aside
         aria-label={`Probar ${endpoint.title}`}
-        className="min-w-0 @4xl:sticky @4xl:top-24 @4xl:max-h-[calc(100dvh-8rem)] @4xl:self-start @4xl:overflow-y-auto"
+        className="min-w-0 @3xl:sticky @3xl:top-24 @3xl:max-h-[calc(100dvh-8rem)] @3xl:self-start @3xl:overflow-y-auto"
       >
         <Card size="sm" render={<form id={form} data-size="sm" onSubmit={onSubmit} />}>
           <CardHeader>
@@ -383,39 +382,38 @@ export function TryIt({
               </Button>
             </div>
           </CardHeader>
-          {(pending || result) && (
-            <div aria-live="polite">
-              <CardContent>
-                {pending && <p>Enviando…</p>}
-                {!pending &&
-                  result &&
-                  (result.status === 0 ? (
-                    <p role="alert">{result.body}</p>
-                  ) : (
-                    <>
-                      <p
-                        className={cn(
-                          'mb-2 font-mono text-sm',
-                          result.status >= 400 && 'text-destructive',
-                        )}
-                      >
-                        HTTP {result.status} {result.statusText}
-                      </p>
-                      <pre className="max-h-80 overflow-auto rounded-xl bg-muted p-3 font-mono text-13 leading-relaxed whitespace-pre-wrap break-words">
-                        {result.body}
-                      </pre>
-                      {result.truncated && (
-                        <p className="mt-2 text-sm text-muted-foreground">
-                          La respuesta no cabe entera.
-                        </p>
-                      )}
-                    </>
-                  ))}
-              </CardContent>
-            </div>
-          )}
         </Card>
         {children}
+        {response}
+        {(pending || result) && (
+          <div aria-live="polite" className="mt-4">
+            {pending && <p>Enviando…</p>}
+            {!pending &&
+              result &&
+              (result.status === 0 ? (
+                <p role="alert">{result.body}</p>
+              ) : (
+                <>
+                  <p
+                    className={cn(
+                      'mb-2 font-mono text-sm',
+                      result.status >= 400 && 'text-destructive',
+                    )}
+                  >
+                    HTTP {result.status} {result.statusText}
+                  </p>
+                  <pre className="max-h-80 overflow-auto rounded-xl bg-muted p-3 font-mono text-13 leading-relaxed whitespace-pre-wrap break-words">
+                    {result.body}
+                  </pre>
+                  {result.truncated && (
+                    <p className="mt-2 text-sm text-muted-foreground">
+                      La respuesta no cabe entera.
+                    </p>
+                  )}
+                </>
+              ))}
+          </div>
+        )}
       </aside>
     </div>
   );
