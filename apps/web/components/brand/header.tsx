@@ -1,134 +1,21 @@
-import { ButtonLink } from '@reforma-digital/design/ui/button-link';
-
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from '@reforma-digital/design/ui/navigation-menu';
-
-import Link from 'next/link';
-import { endpoints } from '../../lib/developers/api';
-import { Icon } from './icon';
 import { Logo } from './logo';
 import { LogoLink } from './logo-link';
 import { MobileMenu } from './mobile-menu';
+import { Nav } from './nav';
 
-// Al bajar los primeros 40 px, --pliegue va de 0 a 1 (animación ligada al scroll, sin JS): el
-// texto «Reforma Digital» se pliega y la R, sin encoger (36 px), queda centrada en un icono blanco
-// de 56 × 56 px con el borde de «Participar». El icono baja 11 px para que su borde superior
-// quede a la altura del de los botones del menú, y se alinea con la columna. El fondo y el borde
-// van en una capa que solo cambia de opacidad. -my-1 evita que la cabecera crezca.
-// Sin `animation-timeline`, la animación dura 0 s y se queda en 1: la R en su icono.
 const logo =
-  'relative isolate mr-auto -my-1 -ml-(--marca-x) flex h-14 items-center rounded-xl px-(--marca-x) outline-none [--marca-x:14.5px] [--despliegue:calc(1-var(--pliegue))] [--marca-hueco:calc(0.5em*var(--despliegue))] [translate:calc(var(--marca-x)*var(--pliegue))_calc(11px*var(--pliegue))] before:absolute before:inset-0 before:-z-1 before:rounded-inherit before:border before:border-border before:bg-background before:opacity-(--pliegue) focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground [&_[data-part=marca]]:gap-(--marca-hueco) [&_[data-part=marca-texto]]:[overflow-x:clip] [&_[data-part=marca-texto]]:[max-width:calc(6em*(1-var(--pliegue)))] [&_[data-part=marca-texto]]:opacity-(--despliegue)';
+  'relative isolate mr-auto flex shrink-0 items-center outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 export function Header({ current }: { current?: string }) {
-  const links = [
-    { href: '/congreso', text: 'El Congreso', current: current === '/congreso' },
-    { href: '/elecciones', text: 'Elecciones', current: current === '/elecciones' },
-    {
-      href: '/developers/api',
-      text: 'Desarrolladores',
-      current: current === '/developers',
-      children: [
-        { href: '/developers/api', text: 'API' },
-        { href: '/developers/mcp', text: 'MCP' },
-      ],
-    },
-    { href: '/equipo', text: 'Equipo', current: current === '/equipo' },
-  ];
-
   return (
-    <header
-      data-part="in-nav"
-      className="pointer-events-none sticky top-0 z-40 flex items-center gap-4 min-h-20 py-4 px-gutter-wide [&_>_*]:pointer-events-auto [&_nav]:flex [&_nav]:items-center [&_nav]:gap-1 [@media(max-width:_800px)]:[&_nav]:hidden cabecera-pliegue [--ring:var(--foreground)]"
+    <MobileMenu
+      current={current}
+      className="sticky top-2 z-40 mx-2 mt-2 rounded-2xl border border-border bg-background p-2 [--ring:var(--foreground)]"
     >
       <LogoLink className={logo}>
         <Logo size={36} />
       </LogoLink>
-      <nav aria-label="Navegación principal">
-        {links.map((link) =>
-          link.children ? (
-            <Desarrolladores key={link.href} />
-          ) : (
-            <ButtonLink
-              key={link.href}
-              render={<Link href={link.href} />}
-              aria-current={link.current ? 'page' : undefined}
-              // Opacas: la cabecera no tiene barra detrás y el contenido pasa por debajo.
-              variant={link.current ? 'default' : 'outline'}
-            >
-              {link.text}
-            </ButtonLink>
-          ),
-        )}
-        <ButtonLink render={<Link href="/#participar" />} variant="outline">
-          Participar <Icon name="derecha" size={16} />
-        </ButtonLink>
-      </nav>
-      <MobileMenu links={links} />
-    </header>
-  );
-}
-
-// El menú «Desarrolladores»: la API y la biblioteca MCP, en dos columnas. Los endpoints salen de
-// lib/developers/api.ts; los servidores no se listan, que irán creciendo. Se abre al pasar o al pulsar.
-const columnas = [
-  {
-    titulo: 'API',
-    items: [
-      {
-        href: '/developers/api',
-        label: 'Introducción',
-        text: 'Los datos del Congreso en JSON, sin clave ni registro.',
-      },
-      ...endpoints.flatMap(({ id, menu }) =>
-        menu ? [{ href: `/developers/api#${id}`, ...menu }] : [],
-      ),
-    ],
-  },
-  {
-    titulo: 'MCP',
-    items: [
-      {
-        href: '/developers/mcp',
-        label: 'Biblioteca',
-        text: 'Conecta tu asistente a datos públicos de España.',
-      },
-    ],
-  },
-];
-
-function Desarrolladores() {
-  return (
-    <NavigationMenu align="end" className="max-w-none flex-none">
-      <NavigationMenuList>
-        <NavigationMenuItem>
-          <NavigationMenuTrigger>Desarrolladores</NavigationMenuTrigger>
-          <NavigationMenuContent>
-            <div className="grid w-[min(640px,calc(100vw-48px))] grid-cols-2 divide-x divide-border">
-              {columnas.map(({ titulo, items }) => (
-                <div key={titulo} className="grid content-start gap-1 p-3">
-                  <p className="px-3 pt-1 pb-2 text-sm text-muted-foreground">{titulo}</p>
-                  {items.map((item) => (
-                    <NavigationMenuLink
-                      key={item.href}
-                      render={<Link href={item.href} />}
-                      className="flex-col items-start"
-                    >
-                      <span className="text-15 font-medium">{item.label}</span>
-                      <span className="line-clamp-1 text-muted-foreground">{item.text}</span>
-                    </NavigationMenuLink>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </NavigationMenuContent>
-        </NavigationMenuItem>
-      </NavigationMenuList>
-    </NavigationMenu>
+      <Nav current={current} />
+    </MobileMenu>
   );
 }

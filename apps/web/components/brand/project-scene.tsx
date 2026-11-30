@@ -40,7 +40,7 @@ export function ProjectScene() {
       <Navegador>
         <div
           className={
-            'flex flex-col gap-3 p-5 [@container(max-width:_420px)]:gap-2.5 [@container(max-width:_420px)]:p-4'
+            'miniatura-extension flex flex-col gap-3 p-5 [@container(max-width:_420px)]:gap-2.5 [@container(max-width:_420px)]:p-4'
           }
         >
           <span
@@ -65,12 +65,13 @@ export function ProjectScene() {
             </span>
           </span>
           <span className={'flex flex-col'}>
-            {resultados.map((s) => (
+            {resultados.map((s, i) => (
               <span
                 key={s.id}
                 data-part="rc-resultado"
+                style={{ '--i': i }}
                 className={
-                  'grid gap-0.5 py-2.5 px-3.5 rounded-12 [&_+_[data-part=rc-resultado]]:[margin-top:2px] [&[data-elegido]]:bg-(--resolved) [&[data-elegido]]:inset-ring [&[data-elegido]]:inset-ring-(--link)/24 [&[data-elegido]_[data-part=rc-resultado-cat]]:text-(--link) [@container(max-width:_420px)]:py-2 [@container(max-width:_420px)]:px-3'
+                  'miniatura-resultado grid gap-0.5 py-2.5 px-3.5 rounded-12 [&_+_[data-part=rc-resultado]]:[margin-top:2px] [&[data-elegido]]:bg-(--resolved) [&[data-elegido]]:inset-ring [&[data-elegido]]:inset-ring-(--link)/24 [&[data-elegido]_[data-part=rc-resultado-cat]]:text-(--link) [@container(max-width:_420px)]:py-2 [@container(max-width:_420px)]:px-3'
                 }
                 data-elegido={s.name === 'Renta' ? '' : undefined}
               >

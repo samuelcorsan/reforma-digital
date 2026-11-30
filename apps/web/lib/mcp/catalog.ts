@@ -210,7 +210,7 @@ const servidores: Servidor[] = [
     name: 'Subvenciones públicas',
     category: 'ayudas',
     ambito: { tipo: 'estatal' },
-    logo: { src: '/organismos/igae.png' },
+    logo: { src: '/organismos/igae.svg' },
     escena: subvencionesEscena,
     summary:
       'Las convocatorias de subvenciones y ayudas de todas las administraciones, con su plazo de solicitud, y las concesiones a entidades.',
@@ -304,7 +304,7 @@ const servidores: Servidor[] = [
     name: 'CNMV',
     category: 'empresas',
     ambito: { tipo: 'estatal' },
-    logo: { src: '/organismos/cnmv.png' },
+    logo: { src: '/organismos/cnmv.svg' },
     escena: cnmvEscena,
     summary:
       'El servidor de la CNMV cubre por ahora las notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos (insiders). Busca por empresa y fecha y consulta el documento original. Datos normalizados por OpenInsider.',

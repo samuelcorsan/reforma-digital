@@ -51,7 +51,7 @@ export default async function Page({ searchParams }: Props) {
   return (
     <>
       <JsonLd graph={graph} />
-      <Header current="/developers" />
+      <Header current="/developers/mcp" />
       <Biblioteca
         servers={summaries}
         initial={Object.hasOwn(orders, orden) ? (orden as Order) : 'destacados'}

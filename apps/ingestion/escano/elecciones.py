@@ -314,6 +314,11 @@ def escribir(salida: dict, carpeta=None) -> None:
     """Escribe los datos de la sección y copia lo versionado (geometrías, histórico, candidaturas)."""
     carpeta = carpeta or SALIDA
     carpeta.mkdir(parents=True, exist_ok=True)
+    from . import resultados
+    try:
+        resultados.actualizar()
+    except Exception as e:
+        print(f"· Resultados 29N: no se han podido leer ({e})")
     leyes = salida.get("leyes") or {"iniciativas": [], "aprobadas": []}
     datos = {
         "convocatoria": CONVOCATORIA.isoformat(), "votacion": VOTACION.isoformat(),
