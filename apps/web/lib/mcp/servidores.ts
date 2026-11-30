@@ -1,6 +1,7 @@
 import { createAlsaMcp } from '@reforma-digital/alsa';
 import {
   createBoeMcp,
+  createBocylMcp,
   createCarburantesMcp,
   createCatastroMcp,
   createCnmvMcp,
@@ -39,6 +40,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   presupuestos: createPresupuestosMcp(),
   serpavi: createSerpaviMcp(),
   cnmv: createCnmvMcp(),
+  bocyl: createBocylMcp(),
 };
 
 /**

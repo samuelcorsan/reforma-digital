@@ -20,6 +20,7 @@ import idescatEscena from './escenas/idescat.png';
 import bormeEscena from './escenas/borme.png';
 import presupuestosEscena from './escenas/presupuestos.png';
 import serpaviEscena from './escenas/serpavi.png';
+import bocylEscena from './escenas/bocyl.png';
 
 /** Lo que el servidor no sabe de sí mismo; las herramientas se le preguntan a él (`servers()`). */
 type Servidor = {
@@ -311,6 +312,21 @@ const servidores: Servidor[] = [
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'bocyl',
+    name: 'BOCYL',
+    category: 'normativa',
+    ambito: { tipo: 'autonomico', territorio: 'Castilla y León' },
+    logo: { src: '/organismos/jcyl.png' },
+    escena: bocylEscena,
+    summary:
+      'El Boletín Oficial de Castilla y León (BOCYL): el sumario de cada número desde 2020 y la búsqueda de disposiciones por título, organismo, rango y fechas, con el enlace al texto oficial.',
+    examples: [
+      '¿Qué ha salido hoy en el BOCYL?',
+      'Busca en el BOCYL las órdenes de la Consejería de Educación de esta semana',
+      '¿Qué se ha publicado en el BOCYL sobre transporte escolar en 2026?',
     ],
   },
 ];
