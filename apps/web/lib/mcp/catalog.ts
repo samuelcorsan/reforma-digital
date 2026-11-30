@@ -17,6 +17,7 @@ import subvencionesEscena from './escenas/subvenciones.png';
 import municipiosEscena from './escenas/municipios.png';
 import traficoEscena from './escenas/trafico.png';
 import idescatEscena from './escenas/idescat.png';
+import cremEscena from './escenas/crem.png';
 import bormeEscena from './escenas/borme.png';
 import presupuestosEscena from './escenas/presupuestos.png';
 import serpaviEscena from './escenas/serpavi.png';
@@ -141,6 +142,22 @@ const servidores: Servidor[] = [
       '¿Cuánto debe mi ayuntamiento por vecino y cuánto tarda en pagar a sus proveedores?',
       '¿Cuánto cobra el alcalde de Badalona y cuál es el tope legal?',
       '¿Qué ayuntamientos de Huelva de más de 20.000 habitantes gestionan peor su dinero?',
+    ],
+  },
+  {
+    id: 'crem',
+    name: 'CREM (Región de Murcia)',
+    category: 'estadistica',
+    ambito: { tipo: 'autonomico', territorio: 'Región de Murcia' },
+    // El logo del CREM solo se descarga tras el control antibots de su web: un gráfico (Lucide).
+    logo: { src: '/mcp/crem.svg' },
+    escena: cremEscena,
+    summary:
+      'Las estadísticas del Centro Regional de Estadística de Murcia, por municipio: paro registrado, población, nacimientos, migraciones, educación y elecciones.',
+    examples: [
+      '¿Cuánto paro registrado hay en Yecla y cómo ha evolucionado este año?',
+      '¿Cuántos niños nacieron en la Región de Murcia el año pasado?',
+      '¿Cuántos profesores hay en los centros públicos de Cartagena?',
     ],
   },
   {
