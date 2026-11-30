@@ -93,7 +93,7 @@ function EndpointSection({ endpoint }: { endpoint: Endpoint }) {
         intro={
           <>
             <h2 className="mb-4 font-heading text-3xl leading-tight">{endpoint.title}</h2>
-            <p className="text-muted-foreground">
+            <p className="max-w-[65ch] text-muted-foreground">
               <Texto text={endpoint.text} />
             </p>
           </>
@@ -136,18 +136,18 @@ export default function Api() {
         </section>
 
         <Doc id="autenticacion" title="Autenticación">
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={auth} />
           </p>
           {votaciones && <CodeBlock samples={request(votaciones)} />}
         </Doc>
 
         <Doc id="paginacion" title="Paginación">
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={pagination.text} />
           </p>
           <CodeBlock samples={response(pagination.example)} />
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={pagination.after} />
           </p>
         </Doc>
@@ -157,14 +157,14 @@ export default function Api() {
         ))}
 
         <Doc id="errores" title="Errores">
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={errors.text} />
           </p>
-          <Table className="my-4">
+          <Table variant="muted" className="my-4">
             <TableHeader>
               <TableRow>
                 <TableHead>Código</TableHead>
-                <TableHead>Descripción</TableHead>
+                <TableHead className="w-full">Descripción</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -181,14 +181,14 @@ export default function Api() {
         </Doc>
 
         <Doc id="cache" title="Caché">
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={cache.text} />
           </p>
           <CodeBlock samples={[{ label: 'curl', lang: 'bash', code: cache.example }]} />
         </Doc>
 
         <Doc id="licencia" title="Licencia y atribución">
-          <p className="text-muted-foreground">
+          <p className="max-w-[65ch] text-muted-foreground">
             <Texto text={license} />
           </p>
         </Doc>

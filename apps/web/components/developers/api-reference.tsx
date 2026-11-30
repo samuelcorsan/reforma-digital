@@ -134,7 +134,7 @@ export function ApiFrame({
   const label =
     groups.flatMap((group) => group.links).find(([id]) => id === current)?.[1] ?? 'Introducción';
   return (
-    <div className="mx-auto max-w-(--container-content) px-(--page-gutter) min-[1100px]:grid min-[1100px]:grid-cols-[232px_minmax(0,1fr)] min-[1100px]:gap-x-12">
+    <div className="mx-auto max-w-(--container-content) px-(--page-gutter) min-[1100px]:grid min-[1100px]:max-w-(--api-ancho) min-[1100px]:grid-cols-[232px_minmax(0,1fr)] min-[1100px]:gap-x-12 [--api-ancho:calc(var(--container-content)+280px)]">
       <div className="hidden pt-16 min-[1100px]:block">
         <nav
           aria-label="Documentación de la API"
@@ -143,7 +143,7 @@ export function ApiFrame({
           <Groups groups={groups} current={current} />
         </nav>
       </div>
-      <main id="main" tabIndex={-1} className="min-w-0 max-w-[820px] pt-16 pb-20">
+      <main id="main" tabIndex={-1} className="@container min-w-0 pt-16 pb-20">
         <Collapsible
           open={open}
           onOpenChange={setOpen}
@@ -323,19 +323,19 @@ export function TryIt({
   }
 
   return (
-    <div className="grid items-start gap-8 min-[1100px]:grid-cols-[minmax(0,1fr)_minmax(18rem,24rem)]">
+    <div className="grid items-start gap-8 @4xl:grid-cols-[minmax(0,1fr)_minmax(20rem,22rem)]">
       <div className="min-w-0">
         {intro}
         {fields.length > 0 && (
           <>
             <h3 className={subheading}>Parámetros</h3>
-            <Table className="my-4">
+            <Table variant="muted" className="my-4">
               <TableHeader>
                 <TableRow>
                   <TableHead>Parámetro</TableHead>
-                  <TableHead>Descripción</TableHead>
+                  <TableHead className="w-full">Descripción</TableHead>
                   <TableHead>Por defecto</TableHead>
-                  <TableHead>Valor</TableHead>
+                  <TableHead className="w-36">Valor</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -359,9 +359,9 @@ export function TryIt({
       </div>
       <aside
         aria-label={`Probar ${endpoint.title}`}
-        className="min-w-0 min-[1100px]:sticky min-[1100px]:top-24 min-[1100px]:max-h-[calc(100dvh-8rem)] min-[1100px]:self-start min-[1100px]:overflow-y-auto"
+        className="min-w-0 @4xl:sticky @4xl:top-24 @4xl:max-h-[calc(100dvh-8rem)] @4xl:self-start @4xl:overflow-y-auto"
       >
-        <Card render={<form id={form} onSubmit={onSubmit} />}>
+        <Card size="sm" render={<form id={form} onSubmit={onSubmit} />}>
           <CardHeader>
             <div className="flex min-w-0 items-center gap-2">
               <Badge className="shrink-0">GET</Badge>
@@ -378,8 +378,8 @@ export function TryIt({
               </Button>
             </div>
           </CardHeader>
-          <div aria-live="polite">
-            {(pending || result) && (
+          {(pending || result) && (
+            <div aria-live="polite">
               <CardContent>
                 {pending && <p>Enviando…</p>}
                 {!pending &&
@@ -407,8 +407,8 @@ export function TryIt({
                     </>
                   ))}
               </CardContent>
-            )}
-          </div>
+            </div>
+          )}
         </Card>
         {children}
       </aside>
