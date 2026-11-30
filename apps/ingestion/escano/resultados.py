@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import json
 import time
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import requests
 
@@ -45,7 +45,7 @@ def _pro(x):
 
 def _hora(raw: str) -> str:
     dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
-    return dt.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return dt.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
 def _partidos_nombres(colores: dict) -> dict[str, dict]:
