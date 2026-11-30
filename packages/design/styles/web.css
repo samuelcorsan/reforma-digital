@@ -76,6 +76,9 @@
   transform-box: fill-box;
   transform-origin: center;
 }
+.miniatura-api-envio {
+  opacity: 0;
+}
 
 [data-historia] .miniatura-mcp-vacio {
   animation: miniatura-vacia 200ms var(--ease-brand) forwards;
@@ -93,14 +96,14 @@
 
 [data-historia] .miniatura-api-envio {
   animation:
-    miniatura-sale 200ms var(--ease-brand) forwards,
-    miniatura-entra 250ms var(--ease-brand) 2800ms forwards;
+    miniatura-entra 250ms var(--ease-brand) 400ms both,
+    miniatura-api-enviado 200ms var(--ease-brand) 900ms forwards;
 }
 [data-historia] .miniatura-api-json {
   animation:
     miniatura-sale 200ms var(--ease-brand) forwards,
     miniatura-entra 250ms var(--ease-brand) forwards;
-  animation-delay: calc(150ms + var(--i) * 40ms), calc(1000ms + var(--i) * 60ms);
+  animation-delay: calc(var(--i) * 40ms), calc(1500ms + var(--i) * 60ms);
 }
 
 [data-historia] .miniatura-marca {
@@ -145,6 +148,12 @@
   to {
     opacity: 1;
     transform: none;
+  }
+}
+@keyframes miniatura-api-enviado {
+  to {
+    opacity: 0;
+    transform: translateY(-100%);
   }
 }
 @keyframes miniatura-papeleta {

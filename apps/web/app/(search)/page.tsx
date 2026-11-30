@@ -197,8 +197,13 @@ function Papeleta() {
 function Peticion() {
   return (
     <pre className="m-0 h-full overflow-hidden rounded-t-2xl bg-foreground p-4 font-mono text-xs leading-1.7 text-background">
-      <span className="miniatura-api-envio block">
-        <span className="text-brand-yellow">GET</span> /api/congreso
+      <span className="flex items-center gap-2">
+        <span>
+          <span className="text-brand-yellow">GET</span> /api/congreso
+        </span>
+        <span className="miniatura-api-envio inline-flex text-brand-yellow">
+          <Icon name="enviar" size={16} />
+        </span>
       </span>
       <span className="miniatura-api-json block" style={{ '--i': 0 }}>{`
 {
