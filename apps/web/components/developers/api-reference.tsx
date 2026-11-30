@@ -29,6 +29,7 @@ import { cn } from '@reforma-digital/design/lib/utils';
 import type { Endpoint } from '../../lib/developers/api';
 import { tryFields, tryRequest, type TryField } from '../../lib/developers/try';
 import { Icon } from '../brand/icon';
+import { DateField } from './date-field';
 import { Texto } from './texto';
 
 export type ApiGroup = { title: string; links: readonly (readonly [string, string])[] };
@@ -245,18 +246,22 @@ function ParamRow({
       </TableCell>
       <TableCell>{field.value ? <code className={mono}>{field.value}</code> : '—'}</TableCell>
       <TableCell className="min-w-36">
-        <Input
-          id={id}
-          form={form}
-          type={field.type === 'fecha' ? 'date' : 'text'}
-          inputMode={field.type === 'entero' ? 'numeric' : undefined}
-          value={value}
-          maxLength={field.maxLength}
-          autoComplete="off"
-          autoCapitalize="off"
-          spellCheck={false}
-          onChange={(event) => onChange(event.target.value)}
-        />
+        {field.type === 'fecha' ? (
+          <DateField id={id} value={value} onChange={onChange} />
+        ) : (
+          <Input
+            id={id}
+            form={form}
+            type="text"
+            inputMode={field.type === 'entero' ? 'numeric' : undefined}
+            value={value}
+            maxLength={field.maxLength}
+            autoComplete="off"
+            autoCapitalize="off"
+            spellCheck={false}
+            onChange={(event) => onChange(event.target.value)}
+          />
+        )}
       </TableCell>
     </TableRow>
   );
@@ -361,7 +366,7 @@ export function TryIt({
         aria-label={`Probar ${endpoint.title}`}
         className="min-w-0 @4xl:sticky @4xl:top-24 @4xl:max-h-[calc(100dvh-8rem)] @4xl:self-start @4xl:overflow-y-auto"
       >
-        <Card size="sm" render={<form id={form} onSubmit={onSubmit} />}>
+        <Card size="sm" render={<form id={form} data-size="sm" onSubmit={onSubmit} />}>
           <CardHeader>
             <div className="flex min-w-0 items-center gap-2">
               <Badge className="shrink-0">GET</Badge>

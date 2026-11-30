@@ -16,6 +16,9 @@ function Card({
     state: { slot: 'card', size },
     props: mergeProps<'div'>(
       {
+        // `render` (un <form>) no hereda `data-*` del state a veces; van también aquí.
+        'data-slot': 'card',
+        'data-size': size,
         // Respecto a shadcn: 24 px de espacio y texto de 16 px, que es como se usa casi siempre
         // (las tarjetas de los informes), y una tarjeta que es un enlace responde como tal.
         className: cn(
