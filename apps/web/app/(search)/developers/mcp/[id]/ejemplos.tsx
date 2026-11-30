@@ -2,18 +2,16 @@
 
 import { useRef, useState } from 'react';
 import { cn } from '@reforma-digital/design/lib/utils';
-
-const foco =
-  'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground';
+import { Icon } from '../../../../../components/brand/icon';
 
 const copiado = 'Copiado. Pégalo en tu agente.';
 const fallo = 'No se ha podido copiar. Revisa el permiso del portapapeles.';
 
-// Las tres capas comparten celda y siguen montadas: la tarjeta mide lo que la más alta y no salta.
-function capa(visible: boolean) {
+function capa(visible: boolean, overlay: boolean) {
   return cn(
-    '[grid-area:1/1] transition duration-200 ease-(--ease-brand)',
-    visible ? 'opacity-100' : 'opacity-0 motion-safe:translate-y-0.5',
+    'flex items-center gap-2 text-sm transition duration-150 ease-(--ease-brand) motion-reduce:transition-none',
+    overlay && 'absolute inset-0 px-4',
+    visible ? 'scale-100 opacity-100' : 'pointer-events-none scale-[0.92] opacity-0',
   );
 }
 
@@ -38,26 +36,32 @@ export function Ejemplos({ examples }: { examples: string[] }) {
   return (
     <ul className="grid gap-3">
       {examples.map((example) => {
-        const propio = estado?.example === example ? estado : undefined;
+        const propio = estado !== undefined && estado.example === example ? estado : undefined;
         return (
           <li key={example}>
             <button
               type="button"
               onClick={() => void copiar(example)}
-              className={cn('grid w-full rounded-2xl bg-muted px-5 py-4 text-left', foco)}
+              className={cn(
+                'relative grid w-full rounded-2xl px-4 py-3 text-left outline-none transition-colors duration-150 ease-(--ease-brand) motion-reduce:transition-none',
+                propio !== undefined && propio.ok && 'bg-success-bg text-success-fg',
+                propio !== undefined && !propio.ok && 'bg-destructive/10 text-destructive',
+                propio === undefined && 'bg-muted',
+              )}
             >
-              <span className={capa(!propio)}>
+              <span className={capa(propio === undefined, false)}>
                 <span className="sr-only">Copiar la pregunta: </span>«{example}»
               </span>
-              <span aria-hidden="true" className={capa(propio?.ok === true)}>
+              <span aria-hidden="true" className={capa(propio !== undefined && propio.ok, true)}>
+                <Icon name="hecho" size={16} />
                 {copiado}
               </span>
-              <span aria-hidden="true" className={capa(propio?.ok === false)}>
+              <span aria-hidden="true" className={capa(propio !== undefined && !propio.ok, true)}>
                 {fallo}
               </span>
             </button>
             <span className="sr-only" aria-live="polite">
-              {propio && (propio.ok ? copiado : fallo)}
+              {propio !== undefined && (propio.ok ? copiado : fallo)}
             </span>
           </li>
         );

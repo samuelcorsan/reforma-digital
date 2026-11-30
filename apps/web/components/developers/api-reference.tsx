@@ -35,7 +35,7 @@ import { Texto } from './texto';
 export type ApiGroup = { title: string; links: readonly (readonly [string, string])[] };
 
 const linkClass =
-  'flex min-h-11 min-w-0 items-center overflow-hidden rounded-lg px-3 text-sm whitespace-nowrap no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
+  'flex min-h-11 min-w-0 items-center rounded-lg px-3 py-2 text-sm leading-snug text-pretty no-underline hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
 // La sección visible no es estado de React: la decide el scroll. Se cachea porque
 // getSnapshot tiene que devolver el mismo valor mientras no haya otro evento.
@@ -111,7 +111,7 @@ function Groups({
                   aria-current={id === current ? 'location' : undefined}
                   className={linkClass}
                 >
-                  <span className="min-w-0 truncate">{label}</span>
+                  <span className="min-w-0">{label}</span>
                 </a>
               </li>
             ))}
@@ -135,7 +135,7 @@ export function ApiFrame({
   const label =
     groups.flatMap((group) => group.links).find(([id]) => id === current)?.[1] ?? 'Introducción';
   return (
-    <div className="mx-auto max-w-(--container-content) px-(--page-gutter) min-[1100px]:grid min-[1100px]:max-w-(--api-ancho) min-[1100px]:grid-cols-[232px_minmax(0,1fr)] min-[1100px]:gap-x-12 [--api-ancho:calc(var(--container-content)+280px)]">
+    <div className="mx-auto max-w-(--container-content) px-(--page-gutter) min-[1100px]:grid min-[1100px]:max-w-(--api-ancho) min-[1100px]:grid-cols-[200px_minmax(0,1fr)] min-[1100px]:gap-x-12 [--api-ancho:calc(var(--container-content)+248px)]">
       <div className="hidden pt-16 min-[1100px]:block">
         <nav
           aria-label="Documentación de la API"
@@ -171,7 +171,7 @@ export function ApiFrame({
   );
 }
 
-// ponytail: el panel enseña el principio; un dataset entero no cabe aquí.
+// El panel enseña el principio: un dataset entero no cabe aquí.
 const PREVIEW = 12_000;
 
 type Result = { status: number; statusText: string; body: string; truncated: boolean };
@@ -236,15 +236,14 @@ function ParamRow({
   return (
     <TableRow>
       <TableCell>
-        <label htmlFor={id}>
-          <code className={mono}>{field.name}</code>{' '}
+        <label htmlFor={id} className="grid">
+          <code className={mono}>{field.name}</code>
           <span className="text-xs text-muted-foreground">{field.type}</span>
         </label>
       </TableCell>
       <TableCell className="whitespace-normal">
         {field.text ? <Texto text={field.text} /> : '—'}
       </TableCell>
-      <TableCell>{field.value ? <code className={mono}>{field.value}</code> : '—'}</TableCell>
       <TableCell className="min-w-36">
         {field.type === 'fecha' ? (
           <DateField id={id} value={value} onChange={onChange} />
@@ -339,7 +338,6 @@ export function TryIt({
                 <TableRow>
                   <TableHead>Parámetro</TableHead>
                   <TableHead className="w-full">Descripción</TableHead>
-                  <TableHead>Por defecto</TableHead>
                   <TableHead className="w-36">Valor</TableHead>
                 </TableRow>
               </TableHeader>
@@ -363,15 +361,13 @@ export function TryIt({
       </div>
       <aside
         aria-label={`Probar ${endpoint.title}`}
-        className="min-w-0 @3xl:sticky @3xl:top-24 @3xl:max-h-[calc(100dvh-8rem)] @3xl:self-start @3xl:overflow-y-auto"
+        className="flex min-w-0 flex-col @3xl:sticky @3xl:top-24 @3xl:self-start"
       >
         <Card size="sm" render={<form id={form} data-size="sm" onSubmit={onSubmit} />}>
           <CardHeader>
             <div className="flex min-w-0 items-center gap-2">
               <Badge className="shrink-0">GET</Badge>
-              <code className="min-w-0 flex-1 overflow-x-auto font-mono text-sm whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {shown}
-              </code>
+              <code className="min-w-0 flex-1 font-mono text-sm break-all">{shown}</code>
               <Button
                 type="submit"
                 size="icon"
@@ -384,7 +380,7 @@ export function TryIt({
           </CardHeader>
         </Card>
         {children}
-        {response}
+        {response && <div className="flex min-h-0 flex-1 flex-col">{response}</div>}
         {(pending || result) && (
           <div aria-live="polite" className="mt-4">
             {pending && <p>Enviando…</p>}

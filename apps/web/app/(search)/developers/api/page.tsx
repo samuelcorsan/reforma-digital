@@ -102,7 +102,7 @@ function EndpointSection({ endpoint }: { endpoint: Endpoint }) {
           endpoint.response ? (
             <>
               <h3 className={subheading}>Respuesta</h3>
-              <CodeBlock samples={response(endpoint.response)} />
+              <CodeBlock fill samples={response(endpoint.response)} />
             </>
           ) : undefined
         }
