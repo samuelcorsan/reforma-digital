@@ -9,6 +9,12 @@ const destinos = [
   { href: '/equipo', text: 'Equipo' },
 ] as const;
 
+const destinosMovil = [
+  destinos[0],
+  { href: '/elecciones', text: 'Elecciones' },
+  ...destinos.slice(1),
+];
+
 const contribuir = { href: '/#participar', text: 'Cómo contribuir' } as const;
 
 const destino =
@@ -23,7 +29,10 @@ export function Nav({
   variant?: 'bar' | 'menu';
   onNavigate?: () => void;
 }) {
-  const links = destinos.map((link) => ({ ...link, current: current === link.href }));
+  const links = (variant === 'menu' ? destinosMovil : destinos).map((link) => ({
+    ...link,
+    current: current === link.href,
+  }));
 
   if (variant === 'menu') {
     return (
