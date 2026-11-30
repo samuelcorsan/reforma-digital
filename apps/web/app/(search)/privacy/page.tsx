@@ -64,7 +64,7 @@ export default function Privacy() {
         </li>
         <li>
           <strong>Fotos del equipo.</strong> Las del core team vienen de X y las de quienes
-          contribuyen, de GitHub. Nuestro servidor las descarga y las optimiza: tu navegador no se
+          contribuyen, de GitHub. Nuestro servidor las descarga y las optimiza. Tu navegador no se
           conecta con X ni con GitHub para verlas.
         </li>
         <li>

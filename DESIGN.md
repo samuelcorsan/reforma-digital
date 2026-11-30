@@ -208,7 +208,7 @@ Las primitivas viven en `packages/design/ui` y la marca en `apps/web/components/
 
 ### 8.4 Movimiento
 
-- Nada se anima al ritmo del scroll ni al entrar en pantalla: sin parallax, sin animaciones ligadas a la posición y sin escenas que cambien al bajar. En `#proyectos`, al pasar el ratón o al enfocar, cada miniatura cuenta su historia; con `prefers-reduced-motion` solo funde y no sube.
+- Nada se anima al ritmo del scroll ni al entrar en pantalla: sin parallax, sin animaciones ligadas a la posición y sin escenas que cambien al bajar. En `#proyectos`, al pasar el ratón o al enfocar, cada miniatura anima su escena; con `prefers-reduced-motion` solo funde y no sube.
 - Animar solo `transform` y `opacity`, con los tiempos y curvas de Sol. Las secuencias decorativas de más de cinco segundos tienen pausa; con `prefers-reduced-motion`, quedan quietas.
 - En el pie, la R del logo mide 48 px y es un puzle (`logo-puzle.tsx`): al pasar el ratón, sus ocho fichas se separan (escala 0,86), dan diez deslizamientos al azar a casillas vecinas vacías y, tras una pausa, vuelven a la R por el camino más corto (un paso cada 400 ms). Al salir, la R termina de ordenarse y las fichas se juntan. Solo reacciona al ratón; con `prefers-reduced-motion` se queda quieta.
 - Lo que alterna usa transiciones interrumpibles, no animaciones: ir abajo, enviar/detener y copiar/copiado (los glifos se cruzan con escala y desenfoque, 180 ms). Escribir y enviar con Intro no se animan.

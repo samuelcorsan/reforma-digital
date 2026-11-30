@@ -267,7 +267,7 @@ export default function HomePage() {
           <ul className="m-0 flex snap-x snap-mandatory list-none gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pt-0 px-gutter-wide pb-4 [scroll-padding-inline:max(var(--page-gutter),_calc((100%_-_var(--container-content))_/_2_+_var(--page-gutter)))] xl:mx-auto xl:max-w-[calc(var(--container-content)+48px)] xl:scroll-px-12 xl:px-12 xl:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%_-_48px),transparent)]">
             <Proyecto
               titulo="MCP"
-              texto="Servidores MCP para que tu asistente consulte datos públicos de España: el Congreso, Renfe y más. De solo lectura y sin clave."
+              texto="Tu agente consulta datos públicos de España. El Congreso, Renfe y más. Solo lectura, sin clave."
               enlace={{ href: '/developers/mcp', texto: 'Ver los servidores' }}
               fondo="bg-muted"
             >

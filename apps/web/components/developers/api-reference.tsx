@@ -406,7 +406,7 @@ export function TryIt({
                       </pre>
                       {result.truncated && (
                         <p className="mt-2 text-sm text-muted-foreground">
-                          Mostrando el principio de la respuesta.
+                          La respuesta no cabe entera.
                         </p>
                       )}
                     </>

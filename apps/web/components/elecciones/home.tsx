@@ -71,7 +71,7 @@ const phases = {
   },
 } satisfies Record<string, { title: string; text: string }>;
 const scrutiny = {
-  title: 'Escrutinio provisional de las elecciones generales',
+  title: 'Escrutinio provisional del 29 de noviembre',
   text: 'Resultados publicados por el Ministerio del Interior.',
 };
 
