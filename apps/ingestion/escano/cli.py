@@ -11,6 +11,7 @@
     python -m escano explora [--solo temas]     # unifica temas, lugares y propuestas para la pestaña Explora
     python -m escano estado [--desde 2018-06-01] # solo los nombramientos y ceses del BOE (organigrama del Estado)
     python -m escano candidaturas               # listas al Congreso del BOE y quién de los diputados repite (29N)
+    python -m escano resultados                 # escrutinio provisional del 29N (web oficial de Interior)
     python -m escano promesas [--solo PP]       # promesas de los programas de 2023 frente a lo que se votó (NaN)
 """
 from __future__ import annotations
@@ -174,6 +175,7 @@ def main(argv: list[str] | None = None) -> None:
     es = sub.add_parser("estado", help="nombramientos y ceses de altos cargos en el BOE y organigrama del Estado")
     es.add_argument("--desde", type=date.fromisoformat, help="por defecto, lo que falte desde la última vez")
     es.add_argument("--hasta", type=date.fromisoformat)
+    sub.add_parser("resultados", help="escrutinio provisional del 29N según la web oficial de Interior")
     ca = sub.add_parser("candidaturas", help="listas al Congreso publicadas en el BOE y quién de los diputados repite")
     ca.add_argument("--desde", type=date.fromisoformat, help="por defecto, el día 21 tras la convocatoria")
     ca.add_argument("--hasta", type=date.fromisoformat, help="por defecto, hoy")
@@ -212,6 +214,13 @@ def main(argv: list[str] | None = None) -> None:
         e = estado.escribir()
         print(f"· Organigrama: {e['cifras']['cargos_ocupados']} altos cargos con titular en {e['cifras']['ministerios']} "
               f"ministerios; {e['cifras']['cambios_30']} cambios en 30 días")
+    elif args.orden == "resultados":
+        from . import resultados
+        r = resultados.actualizar()
+        if not r:
+            raise SystemExit("Interior aún no ha publicado el escrutinio del Congreso.")
+        print(f"{r['escanos']} escaños, escrutado {r['escrutado']:.2%}, {r['actualizado']}")
+        print("Vuelve a construir la web para publicarlo: python -m escano construir --sin-ia")
     elif args.orden == "candidaturas":
         from . import candidaturas, elecciones
         dips = json.loads((SITIO / "datos" / "indice.json").read_text())["diputados"]

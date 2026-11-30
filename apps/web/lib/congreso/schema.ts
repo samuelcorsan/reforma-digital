@@ -614,6 +614,38 @@ export const mapSchema = z.object({
   ),
 });
 
+export const electionResultsSchema = z.object({
+  id: z.string(),
+  fecha: date,
+  fuente: z.string(),
+  url: z.url({ protocol: /^https$/ }),
+  provisional: z.literal(true),
+  actualizado: z.iso.datetime(),
+  escrutado: z.number().min(0).max(1),
+  mesas: z.number().min(0).max(1),
+  participacion: z.number().min(0).max(1),
+  censo: count,
+  votantes: count,
+  validos: count,
+  blancos: count,
+  nulos: count,
+  escanos: count,
+  partidos: z.array(z.tuple([z.string(), z.string(), z.string(), count, count])),
+  fam: z.record(z.string(), z.tuple([count, count])),
+  prov: z.record(
+    z.string(),
+    z.object({
+      e: count,
+      censo: count,
+      votantes: count,
+      validos: count,
+      blancos: count,
+      nulos: count,
+      fam: z.record(z.string(), z.tuple([count, count])),
+      c: z.array(z.tuple([z.string(), z.string(), count, count])),
+    }),
+  ),
+});
 export const historicalProvinceSchema = z.object({
   id: z.string(),
   prov: z.record(
@@ -754,6 +786,7 @@ datasetSchemas.set('encuestas/aciertos.json', accuracySchema);
 datasetSchemas.set('geografia/municipios.json', municipalitiesSchema);
 datasetSchemas.set('elecciones/geo-provincias.json', mapSchema);
 datasetSchemas.set('elecciones/elecciones.json', electionsSchema.and(balanceSchema));
+datasetSchemas.set('elecciones/resultados.json', electionResultsSchema);
 datasetSchemas.set('elecciones/historico.json', historySchema.and(metricsSchema));
 datasetSchemas.set('elecciones/municipios-202307.json', municipalityVotesSchema);
 datasetSchemas.set('elecciones/municipios-201911.json', municipalityVotesSchema);

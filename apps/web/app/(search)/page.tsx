@@ -322,7 +322,7 @@ export default function HomePage() {
             </Proyecto>
             <Proyecto
               titulo="Elecciones"
-              texto="Las generales con datos oficiales: lo que deja la legislatura, cómo se reparten los 350 escaños, cuarenta y nueve años de elecciones y las encuestas."
+              texto="El escrutinio provisional del 29N, lo que deja la legislatura, cuarenta y nueve años de elecciones y las encuestas."
               enlace={{ href: electionsBase, texto: 'Ver las elecciones' }}
               fondo={rojo}
             >
