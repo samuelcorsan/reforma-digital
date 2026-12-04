@@ -63,30 +63,28 @@ function leerIndice(text: string) {
     ];
     if ((tipo !== 'dataset' && tipo !== 'table') || conjuntos.has(codigo)) continue;
     // «02.12.2026» → «2026-12-02».
-    const [d, m, a] = actualizado.split('.');
-    conjuntos.set(codigo, { codigo, nombre, actualizado: `${a}-${m}-${d}`, desde, hasta });
+    conjuntos.set(codigo, {
+      codigo,
+      nombre,
+      actualizado: actualizado.split('.').reverse().join('-'),
+      desde,
+      hasta,
+    });
   }
   if (!conjuntos.size)
     throw new SourceError('El índice de Eurostat llegó vacío. Prueba más tarde.');
   return [...conjuntos.values()];
 }
 
+// Meses de cada trimestre, semestre y semana; un periodo sin letra ya es un mes.
+const MESES: Record<string, number> = { Q: 3, S: 6, W: 12 / 52 };
 // El mes en que acaba un periodo, como número (202609), para comparar frecuencias distintas: como
 // texto, «2026-Q3» quedaría después de «2026-10» y «2026» antes de «2026-01».
 function fin(periodo: string) {
   const m = /^(\d{4})(?:-([QSW]?)(\d\d?))?/.exec(periodo);
   if (!m) return 0;
-  const [, año, tipo, n] = m;
-  const mes =
-    n === undefined
-      ? 12
-      : tipo === 'Q'
-        ? Number(n) * 3
-        : tipo === 'S'
-          ? Number(n) * 6
-          : tipo === 'W'
-            ? Math.min(12, Math.ceil(Number(n) / 4.35))
-            : Number(n);
+  const [, año, tipo = '', n] = m;
+  const mes = n === undefined ? 12 : Math.min(12, Math.ceil(Number(n) * (MESES[tipo] ?? 1)));
   return Number(año) * 100 + mes;
 }
 
@@ -108,6 +106,8 @@ export async function buscarConjunto(fetchImpl: Fetch, q: string) {
   return { total: found.length, conjuntos: found.slice(0, 30) };
 }
 
+const ilegible = () =>
+  new SourceError('La respuesta de Eurostat no tiene el formato esperado. Prueba más tarde.');
 const demasiados = (cuantos: string, varias = '') =>
   new SourceError(
     `La consulta da ${cuantos} datos y el máximo es ${MAX_DATOS}: elige un código en más dimensiones con \`filtros\`${varias} o pide menos periodos. Mira ver_dimensiones.`,
@@ -137,11 +137,8 @@ async function pedir(fetchImpl: Fetch, conjunto: string, url: string, accept?: s
 
 const parser = new XMLParser({
   ignoreAttributes: false,
-  attributeNamePrefix: '@_',
   removeNSPrefix: true,
-  ignoreDeclaration: true,
   parseTagValue: false,
-  parseAttributeValue: false,
   isArray: (nombre) => ['Annotation', 'Name', 'Codelist', 'Code', 'Dimension'].includes(nombre),
 });
 
@@ -159,7 +156,6 @@ const anotaciones = z
     ),
   })
   .optional();
-const ref = z.object({ Ref: z.object({ '@_id': z.string() }) });
 
 // Lo que se usa de la respuesta de `dataflow/…?references=descendants&detail=referencepartial`:
 // el nombre y los periodos del conjunto, sus dimensiones y, de cada lista de códigos, solo los que
@@ -184,7 +180,9 @@ const estructura = z.object({
               Dimension: z.array(
                 z.object({
                   '@_id': z.string(),
-                  LocalRepresentation: z.object({ Enumeration: ref }),
+                  LocalRepresentation: z.object({
+                    Enumeration: z.object({ Ref: z.object({ '@_id': z.string() }) }),
+                  }),
                 }),
               ),
             }),
@@ -203,8 +201,7 @@ export async function verDimensiones(fetchImpl: Fetch, conjunto: string, q?: str
     'application/xml',
   );
   const parsed = estructura.safeParse(parser.parse(await response.text()));
-  if (!parsed.success)
-    throw new SourceError('La estructura que dio Eurostat no tiene el formato esperado.');
+  if (!parsed.success) throw ilegible();
   const { Dataflows, Codelists, DataStructures } = parsed.data.Structure.Structures;
   const anotacion = (tipo: string) =>
     Dataflows.Dataflow.Annotations?.Annotation.find((a) => a.AnnotationType === tipo)
@@ -222,8 +219,7 @@ export async function verDimensiones(fetchImpl: Fetch, conjunto: string, q?: str
         const lista = Codelists.Codelist.find(
           (c) => c['@_id'] === d.LocalRepresentation.Enumeration.Ref['@_id'],
         );
-        if (!lista)
-          throw new SourceError('La estructura que dio Eurostat no tiene el formato esperado.');
+        if (!lista) throw ilegible();
         // `q` busca un código; una dimensión donde no casa ninguno sigue entera, porque también
         // hay que elegir en ella.
         const casan = lista.Code.filter((c) => matches(`${c['@_id']} ${c.Name}`, w));
@@ -276,7 +272,7 @@ type JsonStat = z.infer<typeof jsonStat>;
 
 // Una serie por combinación de las dimensiones con más de un código, con sus datos del periodo
 // más reciente al más antiguo; las de un solo código van una vez, en `fijas`.
-function series(data: JsonStat) {
+function series(data: JsonStat, total: number) {
   const dims = data.id.map((id) => {
     const { index, label } = data.dimension[id]!.category;
     const codigos: string[] = [];
@@ -284,7 +280,6 @@ function series(data: JsonStat) {
     return { id, nombres: codigos.map((c) => label[c] ?? c) };
   });
   const estados = data.extension.status?.label ?? {};
-  const total = data.size.reduce((n, s) => n * s, 1);
   const porNombre = new Map<string, { periodo: string; valor: number | null; estado?: string }[]>();
   for (let cell = 0; cell < total; cell++) {
     let rest = cell;
@@ -350,8 +345,7 @@ export async function datos(
     `${API}/statistics/1.0/data/${conjunto}?${params}`,
   );
   const parsed = jsonStat.safeParse(await leerConTope(response));
-  if (!parsed.success)
-    throw new SourceError('Los datos que dio Eurostat no tienen el formato esperado.');
+  if (!parsed.success) throw ilegible();
   const data = parsed.data;
   // Eurostat deja fuera, sin avisar, los códigos que no existen: un país mal escrito faltaría de
   // la comparación como si no tuviera datos.
@@ -376,7 +370,7 @@ export async function datos(
     throw new SourceError(
       `Eurostat no tiene datos de «${conjunto}» para esos códigos en los últimos ${ultimos} periodos del conjunto. Se cuentan en el conjunto entero, no en cada país: si alguno aún no ha publicado los más recientes, pide más periodos con \`ultimos\`.`,
     );
-  return series(data);
+  return series(data, total);
 }
 
 // El cuerpo de los datos con un tope de tamaño: si lo pasa, se corta la descarga.
@@ -404,7 +398,7 @@ async function leerConTope(response: Response) {
   try {
     return JSON.parse(texto + decoder.decode()) as unknown;
   } catch {
-    throw new SourceError('Los datos que dio Eurostat no tienen el formato esperado.');
+    throw ilegible();
   }
 }
 

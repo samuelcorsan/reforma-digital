@@ -102,8 +102,7 @@ describe('Eurostat', () => {
     expect(labour.conjuntos.map((c) => c.codigo)).toEqual(['ei_lmlc_m', 'lfsi_sla_q']);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
     // Un día después, el índice se vuelve a pedir: sus fechas ya no serían las de hoy.
-    const ahora = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(ahora + 24 * 3600_000);
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 24 * 3600_000);
     fetchImpl.mockResolvedValueOnce(new Response(toc));
     await buscarConjunto(fetchImpl, 'labour');
     expect(fetchImpl).toHaveBeenCalledTimes(3);
@@ -273,7 +272,7 @@ describe('Eurostat', () => {
       Response.json({ ...pib, id: ['freq', 'geo'], size: [1, 2] }),
     );
     await expect(datos(fetchImpl, 'nama_10_gdp', ['ES', 'FR'], 1)).rejects.toThrow(
-      'no tienen el formato esperado',
+      'no tiene el formato esperado',
     );
   });
 });
