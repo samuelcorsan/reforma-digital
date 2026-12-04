@@ -2,6 +2,7 @@ import type { StaticImageData } from 'next/image';
 import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
+import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
@@ -311,6 +312,21 @@ const servidores: Servidor[] = [
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'bce',
+    name: 'Banco Central Europeo',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    logo: { src: '/organismos/bce.svg' },
+    escena: bceEscena,
+    summary:
+      'Los tipos de interés oficiales del BCE, el Euríbor, la rentabilidad del bono a 10 años de cada país de la UE y la prima de riesgo, con cualquier otra serie del ECB Data Portal.',
+    examples: [
+      '¿Cómo ha evolucionado el Euríbor a 12 meses este año?',
+      '¿Cuál es el tipo de depósito del BCE y cuándo cambió por última vez?',
+      '¿Cuál es la prima de riesgo de España frente a Alemania?',
     ],
   },
 ];
