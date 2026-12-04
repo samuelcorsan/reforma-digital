@@ -72,7 +72,11 @@ export function leerCapitulo(html: string): Cuadro[] {
     }
   }
   // Unos pocos cuadros solo se publican en PDF: sin CSV no hay series que leer.
-  return cuadros.filter((c): c is Cuadro => c.id !== undefined);
+  const conCsv = cuadros.filter((c): c is Cuadro => c.id !== undefined);
+  // Todos los capítulos tienen cuadros con CSV: uno vacío es un cambio de la página, y el índice
+  // saldría incompleto.
+  if (!conCsv.length) throw formato(`capítulo «${capitulo}» sin cuadros`);
+  return conCsv;
 }
 
 const texto = async (fetchImpl: Fetch, url: string) =>
@@ -87,9 +91,7 @@ const cargarIndice = async (fetchImpl: Fetch) => {
   const paginas = await Promise.all(
     numeros.map((n) => texto(fetchImpl, `${INDICE}/capitulo-${n}.html`)),
   );
-  const cuadros = paginas.flatMap(leerCapitulo);
-  if (!cuadros.length) throw formato('índice sin cuadros');
-  return cuadros;
+  return paginas.flatMap(leerCapitulo);
 };
 
 export async function buscarCuadro(fetchImpl: Fetch, q: string) {
@@ -205,6 +207,9 @@ function leerCuadro(bytes: ArrayBuffer): Serie[] {
       else if (!p && v !== null)
         throw formato(`dato de una serie ${frecuencia.toLowerCase()} en ${fila[0]}`);
     }
+    // Lo mismo tras el último: una serie discontinuada o un periodo aún sin publicar. Los huecos
+    // entre datos sí se quedan, como null.
+    while (datos.at(-1)?.valor === null) datos.pop();
     return {
       codigo,
       alias: alias![col]!,
@@ -266,13 +271,21 @@ export async function datosSerie(
   desde?: string,
   hasta?: string,
 ) {
-  const buscada = serie.toUpperCase();
-  const s = (await cuadro(fetchImpl, id)).find(
-    (s) => s.codigo.toUpperCase() === buscada || s.alias.toUpperCase() === buscada,
-  );
-  if (!s) throw new SourceError(`El cuadro «${id}» no tiene la serie «${serie}». Mira ver_cuadro.`);
   const inicio = desde && (desde.length === 4 ? `${desde}-01` : desde);
   const final = hasta && (hasta.length === 4 ? `${hasta}-12` : hasta);
+  if (inicio && final && inicio > final)
+    throw new SourceError(`\`desde\` (${desde}) es posterior a \`hasta\` (${hasta}).`);
+  const buscada = serie.toUpperCase();
+  const series = await cuadro(fetchImpl, id);
+  // El alias es único en el cuadro; el código no siempre: algún cuadro repite una serie.
+  const porAlias = series.find((s) => s.alias.toUpperCase() === buscada);
+  const porCodigo = series.filter((s) => s.codigo.toUpperCase() === buscada);
+  if (!porAlias && porCodigo.length > 1)
+    throw new SourceError(
+      `El código «${serie}» está ${porCodigo.length} veces en el cuadro: pide la serie por su alias (${porCodigo.map((s) => s.alias).join(', ')}).`,
+    );
+  const s = porAlias ?? porCodigo[0];
+  if (!s) throw new SourceError(`El cuadro «${id}» no tiene la serie «${serie}». Mira ver_cuadro.`);
   const publicados = s.datos.filter((d) => d.valor !== null);
   if (!publicados.length)
     throw new SourceError(`La serie «${serie}» no tiene ningún dato publicado.`);

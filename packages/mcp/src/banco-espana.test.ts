@@ -60,6 +60,10 @@ describe('Banco de España', () => {
         seccion: 'B) Mercado bursátil',
       },
     ]);
+    // Un capítulo sin cuadros es un cambio de la página, no un capítulo vacío.
+    expect(() => leerCapitulo('<h1>5. Instituciones Financieras</h1><ul></ul>')).toThrow(
+      'capítulo «5. Instituciones Financieras» sin cuadros',
+    );
   });
 
   it('searches the index once per process, and asks again after a failure', async () => {
@@ -121,15 +125,15 @@ describe('Banco de España', () => {
     );
   });
 
-  it('keeps missing values as null, newest first, within the range and the cap', async () => {
+  it('keeps gaps as null, newest first, within the range and the cap', async () => {
     const fetchImpl = vi.fn<typeof fetch>(async () => latin1(be11a));
-    const serie = await datosSerie(fetchImpl, 'be11a', 'be_11_a.3', 3, '2026-02');
-    expect(serie.total).toBe(5);
-    expect(serie.nota).toContain('3 periodos más recientes');
+    const serie = await datosSerie(fetchImpl, 'be11a', 'be_11_a.3', 2, '2026-02');
+    // Mayo y junio, sin dato tras el último, no son periodos de la serie; marzo, entre dos datos, sí.
+    expect(serie.total).toBe(3);
+    expect(serie.nota).toContain('2 periodos más recientes');
     expect(serie.datos).toEqual([
-      { periodo: '2026-06', valor: null },
-      { periodo: '2026-05', valor: null },
       { periodo: '2026-04', valor: -9120000 },
+      { periodo: '2026-03', valor: null },
     ]);
     // Un cero publicado es un cero.
     expect(
@@ -142,6 +146,23 @@ describe('Banco de España', () => {
     await expect(datosSerie(fetchImpl, 'be11a', 'BE_11_A.9', 10)).rejects.toThrow(
       'no tiene la serie',
     );
+    await expect(datosSerie(fetchImpl, 'be11a', 'BE_11_A.1', 10, '2025', '2020')).rejects.toThrow(
+      '`desde` (2025) es posterior a `hasta` (2020)',
+    );
+  });
+
+  it('asks for the alias when a table repeats a series code', async () => {
+    const repetida = [
+      be11a[0]!.replace('DMNSEC2010_S00000_AES', 'DTNPDE2010_S00000_APU'),
+      ...be11a.slice(1),
+    ];
+    const fetchImpl = vi.fn<typeof fetch>(async () => latin1(repetida));
+    await expect(datosSerie(fetchImpl, 'be11a', 'DTNPDE2010_S00000_APU', 10)).rejects.toThrow(
+      'por su alias (BE_11_A.1, BE_11_A.3)',
+    );
+    expect((await datosSerie(fetchImpl, 'be11a', 'BE_11_A.3', 1)).datos).toEqual([
+      { periodo: '2026-04', valor: -9120000 },
+    ]);
   });
 
   it('reads annual, semiannual and date-valued series, and the «...» of unavailable data', async () => {
@@ -166,7 +187,13 @@ describe('Banco de España', () => {
       .fn<typeof fetch>()
       // be0209: cuadro solo anual, por años.
       .mockResolvedValueOnce(
-        latin1([...cabecera('A', '"ANUAL"'), '"2024",101.4', '"2025","..."', ...pie(1)]),
+        latin1([
+          ...cabecera('A', '"ANUAL"'),
+          '"2023",105.3',
+          '"2024","..."',
+          '"2025",100.5',
+          ...pie(1),
+        ]),
       )
       // be0942: anual y semestral juntos, por meses.
       .mockResolvedValueOnce(
@@ -182,8 +209,9 @@ describe('Banco de España', () => {
         latin1([...cabecera('F', '"MENSUAL"'), '"NOV 2026",2026-Dic-02', ...pie(1)]),
       );
     expect((await datosSerie(fetchImpl, 'be0209', 'A', 10)).datos).toEqual([
-      { periodo: '2025', valor: null },
-      { periodo: '2024', valor: 101.4 },
+      { periodo: '2025', valor: 100.5 },
+      { periodo: '2024', valor: null },
+      { periodo: '2023', valor: 105.3 },
     ]);
     const mixto = await verCuadro(fetchImpl, 'be0942');
     expect(mixto.series.map((s) => s.ultimo)).toEqual([
