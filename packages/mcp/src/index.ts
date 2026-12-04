@@ -137,11 +137,13 @@ export function createCongresoMcp(api: CongresoApi) {
   );
 }
 
+export { createBceMcp } from './bce';
 export { createBoeMcp } from './boe';
 export { createCarburantesMcp } from './carburantes';
 export { createCatastroMcp } from './catastro';
 export { createCnmvMcp } from './cnmv';
 export { createContratacionMcp } from './contratacion';
+export { createEurostatMcp } from './eurostat';
 export { createEustatMcp } from './eustat';
 export { createIneMcp } from './ine';
 export { createRedElectricaMcp } from './red-electrica';

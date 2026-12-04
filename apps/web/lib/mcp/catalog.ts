@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
@@ -10,6 +11,7 @@ import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
 import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
+import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
@@ -312,6 +314,37 @@ const servidores: Servidor[] = [
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'eurostat',
+    name: 'Eurostat',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px (el de Eurostat es un logotipo apaisado): un globo (Lucide).
+    logo: { src: '/mcp/eurostat.svg' },
+    escena: eurostatEscena,
+    summary:
+      'Las estadísticas oficiales de la Unión Europea: déficit y deuda pública, paro, inflación, PIB y población de España comparados con los demás países y con la media de la UE.',
+    examples: [
+      '¿Cómo ha evolucionado el déficit público de España frente a la media de la UE?',
+      '¿Cuál es la tasa de paro juvenil en España, Italia y Grecia?',
+      '¿Cuánto ha crecido el PIB de España en los últimos años comparado con Francia?',
+    ],
+  },
+  {
+    id: 'bce',
+    name: 'Banco Central Europeo',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    logo: { src: '/organismos/bce.svg' },
+    escena: bceEscena,
+    summary:
+      'Los tipos de interés oficiales del BCE, el Euríbor, la rentabilidad del bono a 10 años de cada país de la UE y la prima de riesgo, con cualquier otra serie del ECB Data Portal.',
+    examples: [
+      '¿Cómo ha evolucionado el Euríbor a 12 meses este año?',
+      '¿Cuál es el tipo de depósito del BCE y cuándo cambió por última vez?',
+      '¿Cuál es la prima de riesgo de España frente a Alemania?',
     ],
   },
   {
