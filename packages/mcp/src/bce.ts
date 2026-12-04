@@ -68,28 +68,23 @@ ${SOURCE}`;
 const valor = z.object({ id: z.string().optional(), name: z.string() });
 const componente = z.object({ id: z.string(), values: z.array(valor) });
 // Las dimensiones, a diferencia de los atributos, siempre tienen un código por valor.
-const dimension = z.object({
-  id: z.string(),
-  values: z.array(z.object({ id: z.string(), name: z.string() })),
-});
+const dimension = componente.extend({ values: z.array(valor.extend({ id: z.string() })) });
 const indices = z.array(z.number().int().nullable());
 const respuesta = z.object({
-  dataSets: z
-    .array(
-      z.object({
-        series: z.record(
-          z.string(),
-          z.object({
-            attributes: indices,
-            observations: z.record(
-              z.string(),
-              z.tuple([z.number().nullable()], z.number().int().nullable()),
-            ),
-          }),
-        ),
-      }),
-    )
-    .length(1),
+  dataSets: z.tuple([
+    z.object({
+      series: z.record(
+        z.string(),
+        z.object({
+          attributes: indices,
+          observations: z.record(
+            z.string(),
+            z.tuple([z.number().nullable()], z.number().int().nullable()),
+          ),
+        }),
+      ),
+    }),
+  ]),
   structure: z.object({
     dimensions: z.object({ series: z.array(dimension), observation: z.tuple([dimension]) }),
     attributes: z.object({ series: z.array(componente), observation: z.array(componente) }),
@@ -165,30 +160,26 @@ async function consultar(
   }
   // Con una clave válida y un periodo sin datos (futuro, o un día en una serie mensual) el BCE no
   // responde 404 sino 200 con el cuerpo vacío.
-  let cuerpo: string;
-  try {
-    cuerpo = await response.text();
-  } catch {
-    throw new SourceError('El BCE no ha terminado de responder. Prueba más tarde.');
-  }
+  const cuerpo = await response.text();
   if (cuerpo.trim() === '') {
     const pedido = [rango.desde && `desde ${rango.desde}`, rango.hasta && `hasta ${rango.hasta}`];
     throw new SourceError(
       `El BCE no tiene datos de ${conjunto} ${clave} ${pedido.filter(Boolean).join(' ') || 'en ese periodo'}. Las series mensuales se piden como AAAA-MM y las anuales como AAAA; el último mes puede no estar publicado aún.`,
     );
   }
-  let body: unknown;
+  let parsed: z.infer<typeof respuesta>;
   try {
-    body = JSON.parse(cuerpo);
+    parsed = respuesta.parse(JSON.parse(cuerpo));
   } catch {
     throw formato();
   }
-  const parsed = respuesta.safeParse(body);
-  if (!parsed.success) throw formato();
-  const { dataSets, structure } = parsed.data;
+  const {
+    dataSets: [datos],
+    structure,
+  } = parsed;
   const [tiempo] = structure.dimensions.observation;
   if (tiempo.id !== 'TIME_PERIOD') throw formato();
-  const series = Object.entries(en(dataSets, 0).series).map(([posiciones, s]) => {
+  const series = Object.entries(datos.series).map(([posiciones, s]) => {
     // «0:1:0…» es la posición del valor de cada dimensión en la estructura.
     const partes = posiciones.split(':').map(Number);
     if (partes.length !== structure.dimensions.series.length) throw formato();
@@ -229,7 +220,7 @@ export const euribor = (fetchImpl: Fetch, plazos: Plazo[], rango: Rango) =>
   consultar(
     fetchImpl,
     'FM',
-    `M.U2.EUR.RT.MM.${[...new Set(plazos)].map((p) => EURIBOR[p]).join('+')}.HSTA`,
+    `M.U2.EUR.RT.MM.${plazos.map((p) => EURIBOR[p]).join('+')}.HSTA`,
     rango,
   );
 
@@ -238,7 +229,7 @@ const tiposBce = (fetchImpl: Fetch, rango: Rango) =>
 
 // La moneda queda libre: los países fuera del euro publican la suya (Bulgaria, ambas en 2025).
 export const bono10Anos = (fetchImpl: Fetch, paises: Pais[], rango: Rango) =>
-  consultar(fetchImpl, 'IRS', bono([...new Set(paises)].join('+'), ''), rango);
+  consultar(fetchImpl, 'IRS', bono(paises.join('+'), ''), rango);
 
 export async function primaDeRiesgo(fetchImpl: Fetch, rango: Rango) {
   const { nota, series } = await consultar(fetchImpl, 'IRS', bono('ES+DE', 'EUR'), rango);
@@ -247,10 +238,10 @@ export async function primaDeRiesgo(fetchImpl: Fetch, rango: Rango) {
     const primera = s?.observaciones[0];
     if (!s || !primera)
       throw new SourceError(`El BCE no ha devuelto la serie ${clave}: no se puede calcular.`);
-    return {
-      desde: primera.periodo,
-      valores: new Map(s.observaciones.map((o) => [o.periodo, o.valor])),
-    };
+    // Un valor null (estado M) es un dato que falta, igual que un periodo que no viene.
+    const valores = new Map<string, number>();
+    for (const o of s.observaciones) if (o.valor !== null) valores.set(o.periodo, o.valor);
+    return { desde: primera.periodo, periodos: s.observaciones.map((o) => o.periodo), valores };
   };
   const espana = valores(PRIMA_ES);
   const alemania = valores(PRIMA_DE);
@@ -259,18 +250,15 @@ export async function primaDeRiesgo(fetchImpl: Fetch, rango: Rango) {
   const inicio = espana.desde > alemania.desde ? espana.desde : alemania.desde;
   const prima: { periodo: string; puntos_basicos: number }[] = [];
   const sinCalcular: { periodo: string; motivo: string }[] = [];
-  const periodos = [...new Set([...espana.valores.keys(), ...alemania.valores.keys()])].filter(
+  const periodos = [...new Set([...espana.periodos, ...alemania.periodos])].filter(
     (p) => p >= inicio,
   );
   for (const periodo of periodos.sort()) {
     const es = espana.valores.get(periodo);
     const de = alemania.valores.get(periodo);
     // Sin uno de los dos datos no hay diferencia: no se rellena con el periodo de al lado.
-    if (es === undefined || es === null || de === undefined || de === null) {
-      const faltan = [
-        (es === undefined || es === null) && 'España',
-        (de === undefined || de === null) && 'Alemania',
-      ];
+    if (es === undefined || de === undefined) {
+      const faltan = [es === undefined && 'España', de === undefined && 'Alemania'];
       sinCalcular.push({
         periodo,
         motivo: `Falta el dato de ${faltan.filter(Boolean).join(' y de ')}.`,

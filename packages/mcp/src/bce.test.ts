@@ -10,20 +10,18 @@ const dimension = (id: string, ...values: [string, string][]) => ({
   values: values.map(([id, name]) => ({ id, name })),
 });
 
-// IRS M.ES+DE.L.L40.CI.0000.EUR.N.Z: Alemania va antes que España en la estructura, y le falta
-// 2026-09 (posición 1); España no tiene el dato de 2026-10.
-const bonos = {
+type Observaciones = Record<string, (number | null)[]>;
+
+/**
+ * IRS M.ES+DE.L.L40.CI.0000.EUR.N.Z con las observaciones dadas por posición del periodo (0 es
+ * 2026-08, 1 2026-09, 2 2026-10). Alemania va antes que España en la estructura.
+ */
+const conBonos = (alemania: Observaciones, espana: Observaciones) => ({
   dataSets: [
     {
       series: {
-        '0:0:0:0:0:0:0:0:0': {
-          attributes: [0, 0],
-          observations: { '0': [3.185, 0], '2': [3.416, 0] },
-        },
-        '0:1:0:0:0:0:0:0:0': {
-          attributes: [1, 0],
-          observations: { '0': [3.635, 0], '1': [3.935, 0], '2': [null, 1] },
-        },
+        '0:0:0:0:0:0:0:0:0': { attributes: [0, 0], observations: alemania },
+        '0:1:0:0:0:0:0:0:0': { attributes: [1, 0], observations: espana },
       },
     },
   ],
@@ -71,7 +69,13 @@ const bonos = {
       ],
     },
   },
-};
+});
+
+// A Alemania le falta 2026-09; España no tiene el dato de 2026-10.
+const bonos = conBonos(
+  { '0': [3.185, 0], '2': [3.416, 0] },
+  { '0': [3.635, 0], '1': [3.935, 0], '2': [null, 1] },
+);
 
 // FM M.U2.EUR.RT.MM.EURIBOR1MD_+EURIBOR1YD_.HSTA, los dos últimos meses.
 const euribores = {
@@ -180,23 +184,10 @@ describe('BCE', () => {
 
   it('does not report as missing a month that only fell outside the other series window', async () => {
     // Con los dos últimos meses de cada una, Alemania aún no tiene 2026-10 y llega hasta 2026-08.
-    const desfasadas = {
-      ...bonos,
-      dataSets: [
-        {
-          series: {
-            '0:0:0:0:0:0:0:0:0': {
-              attributes: [0, 0],
-              observations: { '0': [3.185, 0], '1': [3.473, 0] },
-            },
-            '0:1:0:0:0:0:0:0:0': {
-              attributes: [1, 0],
-              observations: { '1': [3.935, 0], '2': [4.066, 0] },
-            },
-          },
-        },
-      ],
-    };
+    const desfasadas = conBonos(
+      { '0': [3.185, 0], '1': [3.473, 0] },
+      { '1': [3.935, 0], '2': [4.066, 0] },
+    );
     const prima = await primaDeRiesgo(fuente(Response.json(desfasadas)), { ultimos: 2 });
     expect(prima.prima).toEqual([{ periodo: '2026-09', puntos_basicos: 46.2 }]);
     expect(prima.sin_calcular).toEqual([
@@ -205,23 +196,10 @@ describe('BCE', () => {
   });
 
   it('names both countries when a month lacks both yields', async () => {
-    const sinNinguno = {
-      ...bonos,
-      dataSets: [
-        {
-          series: {
-            '0:0:0:0:0:0:0:0:0': {
-              attributes: [0, 0],
-              observations: { '0': [3.185, 0], '1': [null, 1] },
-            },
-            '0:1:0:0:0:0:0:0:0': {
-              attributes: [1, 0],
-              observations: { '0': [3.635, 0], '1': [null, 1] },
-            },
-          },
-        },
-      ],
-    };
+    const sinNinguno = conBonos(
+      { '0': [3.185, 0], '1': [null, 1] },
+      { '0': [3.635, 0], '1': [null, 1] },
+    );
     const prima = await primaDeRiesgo(fuente(Response.json(sinNinguno)), {});
     expect(prima.sin_calcular).toEqual([
       { periodo: '2026-09', motivo: 'Falta el dato de España y de Alemania.' },
@@ -229,17 +207,7 @@ describe('BCE', () => {
   });
 
   it('refuses a spread when no month has both yields', async () => {
-    const soloEspana = {
-      ...bonos,
-      dataSets: [
-        {
-          series: {
-            '0:0:0:0:0:0:0:0:0': { attributes: [0, 0], observations: { '1': [3.473, 0] } },
-            '0:1:0:0:0:0:0:0:0': { attributes: [1, 0], observations: { '0': [3.635, 0] } },
-          },
-        },
-      ],
-    };
+    const soloEspana = conBonos({ '1': [3.473, 0] }, { '0': [3.635, 0] });
     await expect(primaDeRiesgo(fuente(Response.json(soloEspana)), {})).rejects.toThrow(
       /ningún periodo con los dos datos/,
     );
