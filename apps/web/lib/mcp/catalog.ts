@@ -2,6 +2,7 @@ import type { StaticImageData } from 'next/image';
 import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
+import bancoEspanaEscena from './escenas/banco-espana.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
@@ -311,6 +312,22 @@ const servidores: Servidor[] = [
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'banco-espana',
+    name: 'Banco de España',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    // Su logotipo es solo el nombre, ilegible a 36 px: un billete (Lucide).
+    logo: { src: '/mcp/banco-espana.svg' },
+    escena: bancoEspanaEscena,
+    summary:
+      'Las series del Boletín Estadístico del Banco de España: deuda y déficit públicos, crédito, tipos de interés y Euríbor, balanza de pagos y mercados, con su último dato.',
+    examples: [
+      '¿Cuánto es la deuda pública sobre el PIB?',
+      '¿Cómo ha evolucionado el Euríbor a un año este año?',
+      '¿Cuánta deuda tienen las comunidades autónomas?',
     ],
   },
 ];
