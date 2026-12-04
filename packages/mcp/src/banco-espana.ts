@@ -233,8 +233,9 @@ async function cuadro(fetchImpl: Fetch, id: string) {
   }
 }
 
+// La serie empieza y acaba en un dato publicado (leerCuadro quita los periodos vacíos de los bordes).
 const ultimo = (s: Serie) => {
-  const d = s.datos.filter((d) => d.valor !== null).at(-1);
+  const d = s.datos.at(-1);
   return d ? { periodo: d.periodo, valor: d.valor } : null;
 };
 
@@ -271,9 +272,9 @@ export async function datosSerie(
   desde?: string,
   hasta?: string,
 ) {
-  const inicio = desde && (desde.length === 4 ? `${desde}-01` : desde);
+  // Comparado como texto, «2020» ya va antes de «2020-01»; el año de `hasta` llega hasta diciembre.
   const final = hasta && (hasta.length === 4 ? `${hasta}-12` : hasta);
-  if (inicio && final && inicio > final)
+  if (desde && final && desde > final)
     throw new SourceError(`\`desde\` (${desde}) es posterior a \`hasta\` (${hasta}).`);
   const buscada = serie.toUpperCase();
   const series = await cuadro(fetchImpl, id);
@@ -286,13 +287,12 @@ export async function datosSerie(
     );
   const s = porAlias ?? porCodigo[0];
   if (!s) throw new SourceError(`El cuadro «${id}» no tiene la serie «${serie}». Mira ver_cuadro.`);
-  const publicados = s.datos.filter((d) => d.valor !== null);
-  if (!publicados.length)
-    throw new SourceError(`La serie «${serie}» no tiene ningún dato publicado.`);
-  const enRango = s.datos.filter((d) => (!inicio || d.fin >= inicio) && (!final || d.fin <= final));
+  const [primero] = s.datos;
+  if (!primero) throw new SourceError(`La serie «${serie}» no tiene ningún dato publicado.`);
+  const enRango = s.datos.filter((d) => (!desde || d.fin >= desde) && (!final || d.fin <= final));
   if (!enRango.some((d) => d.valor !== null))
     throw new SourceError(
-      `La serie no tiene datos en ese rango: los tiene de ${publicados[0]!.periodo} a ${publicados.at(-1)!.periodo}.`,
+      `La serie no tiene datos en ese rango: los tiene de ${primero.periodo} a ${s.datos.at(-1)!.periodo}.`,
     );
   return {
     codigo: s.codigo,

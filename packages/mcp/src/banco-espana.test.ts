@@ -140,6 +140,13 @@ describe('Banco de España', () => {
       (await datosSerie(fetchImpl, 'be11a', 'DMNSEC2010_S00000_AES', 10, '2026-02', '2026-02'))
         .datos,
     ).toEqual([{ periodo: '2026-02', valor: 0 }]);
+    // Un año en `desde` empieza en enero; en `hasta`, acaba en diciembre.
+    expect(
+      (await datosSerie(fetchImpl, 'be11a', 'BE_11_A.3', 10, '2026', '2026-01')).datos,
+    ).toEqual([{ periodo: '2026-01', valor: -5266000 }]);
+    expect(
+      (await datosSerie(fetchImpl, 'be11a', 'BE_11_A.1', 10, '2026-03', '2026')).datos,
+    ).toEqual([{ periodo: '2026-T1', valor: -12020 }]);
     await expect(datosSerie(fetchImpl, 'be11a', 'BE_11_A.1', 10, '2020', '2024')).rejects.toThrow(
       'de 2026-T1 a 2026-T1',
     );
