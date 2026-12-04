@@ -10,6 +10,7 @@ import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
 import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
+import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
@@ -312,6 +313,22 @@ const servidores: Servidor[] = [
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'eurostat',
+    name: 'Eurostat',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px (el de Eurostat es un logotipo apaisado): un globo (Lucide).
+    logo: { src: '/mcp/eurostat.svg' },
+    escena: eurostatEscena,
+    summary:
+      'Las estadísticas oficiales de la Unión Europea: déficit y deuda pública, paro, inflación, PIB y población de España comparados con los demás países y con la media de la UE.',
+    examples: [
+      '¿Cómo ha evolucionado el déficit público de España frente a la media de la UE?',
+      '¿Cuál es la tasa de paro juvenil en España, Italia y Grecia?',
+      '¿Cuánto ha crecido el PIB de España en los últimos años comparado con Francia?',
     ],
   },
   {
