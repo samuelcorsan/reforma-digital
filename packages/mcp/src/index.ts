@@ -137,6 +137,7 @@ export function createCongresoMcp(api: CongresoApi) {
   );
 }
 
+export { createBceMcp } from './bce';
 export { createBoeMcp } from './boe';
 export { createCarburantesMcp } from './carburantes';
 export { createCatastroMcp } from './catastro';

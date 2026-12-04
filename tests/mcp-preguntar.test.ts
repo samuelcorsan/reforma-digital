@@ -64,6 +64,7 @@ describe('preguntar a la biblioteca MCP', () => {
       'serpavi',
       'cnmv',
       'eurostat',
+      'bce',
       'ninguno',
     ]);
   });
