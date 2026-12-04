@@ -5,6 +5,7 @@ import {
   createCatastroMcp,
   createCnmvMcp,
   createContratacionMcp,
+  createEurostatMcp,
   createEustatMcp,
   createIneMcp,
   createMunicipiosMcp,
@@ -39,6 +40,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   presupuestos: createPresupuestosMcp(),
   serpavi: createSerpaviMcp(),
   cnmv: createCnmvMcp(),
+  eurostat: createEurostatMcp(),
 };
 
 /**
