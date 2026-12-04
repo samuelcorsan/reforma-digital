@@ -163,9 +163,23 @@ async function consultar(
             : 'El BCE no responde. Prueba más tarde.',
     );
   }
+  // Con una clave válida y un periodo sin datos (futuro, o un día en una serie mensual) el BCE no
+  // responde 404 sino 200 con el cuerpo vacío.
+  let cuerpo: string;
+  try {
+    cuerpo = await response.text();
+  } catch {
+    throw new SourceError('El BCE no ha terminado de responder. Prueba más tarde.');
+  }
+  if (cuerpo.trim() === '') {
+    const pedido = [rango.desde && `desde ${rango.desde}`, rango.hasta && `hasta ${rango.hasta}`];
+    throw new SourceError(
+      `El BCE no tiene datos de ${conjunto} ${clave} ${pedido.filter(Boolean).join(' ') || 'en ese periodo'}. Las series mensuales se piden como AAAA-MM y las anuales como AAAA; el último mes puede no estar publicado aún.`,
+    );
+  }
   let body: unknown;
   try {
-    body = await response.json();
+    body = JSON.parse(cuerpo);
   } catch {
     throw formato();
   }
@@ -252,12 +266,16 @@ export async function primaDeRiesgo(fetchImpl: Fetch, rango: Rango) {
     const es = espana.valores.get(periodo);
     const de = alemania.valores.get(periodo);
     // Sin uno de los dos datos no hay diferencia: no se rellena con el periodo de al lado.
-    if (es === undefined || es === null || de === undefined || de === null)
+    if (es === undefined || es === null || de === undefined || de === null) {
+      const faltan = [
+        (es === undefined || es === null) && 'España',
+        (de === undefined || de === null) && 'Alemania',
+      ];
       sinCalcular.push({
         periodo,
-        motivo: `Falta el dato de ${es === undefined || es === null ? 'España' : 'Alemania'}.`,
+        motivo: `Falta el dato de ${faltan.filter(Boolean).join(' y de ')}.`,
       });
-    else prima.push({ periodo, puntos_basicos: Number(((es - de) * 100).toFixed(1)) });
+    } else prima.push({ periodo, puntos_basicos: Number(((es - de) * 100).toFixed(1)) });
   }
   if (prima.length === 0)
     throw new SourceError(
@@ -276,7 +294,13 @@ export async function primaDeRiesgo(fetchImpl: Fetch, rango: Rango) {
 
 const periodo = z
   .string()
-  .regex(/^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/, 'AAAA, AAAA-MM o AAAA-MM-DD');
+  .regex(/^\d{4}(-(0[1-9]|1[0-2])(-\d{2})?)?$/, 'AAAA, AAAA-MM o AAAA-MM-DD')
+  // Un día que no existe (2026-02-31) lo daría el BCE por vacío: mejor decir aquí que está mal.
+  .refine(
+    (p) =>
+      p.length < 10 || (!Number.isNaN(Date.parse(p)) && new Date(p).toISOString().startsWith(p)),
+    'Esa fecha no existe.',
+  );
 const rango = {
   desde: periodo.optional().describe('Primer periodo: AAAA, AAAA-MM o AAAA-MM-DD.'),
   hasta: periodo.optional().describe('Último periodo: AAAA, AAAA-MM o AAAA-MM-DD.'),

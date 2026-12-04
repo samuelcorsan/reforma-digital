@@ -3,7 +3,7 @@
 // atributos TITLE, UNIT y OBS_STATUS. En la de los bonos se ha quitado un mes de Alemania y se ha
 // puesto un dato que falta en España, con el estado M que da el BCE, para probar los huecos.
 import { describe, expect, it, vi } from 'vitest';
-import { bono10Anos, euribor, primaDeRiesgo } from './bce';
+import { bono10Anos, createBceMcp, euribor, primaDeRiesgo } from './bce';
 
 const dimension = (id: string, ...values: [string, string][]) => ({
   id,
@@ -204,6 +204,30 @@ describe('BCE', () => {
     ]);
   });
 
+  it('names both countries when a month lacks both yields', async () => {
+    const sinNinguno = {
+      ...bonos,
+      dataSets: [
+        {
+          series: {
+            '0:0:0:0:0:0:0:0:0': {
+              attributes: [0, 0],
+              observations: { '0': [3.185, 0], '1': [null, 1] },
+            },
+            '0:1:0:0:0:0:0:0:0': {
+              attributes: [1, 0],
+              observations: { '0': [3.635, 0], '1': [null, 1] },
+            },
+          },
+        },
+      ],
+    };
+    const prima = await primaDeRiesgo(fuente(Response.json(sinNinguno)), {});
+    expect(prima.sin_calcular).toEqual([
+      { periodo: '2026-09', motivo: 'Falta el dato de España y de Alemania.' },
+    ]);
+  });
+
   it('refuses a spread when no month has both yields', async () => {
     const soloEspana = {
       ...bonos,
@@ -250,6 +274,37 @@ describe('BCE', () => {
     );
     const caido = new Response('<html>ECB Data Portal</html>', { status: 503 });
     await expect(euribor(fuente(caido), ['12m'], {})).rejects.toThrow(/respondió 503/);
+  });
+
+  it('says there is no data in the requested range when the ECB answers with an empty body', async () => {
+    // Así responde el BCE a un periodo futuro o a un día en una serie mensual: 200 y nada más.
+    const vacia = new Response('', { status: 200 });
+    await expect(bono10Anos(fuente(vacia), ['ES'], { desde: '2027-01' })).rejects.toThrow(
+      /El BCE no tiene datos de IRS M\.ES\..* desde 2027-01\. Las series mensuales se piden como AAAA-MM/,
+    );
+  });
+
+  it('rejects a day that does not exist before asking the ECB', async () => {
+    const pedir = fuente();
+    const response = await createBceMcp(pedir).fetch(
+      new Request('http://localhost/mcp', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          accept: 'application/json, text/event-stream',
+          'mcp-protocol-version': '2025-06-18',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name: 'euribor', arguments: { desde: '2026-02-31' } },
+        }),
+      }),
+    );
+    const texto = await response.text();
+    expect(texto).toMatch(/Esa fecha no existe/);
+    expect(pedir).not.toHaveBeenCalled();
   });
 
   it('rejects a response whose positions are not in its structure', async () => {
