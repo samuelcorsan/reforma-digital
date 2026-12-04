@@ -6,7 +6,8 @@ import { buscarConjunto, datos, verDimensiones } from './eurostat';
 
 const API = 'https://ec.europa.eu/eurostat/api/dissemination';
 
-// El índice (toc/txt): carpetas, conjuntos y tablas, y un mismo conjunto en dos carpetas.
+// El índice (toc/txt): carpetas, conjuntos y tablas, un mismo conjunto en dos carpetas y periodos
+// de frecuencias distintas.
 const toc = [
   '"title"\t"code"\t"type"\t"last update of data"\t"last table structure change"\t"data start"\t"data end"\t"values"',
   '"Database by themes"\t"data"\t"folder"\t" "\t" "\t" "\t" "\t',
@@ -14,6 +15,8 @@ const toc = [
   '"    Unemployment by sex and age - monthly data"\t"une_rt_m"\t"dataset"\t"02.12.2026"\t"05.11.2026"\t"1983-01"\t"2026-10"\t761516',
   '"        Unemployment by sex and age - monthly data"\t"une_rt_m"\t"dataset"\t"02.12.2026"\t"05.11.2026"\t"1983-01"\t"2026-10"\t761516',
   '"    Population on 1 January"\t"tps00001"\t"table"\t"20.03.2026"\t"20.03.2026"\t"2014"\t"2025"\t407',
+  '"    Labour market slack - quarterly data"\t"lfsi_sla_q"\t"dataset"\t"13.11.2026"\t"13.11.2026"\t"2009-Q1"\t"2026-Q3"\t9000',
+  '"    Labour cost index - monthly data"\t"ei_lmlc_m"\t"dataset"\t"02.12.2026"\t"02.12.2026"\t"2000-01"\t"2026-10"\t9000',
 ].join('\n');
 
 // dataflow/ESTAT/une_rt_m/latest?references=descendants&detail=referencepartial, recortado a dos
@@ -68,7 +71,7 @@ const pib = {
 };
 
 describe('Eurostat', () => {
-  it('searches datasets and tables once each, newest data first, and asks again after a failure', async () => {
+  it('searches datasets and tables once each, newest data first, and asks again after a failure or a day', async () => {
     const fetchImpl = vi
       .fn<typeof fetch>()
       .mockResolvedValueOnce(new Response('', { status: 503 }))
@@ -94,7 +97,16 @@ describe('Eurostat', () => {
       ],
     });
     expect((await buscarConjunto(fetchImpl, 'tps00001')).total).toBe(1);
+    // Por el mes en que acaba cada periodo: el tercer trimestre acaba antes que octubre.
+    const labour = await buscarConjunto(fetchImpl, 'labour');
+    expect(labour.conjuntos.map((c) => c.codigo)).toEqual(['ei_lmlc_m', 'lfsi_sla_q']);
     expect(fetchImpl).toHaveBeenCalledTimes(2);
+    // Un día después, el índice se vuelve a pedir: sus fechas ya no serían las de hoy.
+    const ahora = Date.now();
+    vi.spyOn(Date, 'now').mockReturnValue(ahora + 24 * 3600_000);
+    fetchImpl.mockResolvedValueOnce(new Response(toc));
+    await buscarConjunto(fetchImpl, 'labour');
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 
   it('lists each dimension with its English names, and keeps whole the ones `q` does not match', async () => {
@@ -224,11 +236,36 @@ describe('Eurostat', () => {
       datos(respond({ error: [{ status: 400 }] }, 400), 'une_rt_m', ['ES'], 1, { foo: 'SA' }),
     ).rejects.toThrow('alguna dimensión de `filtros` no existe');
     await expect(
-      datos(respond({ ...pib, value: {}, status: undefined }), 'nama_10_gdp', ['ES', 'FR'], 3),
-    ).rejects.toThrow('Eurostat no tiene datos');
+      datos(respond({ error: [{ status: 413 }] }, 413), 'nama_10_gdp', [], 60),
+    ).rejects.toThrow('La consulta da demasiados datos y el máximo es 1000');
+    // `ultimos` cuenta en el conjunto: un país sin el último periodo publicado no tiene datos.
+    await expect(
+      datos(respond({ ...pib, value: {}, status: undefined }), 'une_rt_m', ['ES', 'FR'], 1),
+    ).rejects.toThrow('si alguno aún no ha publicado los más recientes, pide más periodos');
     await expect(datos(respond(pib), 'nama_10_gdp', [], 1, { geo: 'ES' })).rejects.toThrow(
       'va en `geo`',
     );
+  });
+
+  it('stops downloading a body too large for the cap, since Eurostat sends no Content-Length', async () => {
+    const trozo = new TextEncoder().encode(`"${'x'.repeat(64_000)}",`);
+    let enviados = 0;
+    let cancelado = false;
+    const cuerpo = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        enviados++;
+        controller.enqueue(trozo);
+      },
+      cancel() {
+        cancelado = true;
+      },
+    });
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(cuerpo));
+    await expect(datos(fetchImpl, 'nama_10_gdp', [], 60)).rejects.toThrow(
+      'La consulta da demasiados datos',
+    );
+    expect(cancelado).toBe(true);
+    expect(enviados).toBeLessThan(20);
   });
 
   it('rejects a body without the JSON-stat shape instead of guessing', async () => {

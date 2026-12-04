@@ -21,6 +21,11 @@ const SOURCE =
 // Un conjunto sin filtrar pasa de millones de datos (el PIB anual, 18 MB): más de 1.000 no le
 // sirven al asistente.
 const MAX_DATOS = 1000;
+// Eurostat responde por trozos, sin Content-Length: el cuerpo se corta al pasar este tamaño, antes
+// de juntar millones de datos. 1.000 datos ocupan menos de 100 kB, con nombres de regiones incluidos.
+const MAX_BYTES = 1_000_000;
+// El índice cambia cada día con las publicaciones: pasado un día se vuelve a pedir.
+const DIA = 24 * 3600_000;
 // De cada dimensión se listan los primeros: la de regiones NUTS pasa de 2.000 códigos.
 const MAX_CODIGOS = 100;
 
@@ -28,7 +33,7 @@ const INSTRUCTIONS = `Estadísticas oficiales de Eurostat, la oficina estadísti
 Se llega a un dato en tres pasos: buscar_conjunto (por palabras en inglés del tema, como «unemployment monthly» o «government debt»: los títulos solo están en inglés), ver_dimensiones (las dimensiones de un conjunto y sus códigos) y datos (los valores, eligiendo un código por dimensión).
 Por defecto los datos son de España (geo ES). Para comparar, pide varios códigos en geo: EU27_2020 es la UE de 27 países; la zona euro y los demás agregados salen en ver_dimensiones.
 Eurostat da los nombres de conjuntos, dimensiones y códigos en inglés: tradúcelos al responder.
-Cada dato lleva su periodo: 2025 (año), 2025-Q3 (trimestre), 2026-10 (mes). Di siempre a qué periodo corresponde. Un valor null es un dato que Eurostat no publica. El campo «estado» lleva la marca de Eurostat (provisional, estimated, break in time series, confidential…): menciónala al dar el dato.
+Cada dato lleva su periodo: 2025 (año), 2025-Q3 (trimestre), 2026-10 (mes). Di siempre a qué periodo corresponde. \`ultimos\` cuenta los periodos más recientes del conjunto entero, no de cada país: un null al principio de una serie puede ser un periodo que ese país aún no ha publicado (pide más periodos para ver su último dato); un null en medio, un dato que Eurostat no publica. El campo «estado» lleva la marca de Eurostat (provisional, estimated, break in time series, confidential…): menciónala al dar el dato.
 ${SOURCE}`;
 
 type Conjunto = {
@@ -38,7 +43,7 @@ type Conjunto = {
   desde: string;
   hasta: string;
 };
-let indice: Promise<Conjunto[]> | undefined;
+let indice: { at: number; conjuntos: Promise<Conjunto[]> } | undefined;
 
 // El índice (toc/txt) es un TSV entrecomillado con una fila por carpeta, conjunto o tabla, con el
 // título sangrado según la carpeta. Un mismo conjunto cuelga de varias carpetas: va una vez.
@@ -66,23 +71,50 @@ function leerIndice(text: string) {
   return [...conjuntos.values()];
 }
 
+// El mes en que acaba un periodo, como número (202609), para comparar frecuencias distintas: como
+// texto, «2026-Q3» quedaría después de «2026-10» y «2026» antes de «2026-01».
+function fin(periodo: string) {
+  const m = /^(\d{4})(?:-([QSW]?)(\d\d?))?/.exec(periodo);
+  if (!m) return 0;
+  const [, año, tipo, n] = m;
+  const mes =
+    n === undefined
+      ? 12
+      : tipo === 'Q'
+        ? Number(n) * 3
+        : tipo === 'S'
+          ? Number(n) * 6
+          : tipo === 'W'
+            ? Math.min(12, Math.ceil(Number(n) / 4.35))
+            : Number(n);
+  return Number(año) * 100 + mes;
+}
+
 export async function buscarConjunto(fetchImpl: Fetch, q: string) {
-  indice ??= get(fetchImpl, `${API}/catalogue/toc/txt?lang=en`, 'text/plain')
-    .then(async (r) => leerIndice(await r.text()))
-    .catch((error: unknown) => {
+  if (!indice || Date.now() - indice.at >= DIA) {
+    const conjuntos = get(fetchImpl, `${API}/catalogue/toc/txt?lang=en`, 'text/plain').then(
+      async (r) => leerIndice(await r.text()),
+    );
+    indice = { at: Date.now(), conjuntos };
+    conjuntos.catch(() => {
       indice = undefined;
-      throw error;
     });
+  }
   const w = words(q);
   // Los conjuntos que ya no se actualizan siguen publicados: primero los que llegan más lejos.
-  const found = (await indice)
+  const found = (await indice.conjuntos)
     .filter((c) => matches(`${c.codigo} ${c.nombre}`, w))
-    .sort((a, b) => b.hasta.localeCompare(a.hasta));
+    .sort((a, b) => fin(b.hasta) - fin(a.hasta));
   return { total: found.length, conjuntos: found.slice(0, 30) };
 }
 
-// Los 404 y 400 de Eurostat son del conjunto o de los códigos que pidió el asistente: se le dice
-// qué corregir en vez de solo el código.
+const demasiados = (cuantos: string, varias = '') =>
+  new SourceError(
+    `La consulta da ${cuantos} datos y el máximo es ${MAX_DATOS}: elige un código en más dimensiones con \`filtros\`${varias} o pide menos periodos. Mira ver_dimensiones.`,
+  );
+
+// Los 404, 400 y 413 de Eurostat son del conjunto o de los códigos que pidió el asistente: se le
+// dice qué corregir en vez de solo el código.
 async function pedir(fetchImpl: Fetch, conjunto: string, url: string, accept?: string) {
   try {
     return await get(fetchImpl, url, accept);
@@ -97,6 +129,8 @@ async function pedir(fetchImpl: Fetch, conjunto: string, url: string, accept?: s
         `Eurostat rechazó la consulta: alguna dimensión de \`filtros\` no existe en «${conjunto}», o el conjunto no tiene dimensión geo (pasa geo: []). Mira ver_dimensiones.`,
         400,
       );
+    // EXTRACTION_TOO_BIG: lo que se pide pasa del límite de Eurostat.
+    if (error instanceof SourceError && error.status === 413) throw demasiados('demasiados');
     throw error;
   }
 }
@@ -315,7 +349,7 @@ export async function datos(
     conjunto,
     `${API}/statistics/1.0/data/${conjunto}?${params}`,
   );
-  const parsed = jsonStat.safeParse(await response.json());
+  const parsed = jsonStat.safeParse(await leerConTope(response));
   if (!parsed.success)
     throw new SourceError('Los datos que dio Eurostat no tienen el formato esperado.');
   const data = parsed.data;
@@ -336,15 +370,42 @@ export async function datos(
     const varias = data.id
       .map((id, i) => `${id} (${data.size[i]})`)
       .filter((_, i) => data.id[i] !== 'time' && data.size[i]! > 1);
-    throw new SourceError(
-      `La consulta da ${total} datos y el máximo es ${MAX_DATOS}: elige un código en más dimensiones con \`filtros\` (tienen varios: ${varias.join(', ')}) o pide menos periodos.`,
-    );
+    throw demasiados(`${total}`, ` (tienen varios: ${varias.join(', ')})`);
   }
   if (!Object.keys(data.value).length && !Object.keys(data.status ?? {}).length)
     throw new SourceError(
-      `Eurostat no tiene datos de «${conjunto}» para esos códigos en los últimos ${ultimos} periodos.`,
+      `Eurostat no tiene datos de «${conjunto}» para esos códigos en los últimos ${ultimos} periodos del conjunto. Se cuentan en el conjunto entero, no en cada país: si alguno aún no ha publicado los más recientes, pide más periodos con \`ultimos\`.`,
     );
   return series(data);
+}
+
+// El cuerpo de los datos con un tope de tamaño: si lo pasa, se corta la descarga.
+async function leerConTope(response: Response) {
+  if (!response.body) throw new SourceError('Eurostat respondió sin datos. Prueba más tarde.');
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let texto = '';
+  let bytes = 0;
+  for (;;) {
+    let trozo: ReadableStreamReadResult<Uint8Array>;
+    try {
+      trozo = await reader.read();
+    } catch {
+      throw new SourceError('La descarga de Eurostat se ha cortado. Prueba más tarde.');
+    }
+    if (trozo.done) break;
+    bytes += trozo.value.byteLength;
+    if (bytes > MAX_BYTES) {
+      await reader.cancel();
+      throw demasiados('demasiados');
+    }
+    texto += decoder.decode(trozo.value, { stream: true });
+  }
+  try {
+    return JSON.parse(texto + decoder.decode()) as unknown;
+  } catch {
+    throw new SourceError('Los datos que dio Eurostat no tienen el formato esperado.');
+  }
 }
 
 const conjunto = z
@@ -403,7 +464,9 @@ export function createEurostatMcp(fetchImpl: Fetch = fetch) {
             .min(1)
             .max(60)
             .default(1)
-            .describe('Cuántos periodos, del más reciente hacia atrás.'),
+            .describe(
+              'Cuántos periodos del conjunto, del más reciente hacia atrás. Se cuentan en el conjunto entero: un país que aún no ha publicado el último tiene null en él.',
+            ),
         }),
         annotations: READ_ONLY_EXTERNAL,
       },
