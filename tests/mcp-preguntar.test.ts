@@ -64,6 +64,9 @@ describe('preguntar a la biblioteca MCP', () => {
       'presupuestos',
       'serpavi',
       'cnmv',
+      'eurostat',
+      'bce',
+      'banco-espana',
       'ninguno',
     ]);
   });

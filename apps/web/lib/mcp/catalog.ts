@@ -2,6 +2,8 @@ import type { StaticImageData } from 'next/image';
 import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
+import bancoEspanaEscena from './escenas/banco-espana.png';
+import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
@@ -9,6 +11,7 @@ import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
 import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
+import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
@@ -227,7 +230,7 @@ const servidores: Servidor[] = [
     name: 'Subvenciones públicas',
     category: 'ayudas',
     ambito: { tipo: 'estatal' },
-    logo: { src: '/organismos/igae.png' },
+    logo: { src: '/organismos/igae.svg' },
     escena: subvencionesEscena,
     summary:
       'Las convocatorias de subvenciones y ayudas de todas las administraciones, con su plazo de solicitud, y las concesiones a entidades.',
@@ -321,13 +324,60 @@ const servidores: Servidor[] = [
     name: 'CNMV',
     category: 'empresas',
     ambito: { tipo: 'estatal' },
-    logo: { src: '/organismos/cnmv.png' },
+    logo: { src: '/organismos/cnmv.svg' },
     escena: cnmvEscena,
     summary:
       'El servidor de la CNMV cubre por ahora las notificaciones de operaciones de directivos y personas estrechamente vinculadas a ellos (insiders). Busca por empresa y fecha y consulta el documento original. Datos normalizados por OpenInsider.',
     examples: [
       '¿Qué operaciones han notificado los insiders de Repsol?',
       '¿Se ha rectificado alguna notificación de operaciones de insiders de Repsol?',
+    ],
+  },
+  {
+    id: 'eurostat',
+    name: 'Eurostat',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px (el de Eurostat es un logotipo apaisado): un globo (Lucide).
+    logo: { src: '/mcp/eurostat.svg' },
+    escena: eurostatEscena,
+    summary:
+      'Las estadísticas oficiales de la Unión Europea: déficit y deuda pública, paro, inflación, PIB y población de España comparados con los demás países y con la media de la UE.',
+    examples: [
+      '¿Cómo ha evolucionado el déficit público de España frente a la media de la UE?',
+      '¿Cuál es la tasa de paro juvenil en España, Italia y Grecia?',
+      '¿Cuánto ha crecido el PIB de España en los últimos años comparado con Francia?',
+    ],
+  },
+  {
+    id: 'bce',
+    name: 'Banco Central Europeo',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    logo: { src: '/organismos/bce.svg' },
+    escena: bceEscena,
+    summary:
+      'Los tipos de interés oficiales del BCE, el Euríbor, la rentabilidad del bono a 10 años de cada país de la UE y la prima de riesgo, con cualquier otra serie del ECB Data Portal.',
+    examples: [
+      '¿Cómo ha evolucionado el Euríbor a 12 meses este año?',
+      '¿Cuál es el tipo de depósito del BCE y cuándo cambió por última vez?',
+      '¿Cuál es la prima de riesgo de España frente a Alemania?',
+    ],
+  },
+  {
+    id: 'banco-espana',
+    name: 'Banco de España',
+    category: 'estadistica',
+    ambito: { tipo: 'estatal' },
+    // Su logotipo es solo el nombre, ilegible a 36 px: un billete (Lucide).
+    logo: { src: '/mcp/banco-espana.svg' },
+    escena: bancoEspanaEscena,
+    summary:
+      'Las series del Boletín Estadístico del Banco de España: deuda y déficit públicos, crédito, tipos de interés y Euríbor, balanza de pagos y mercados, con su último dato.',
+    examples: [
+      '¿Cuánto es la deuda pública sobre el PIB?',
+      '¿Cómo ha evolucionado el Euríbor a un año este año?',
+      '¿Cuánta deuda tienen las comunidades autónomas?',
     ],
   },
 ];

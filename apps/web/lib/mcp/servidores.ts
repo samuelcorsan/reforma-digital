@@ -1,11 +1,13 @@
 import { createAlsaMcp } from '@reforma-digital/alsa';
 import {
+  createBceMcp,
   createBoeMcp,
   createCarburantesMcp,
   createCatastroMcp,
   createCnmvMcp,
   createContratacionMcp,
   createCremMcp,
+  createEurostatMcp,
   createEustatMcp,
   createIneMcp,
   createMunicipiosMcp,
@@ -16,6 +18,7 @@ import {
   createBormeMcp,
   createPresupuestosMcp,
   createSerpaviMcp,
+  createBancoEspanaMcp,
 } from '@reforma-digital/mcp';
 import { createRenfeMcp } from '@reforma-digital/renfe';
 import { congresoMcp } from '../congreso/mcp';
@@ -41,6 +44,9 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   presupuestos: createPresupuestosMcp(),
   serpavi: createSerpaviMcp(),
   cnmv: createCnmvMcp(),
+  eurostat: createEurostatMcp(),
+  bce: createBceMcp(),
+  'banco-espana': createBancoEspanaMcp(),
 };
 
 /**

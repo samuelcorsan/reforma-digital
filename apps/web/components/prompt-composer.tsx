@@ -62,9 +62,13 @@ export function PromptComposer() {
     event.preventDefault();
     if (vacio) return;
     clearTimeout(temporizador.current);
-    // Se copia sin esperar a nada: Safari solo deja escribir en el portapapeles durante el gesto.
+    const texto = problema.trim();
+    // El mismo gesto abre la issue: window.open tiene que salir antes del await del portapapeles.
+    const issue = new URL(`${links.repo}/issues/new`);
+    issue.searchParams.set('body', texto);
+    window.open(issue, '_blank', 'noopener,noreferrer');
     try {
-      await navigator.clipboard.writeText(componerPrompt(problema.trim()));
+      await navigator.clipboard.writeText(componerPrompt(texto));
       setEstado('copiado');
       temporizador.current = setTimeout(() => setEstado('escribiendo'), 4000);
     } catch {
@@ -73,100 +77,84 @@ export function PromptComposer() {
   }
 
   return (
-    <div className="grid justify-items-center gap-5">
-      {/* Como el de Cursor: una pieza con borde fino, el texto arriba y, abajo a la derecha, el botón
-        redondo de enviar. Al copiar, el atardecer cubre la pieza con el aviso. */}
-      <form
-        onSubmit={(event) => void enviar(event)}
-        data-copiado={estado === 'copiado' || undefined}
-        className="relative w-full overflow-hidden rounded-20 border border-border bg-background text-left transition-colors hover:border-foreground/25 has-focus-visible:border-foreground/50 data-copiado:border-transparent data-copiado:gradient-brand"
-      >
-        {estado === 'copiado' && (
-          // Lo anuncia el aviso oculto de abajo. Deja pasar el clic al texto y se quita al escribir.
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-4 px-6 text-background gradient-brand motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-98 motion-safe:duration-300"
-          >
-            <span className="grid size-12 shrink-0 place-items-center rounded-full bg-background text-brand motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:delay-100 motion-safe:duration-300 motion-safe:fill-mode-both">
-              <Icon name="hecho" size={24} />
+    <form
+      onSubmit={(event) => void enviar(event)}
+      data-copiado={estado === 'copiado' || undefined}
+      className="relative w-full overflow-hidden rounded-20 border border-border bg-background text-left transition-colors hover:border-foreground/25 has-focus-visible:border-foreground/50 data-copiado:border-transparent data-copiado:gradient-brand"
+    >
+      {estado === 'copiado' && (
+        // Lo anuncia el aviso oculto de abajo. Deja pasar el clic al texto y se quita al escribir.
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center gap-4 px-6 text-background gradient-brand motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-98 motion-safe:duration-300"
+        >
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-background text-brand motion-safe:animate-in motion-safe:zoom-in-50 motion-safe:delay-100 motion-safe:duration-300 motion-safe:fill-mode-both">
+            <Icon name="hecho" size={24} />
+          </span>
+          <span className="grid gap-0.5 text-left">
+            <span className="font-heading text-fluid-20-26 leading-tight">
+              ¡Copiado en tu portapapeles!
             </span>
-            <span className="grid gap-0.5 text-left">
-              <span className="font-heading text-fluid-20-26 leading-tight">
-                ¡Copiado en tu portapapeles!
-              </span>
-              <span className="text-base text-background/85">
-                Pégalo en tu agente para empezar.
-              </span>
-            </span>
-          </div>
-        )}
-        <label htmlFor="pc-problema" className="sr-only">
-          Explica qué problema has tenido o qué querrías que hubiera
-        </label>
-        {!problema && (
-          // Hace de placeholder, que el nativo no se puede animar: como en QuiverAI, palabra a
-          // palabra, el ejemplo viejo sube y se desenfoca mientras el nuevo entra desde abajo.
-          <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-4">
-            {ejemplos.map((texto, i) =>
-              i === ejemplo.actual ? (
-                <Ejemplo key={`entra-${i}`} texto={texto} />
-              ) : i === ejemplo.anterior ? (
-                <Ejemplo key={`sale-${i}`} texto={texto} sale />
-              ) : null,
-            )}
-          </div>
-        )}
-        <textarea
-          id="pc-problema"
-          value={problema}
-          onChange={(event) => {
-            setProblema(event.target.value);
-            setEstado('escribiendo');
-          }}
-          onKeyDown={(event) => {
-            // Intro envía y Mayús + Intro salta de línea; durante la composición de acentos, no.
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              event.currentTarget.form?.requestSubmit();
-            }
-          }}
-          maxLength={2000}
-          rows={2}
-          className="relative block field-sizing-content max-h-72 min-h-[calc(2lh+20px)] w-full max-sm:min-h-[calc(3lh+20px)] resize-none bg-transparent px-4 pt-4 pb-1 text-base leading-normal outline-none"
-        />
-        <div className="flex items-center justify-between gap-3 pt-1 pr-3 pb-3 pl-4">
-          <p aria-live="polite" className="m-0 min-w-0 text-sm">
-            {estado === 'copiado' && (
-              <span className="sr-only">¡Copiado en tu portapapeles! Pégalo en tu agente.</span>
-            )}
-            {estado === 'error' && (
-              <span className="inline-flex items-center gap-2 text-(--text-secondary)">
-                <Icon name="aviso" size={16} />
-                Tu navegador no ha dejado copiar. Revisa el permiso del portapapeles.
-              </span>
-            )}
-          </p>
-          <Button
-            type="submit"
-            size="icon"
-            disabled={vacio}
-            aria-label="Copiar el mensaje para tu agente"
-          >
-            <Icon name="enviar" size={16} />
-          </Button>
+            <span className="text-base text-background/85">Pégalo en tu agente para empezar.</span>
+          </span>
         </div>
-      </form>
-      {/* Mientras se ve el aviso de copiado, el enlace se oculta (sin mover nada) para no competir. */}
-      <a
-        href={`${links.repo}/issues/new`}
-        className={cn(
-          'flex min-h-11 w-fit items-center gap-2 underline underline-offset-em-25',
-          estado === 'copiado' && 'invisible',
-        )}
-      >
-        Abrir una issue <Icon name="externo" size={16} />
-      </a>
-    </div>
+      )}
+      <label htmlFor="pc-problema" className="sr-only">
+        Explica qué problema has tenido o qué querrías que hubiera
+      </label>
+      {!problema && (
+        // Hace de placeholder, que el nativo no se puede animar: como en QuiverAI, palabra a
+        // palabra, el ejemplo viejo sube y se desenfoca mientras el nuevo entra desde abajo.
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-4 top-4">
+          {ejemplos.map((texto, i) =>
+            i === ejemplo.actual ? (
+              <Ejemplo key={`entra-${i}`} texto={texto} />
+            ) : i === ejemplo.anterior ? (
+              <Ejemplo key={`sale-${i}`} texto={texto} sale />
+            ) : null,
+          )}
+        </div>
+      )}
+      <textarea
+        id="pc-problema"
+        value={problema}
+        onChange={(event) => {
+          setProblema(event.target.value);
+          setEstado('escribiendo');
+        }}
+        onKeyDown={(event) => {
+          // Intro envía y Mayús + Intro salta de línea; durante la composición de acentos, no.
+          if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.form?.requestSubmit();
+          }
+        }}
+        maxLength={2000}
+        rows={2}
+        className="relative block field-sizing-content max-h-72 min-h-[calc(2lh+20px)] w-full max-sm:min-h-[calc(3lh+20px)] resize-none bg-transparent px-4 pt-4 pb-1 text-base leading-normal outline-none"
+      />
+      <div className="flex items-center justify-between gap-3 pt-1 pr-3 pb-3 pl-4">
+        <p aria-live="polite" className="m-0 min-w-0 text-sm">
+          {estado === 'copiado' && (
+            <span className="sr-only">¡Copiado en tu portapapeles! Pégalo en tu agente.</span>
+          )}
+          {estado === 'error' && (
+            <span className="inline-flex items-center gap-2 text-(--text-secondary)">
+              <Icon name="aviso" size={16} />
+              Tu navegador no ha dejado copiar. Revisa el permiso del portapapeles.
+            </span>
+          )}
+        </p>
+        <Button
+          type="submit"
+          size="icon"
+          disabled={vacio}
+          aria-label="Abrir la issue y copiar el mensaje para tu agente"
+        >
+          <Icon name="enviar" size={16} />
+        </Button>
+      </div>
+    </form>
   );
 }
 
