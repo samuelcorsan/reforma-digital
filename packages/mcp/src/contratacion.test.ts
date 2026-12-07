@@ -329,4 +329,61 @@ describe('Licitaciones', () => {
         ),
       ).rejects.toThrow('devolvió un feed incompleto');
   });
+
+  it('solo devuelve enlaces https sin credenciales y prefiere el alternate', async () => {
+    const id = '50000001';
+    const conEnlaces = entry(id, '2026-11-21T09:00:00.000+01:00', 'Obras', 'ADJ', budget('1', '1'))
+      .replace(
+        /<link[^>]*\/>/,
+        `<link rel="self" href="javascript:alert(1)"/><link rel="alternate" href="https://www.contratacion.euskadi.eus/ficha/${id}"/>`,
+      )
+      .replace(
+        '</cac-place-ext:ContractFolderStatus>',
+        `<cac:AdditionalDocumentReference><cbc:ID>doc1</cbc:ID><cbc:URI>javascript:alert(1)</cbc:URI></cac:AdditionalDocumentReference><cac:AdditionalDocumentReference><cbc:ID>doc2</cbc:ID><cbc:URI>https://www.contratacion.euskadi.eus/doc.pdf</cbc:URI></cac:AdditionalDocumentReference><cac:AdditionalDocumentReference><cbc:ID>doc3</cbc:ID><cbc:URI>https://usuario@www.contratacion.euskadi.eus/doc.pdf</cbc:URI></cac:AdditionalDocumentReference></cac-place-ext:ContractFolderStatus>`,
+      );
+    const fetchImpl = vi.fn<typeof fetch>(async () => new Response(feed('', conEnlaces)));
+    const buscadas = await buscarLicitaciones(fetchImpl, { ...base, paginas: 1 });
+    expect(buscadas.licitaciones[0]?.enlace).toBe(
+      `https://www.contratacion.euskadi.eus/ficha/${id}`,
+    );
+    expect((await verLicitacion(fetchImpl, id, 'agregadas', 1)).documentos).toEqual([
+      { nombre: 'doc1', url: undefined },
+      { nombre: 'doc2', url: 'https://www.contratacion.euskadi.eus/doc.pdf' },
+      { nombre: 'doc3', url: undefined },
+    ]);
+  });
+
+  it('conserva una licitación republicada si su entrada es más reciente que el borrado', async () => {
+    const id = '30000001';
+    const publicada = entry(id, '2026-11-22T10:00:00.000+01:00', 'Obras', 'PUB', budget('1', '1'));
+    const borrado = (when: string) =>
+      `<at:deleted-entry ref="https://contrataciondelestado.es/sindicacion/PlataformasAgregadasSinMenores/${id}" when="${when}"><at:comment type="CERRADA"/></at:deleted-entry>`;
+    const con = (xml: string) => vi.fn<typeof fetch>(async () => new Response(feed('', xml)));
+    const antes = borrado('2026-11-20T00:00:00.000+01:00') + publicada;
+    expect((await buscarLicitaciones(con(antes), base)).total).toBe(1);
+    const despues = borrado('2026-11-23T00:00:00.000+01:00') + publicada;
+    expect((await buscarLicitaciones(con(despues), base)).total).toBe(0);
+  });
+
+  it('marca el plazo vencido el mismo día cuando su hora ya pasó', async () => {
+    const conPlazo = (id: string, hora: string) =>
+      entry(id, '2026-12-09T08:00:00.000+01:00', 'Obras', 'PUB', budget('1', '1')).replace(
+        '<cbc:EndDate>2026-12-09</cbc:EndDate><cbc:EndTime>09:30:00</cbc:EndTime>',
+        `<cbc:EndDate>2026-12-09</cbc:EndDate><cbc:EndTime>${hora}</cbc:EndTime>`,
+      );
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
+        new Response(feed('', conPlazo('40000001', '09:30:00') + conPlazo('40000002', '19:30:00'))),
+    );
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // 11:00 en Madrid: el plazo de las 09:30 ya venció, el de las 19:30 no.
+      vi.setSystemTime(new Date('2026-12-09T10:00:00Z'));
+      const r = await buscarLicitaciones(fetchImpl, { ...base, paginas: 1 });
+      expect(r.licitaciones.find((l) => l.id === '40000001')?.estado).toBe('Plazo vencido');
+      expect(r.licitaciones.find((l) => l.id === '40000002')?.estado).toBe('En plazo');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

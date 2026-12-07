@@ -47,7 +47,16 @@ const ESTADO_FILTRO = {
 } as const;
 const estadoSchema = z.enum(Object.keys(ESTADO_FILTRO) as [keyof typeof ESTADO_FILTRO]);
 // «En plazo» en la fuente sigue así unos días después de cerrar: con el plazo pasado, se dice.
-const hoyMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
+const ahoraMadrid = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Madrid',
+  hour12: false,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
 const TIPOS: Record<string, string> = {
   '1': 'Suministros',
   '2': 'Servicios',
@@ -278,6 +287,41 @@ function adjudicatario(party: string) {
   return persona ? 'Persona física' : text(one(party, 'cac:PartyName'), 'cbc:Name');
 }
 
+/** Un enlace del feed solo vale si es HTTPS, sin credenciales ni puerto. */
+function enlaceOficial(valor: string | undefined) {
+  if (!valor) return undefined;
+  const url = URL.parse(valor.trim());
+  if (
+    !url ||
+    url.protocol !== 'https:' ||
+    url.port !== '' ||
+    url.username !== '' ||
+    url.password !== ''
+  )
+    return undefined;
+  return url.toString();
+}
+
+/** El enlace de la ficha: el `rel="alternate"` si lo hay, nunca un `self` o un adjunto. */
+function enlaceEntrada(entry: string) {
+  const links = [...entry.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]);
+  const elegido = links.find((l) => /\brel="alternate"/.test(l)) ?? links[0];
+  const href = elegido && /\bhref="([^"]*)"/.exec(elegido)?.[1];
+  return enlaceOficial(href?.replaceAll('&amp;', '&'));
+}
+
+/** Si el plazo ya pasó, con la hora de Madrid; sin hora, cuenta el final del día. */
+function vencido(fecha: string | undefined, hora: string | undefined) {
+  if (!fecha) return false;
+  const h =
+    hora && /^\d{2}:\d{2}(:\d{2})?$/.test(hora)
+      ? hora.length === 5
+        ? `${hora}:00`
+        : hora
+      : '23:59:59';
+  return `${fecha}T${h}` <= ahoraMadrid.format(new Date()).replace(' ', 'T');
+}
+
 /** Una entrada del feed leída a lo que se le cuenta al asistente. */
 function licitacion(entry: string, fuente: Fuente) {
   const lotes = all(entry, 'cac:ProcurementProjectLot');
@@ -301,7 +345,7 @@ function licitacion(entry: string, fuente: Fuente) {
     titulo: text(entry, 'title'),
     organo: text(one(party, 'cac:PartyName'), 'cbc:Name'),
     estado:
-      estado === 'PUB' && fecha && fecha < hoyMadrid.format(new Date())
+      estado === 'PUB' && vencido(fecha, text(plazo, 'cbc:EndTime'))
         ? 'Plazo vencido'
         : estado && (ESTADOS[estado] ?? estado),
     tipo: tipo && (TIPOS[tipo] ?? tipo),
@@ -311,7 +355,7 @@ function licitacion(entry: string, fuente: Fuente) {
     lugar: lugar(main),
     plazo_presentacion: fecha && [fecha, text(plazo, 'cbc:EndTime')].filter(Boolean).join(' '),
     actualizada: text(entry, 'updated'),
-    enlace: /<link[^>]*href="([^"]*)"/.exec(entry)?.[1]?.replaceAll('&amp;', '&'),
+    enlace: enlaceEntrada(entry),
     lotes: lotes.map((l) => {
       const p = one(l, 'cac:ProcurementProject');
       return {
@@ -343,7 +387,7 @@ function licitacion(entry: string, fuente: Fuente) {
       'cac:AdditionalDocumentReference',
     ]
       .flatMap((tag) => all(entry, tag))
-      .map((d) => ({ nombre: text(d, 'cbc:ID'), url: text(d, 'cbc:URI') })),
+      .map((d) => ({ nombre: text(d, 'cbc:ID'), url: enlaceOficial(text(d, 'cbc:URI')) })),
   };
 }
 type Licitacion = ReturnType<typeof licitacion>;
@@ -397,7 +441,16 @@ async function leer(fetchImpl: Fetch, fuente: Fuente, paginas: number, id?: stri
   while (url && leidas < paginas) {
     const p = await pagina(fetchImpl, url, fuente);
     leidas++;
-    borradas.push(...p.borradas.filter(nueva));
+    // Dentro de una página, una entrada más reciente que su marca de borrado gana: se republicó.
+    borradas.push(
+      ...p.borradas.filter((b) => {
+        if (vistas.has(b.id)) return false;
+        const entrada = p.entradas.find((e) => e.id === b.id);
+        if (entrada?.actualizada && b.fecha && b.fecha <= entrada.actualizada) return false;
+        vistas.add(b.id);
+        return true;
+      }),
+    );
     entradas.push(...p.entradas.filter(nueva));
     url = p.siguiente;
     if (id && vistas.has(id)) break;
