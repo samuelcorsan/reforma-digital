@@ -66,6 +66,7 @@ describe('preguntar a la biblioteca MCP', () => {
       'eurostat',
       'bce',
       'banco-espana',
+      'cartociudad',
       'ninguno',
     ]);
   });

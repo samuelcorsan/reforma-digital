@@ -18,6 +18,7 @@ import {
   createPresupuestosMcp,
   createSerpaviMcp,
   createBancoEspanaMcp,
+  createCartociudadMcp,
 } from '@reforma-digital/mcp';
 import { createRenfeMcp } from '@reforma-digital/renfe';
 import { congresoMcp } from '../congreso/mcp';
@@ -45,6 +46,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   eurostat: createEurostatMcp(),
   bce: createBceMcp(),
   'banco-espana': createBancoEspanaMcp(),
+  cartociudad: createCartociudadMcp(),
 };
 
 /**

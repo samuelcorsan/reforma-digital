@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import cartociudadEscena from './escenas/cartociudad.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,22 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'cartociudad',
+    name: 'CartoCiudad',
+    category: 'administracion-local',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px: un marcador de mapa (Lucide).
+    logo: { src: '/mcp/cartociudad.svg' },
+    escena: cartociudadEscena,
+    summary:
+      'Geocodificación oficial de direcciones de España: de una dirección a sus coordenadas y de unas coordenadas a la dirección o portal más cercano, con municipio, provincia y código postal.',
+    examples: [
+      '¿Dónde está la Puerta del Sol de Madrid?',
+      '¿Qué dirección hay en las coordenadas 40.4168, -3.7038?',
+      'Geocodifica la calle Mayor 1 de Madrid.',
     ],
   },
 ];
