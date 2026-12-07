@@ -1,6 +1,6 @@
-// Servidor MCP de los datos abiertos de la Junta de Castilla y León (tanda 1): paro, afiliación
-// y contratos por provincia, calidad del aire de hoy y ofertas de empleo del ECYL. Solo consultas
-// puntuales a la API pública documentada: no se rastrea el portal ni se descargan documentos.
+// Servidor MCP de los datos abiertos de la Junta de Castilla y León: empleo y aire, festivos y
+// sanidad, trámites, territorio, incendios y polen. Solo consultas puntuales a la API pública
+// documentada: no se rastrea el portal ni se descargan documentos.
 import { z } from 'zod';
 import {
   decode,
@@ -12,6 +12,36 @@ import {
   words,
   type Fetch,
 } from './comun';
+import {
+  afiliacion,
+  aire,
+  carretera,
+  centro,
+  contratos,
+  entradaAire,
+  entradaCarreteras,
+  entradaCentros,
+  entradaFestivos,
+  entradaFarmacias,
+  entradaIncendios,
+  entradaOfertas,
+  entradaOficinas,
+  entradaParticipacion,
+  entradaPolen,
+  entradaSerie,
+  entradaTramites,
+  farmacia,
+  fiesta,
+  incendio,
+  mesa,
+  oferta,
+  oficina,
+  paro,
+  partido,
+  polen,
+  tramite,
+  type Registro,
+} from './jcyl-esquemas';
 
 const BASE = 'https://analisis.datosabiertos.jcyl.es/api/explore/v2.1/catalog/datasets';
 const SOURCE =
@@ -24,60 +54,11 @@ const INSTRUCTIONS = `Datos abiertos de la Junta de Castilla y León, con licenc
 - festivos_locales da las fiestas locales de un municipio o provincia en un año.
 - buscar_farmacias, buscar_centro_sanitario y oficinas_de_registro buscan por municipio, provincia o código postal. Nunca se devuelven teléfonos ni nombres de titulares: pueden ser personas.
 - buscar_tramite busca trámites por texto, materia o destinatario, con el objeto sin HTML.
+- participacion_electoral da la participación por mesa de un municipio desde 1983: la fuente no publica votos por partido, solo la lista de partidos que concurrieron.
+- incidencias_carreteras, parte_incendios y polen_hoy consultan la red de carreteras de la Junta, los partes de incendios entre dos fechas y la información polínica actual.
 - Cada respuesta dice hasta qué fecha está cargado el conjunto. Cita siempre la fuente: Junta de Castilla y León.
 ${SOURCE}`;
 
-const provincia = z
-  .string()
-  .max(60)
-  .describe('Nombre de la provincia, por ejemplo «Zamora» o «Burgos».');
-
-const desde = z.iso.date().optional().describe('Fecha mínima del dato, AAAA-MM-DD.');
-const hasta = z.iso.date().optional().describe('Fecha máxima del dato, AAAA-MM-DD.');
-
-const entradaSerie = z.object({ provincia, desde, hasta });
-const entradaAire = z.object({
-  provincia: provincia.optional().describe('Provincia de la medición.'),
-  estacion: z.string().max(80).optional().describe('Nombre o parte del nombre de la estación.'),
-});
-const entradaOfertas = z.object({
-  q: z.string().max(200).optional().describe('Palabras que deben aparecer en el título.'),
-  provincia: provincia.optional(),
-  limite: z.number().int().min(1).max(50).default(20).describe('Ofertas por respuesta (20).'),
-});
-
-// Un campo obligatorio que falta en la fuente es un error de lectura, nunca un cero.
-const paro = z.object({
-  fecha: z.iso.date(),
-  total: z.number(),
-  mujer: z.number(),
-  varon: z.number(),
-});
-const afiliacion = z.object({ fecha: z.iso.date(), total: z.number() });
-const contratos = z.object({
-  fecha: z.iso.date(),
-  total: z.number(),
-  indefinido: z.number(),
-  temporal: z.number(),
-});
-const aire = z.object({
-  dia: z.iso.date(),
-  hora: z.string(),
-  nombreprovincia: z.string(),
-  nombreestacion: z.string(),
-  contaminantes: z.string(),
-  valor: z.number(),
-});
-const oferta = z.object({
-  titulo: z.string(),
-  provincia: z.string(),
-  fecha_publicacion: z.iso.date().nullable(),
-  descripcion: z.string().nullable(),
-  identificador: z.string().nullable(),
-  enlace_al_contenido: z.string().nullable(),
-});
-
-type Registro = z.output<typeof paro> | z.output<typeof afiliacion> | z.output<typeof contratos>;
 const conRegistros = <T extends z.ZodType>(esquema: T) =>
   z.object({ total_count: z.number(), results: z.array(esquema) });
 
@@ -219,7 +200,9 @@ function enlace(valor: string | null) {
     url.port !== '' ||
     url.username !== '' ||
     url.password !== '' ||
-    (url.hostname !== 'datosabiertos.jcyl.es' && url.hostname !== 'www.jcyl.es')
+    (url.hostname !== 'datosabiertos.jcyl.es' &&
+      url.hostname !== 'www.jcyl.es' &&
+      url.hostname !== 'servicios.jcyl.es')
   )
     return null;
   return url.toString();
@@ -235,128 +218,6 @@ function descripcion(valor: string | null) {
     .trim();
   return plano.slice(0, 300);
 }
-
-const municipioFiltro = z
-  .string()
-  .max(80)
-  .optional()
-  .describe('Municipio, con o sin tildes. Por ejemplo «Zamora».');
-const provinciaFiltro = z
-  .string()
-  .max(60)
-  .optional()
-  .describe('Provincia, con o sin tildes. Por ejemplo «Valladolid».');
-const limiteLista = z
-  .number()
-  .int()
-  .min(1)
-  .max(50)
-  .default(10)
-  .describe('Resultados por respuesta (10).');
-
-// Registros de la tanda 2: solo los campos que se devuelven. Los teléfonos y los nombres de
-// titulares (que pueden ser personas físicas) no están en estos esquemas y se descartan al leer.
-const fiesta = z.object({
-  provincia: z.string(),
-  municipio: z.string(),
-  fecha_fiesta: z.iso.date(),
-  nombre_fiesta: z.string().nullish(),
-  ine: z.number().optional(),
-});
-const farmacia = z.object({
-  num_reg: z.string(),
-  calle: z.string().nullish(),
-  numero: z.string().nullish(),
-  codigo_postal: z.string().nullish(),
-  localidad: z.string().nullish(),
-  municipio: z.string(),
-  provincia: z.string(),
-});
-const centro = z.object({
-  nombre_del_centro: z.string(),
-  no_de_registro: z.string().nullish(),
-  direccion: z.string().nullish(),
-  codigo_postal: z.string().nullish(),
-  localidad: z.string().nullish(),
-  provincia: z.string(),
-  tipo_de_centro: z.string().nullish(),
-  finalidad_asistencial: z.string().nullish(),
-  dependencia_funcional: z.string().nullish(),
-  posicion: z.object({ lat: z.number(), lon: z.number() }).nullish(),
-});
-const tramite = z.object({
-  titulo: z.string(),
-  tipo: z.string().nullish(),
-  tematica: z.string().nullish(),
-  tipo_tramite_electronico: z.string().nullish(),
-  etapa_vital: z.string().nullish(),
-  destinatario_tramite: z.string().nullish(),
-  materia_tramite: z.string().nullish(),
-  fecha_publicacion_bocyl: z.iso.date().nullish(),
-  objeto: z.string().nullish(),
-});
-const oficina = z.object({
-  nombre_del_organismo: z.string(),
-  calle: z.string().nullish(),
-  codigo_postal: z.string().nullish(),
-  localidad: z.string().nullish(),
-  directorio_superior: z.string().nullish(),
-  identificador: z.string(),
-  actualizacion_metadatos: z.iso.date().nullish(),
-  enlace_al_contenido: z.string().nullish(),
-});
-
-const entradaFestivos = z.object({
-  municipio: municipioFiltro,
-  provincia: provinciaFiltro,
-  anio: z
-    .number()
-    .int()
-    .min(2000)
-    .max(2100)
-    .optional()
-    .describe('Año del calendario, por ejemplo 2026.'),
-  limite: limiteLista,
-});
-const entradaFarmacias = z.object({
-  municipio: municipioFiltro,
-  provincia: provinciaFiltro,
-  codigo_postal: z
-    .string()
-    .regex(/^\d{5}$/, 'Usa un código postal de cinco dígitos.')
-    .optional()
-    .describe('Código postal de cinco dígitos, por ejemplo 05001.'),
-  limite: limiteLista,
-});
-const entradaCentros = z.object({
-  municipio: municipioFiltro,
-  provincia: provinciaFiltro,
-  tipo: z
-    .string()
-    .max(120)
-    .optional()
-    .describe('Parte del tipo de centro, por ejemplo «hospital».'),
-  limite: limiteLista,
-});
-const entradaTramites = z.object({
-  texto: z.string().max(200).optional().describe('Palabras del título del trámite.'),
-  materia: z
-    .string()
-    .max(120)
-    .optional()
-    .describe('Parte de la materia, por ejemplo «Medio Ambiente».'),
-  destinatario: z
-    .string()
-    .max(120)
-    .optional()
-    .describe('A quién va dirigido, por ejemplo «Empresas y autónomos».'),
-  limite: limiteLista,
-});
-const entradaOficinas = z.object({
-  texto: z.string().max(120).optional().describe('Palabras del nombre del organismo.'),
-  localidad: z.string().max(80).optional().describe('Localidad, con o sin tildes.'),
-  limite: limiteLista,
-});
 
 /** Una lista paginada de un conjunto: siempre con el total, y el tope dicho si se recorta. */
 async function lista<T extends z.ZodType>(
@@ -701,6 +562,166 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
               })),
             };
           }),
+      );
+      s.registerTool(
+        'participacion_electoral',
+        {
+          title: 'Participación electoral por municipio',
+          description:
+            'Participación por mesa de un municipio (y año) en las elecciones desde 1983: censo, votantes, nulos, blancos y partidos que concurrieron. La fuente no publica votos por partido.',
+          inputSchema: entradaParticipacion,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ municipio: nombre, anio, limite_mesas }) =>
+          run(SOURCE, async () => {
+            const where = [
+              `municipio like '%${fold(limpiar(nombre))}%'`,
+              ...(anio ? [`ano >= date'${anio}-01-01'`, `ano <= date'${anio}-12-31'`] : []),
+            ];
+            const mesas = await pedir(
+              fetchImpl,
+              consultas,
+              'resultados-electorales-1983-actualidad',
+              {
+                where: where.join(' and '),
+                select: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                group_by: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                limit: String(limite_mesas),
+              },
+              conRegistros(mesa),
+            );
+            const partidos = await pedir(
+              fetchImpl,
+              consultas,
+              'resultados-electorales-1983-actualidad',
+              {
+                where: where.join(' and '),
+                select: 'partido',
+                group_by: 'partido',
+                limit: '100',
+              },
+              conRegistros(partido),
+            );
+            const suma = (campo: 'censo' | 'total_votantes' | 'votos_nulos' | 'votos_blanco') =>
+              mesas.results.reduce((total, m) => total + m[campo], 0);
+            const censo = suma('censo');
+            const votantes = suma('total_votantes');
+            return {
+              municipio: nombre,
+              anio: anio ?? null,
+              mesas: mesas.total_count,
+              mesas_leidas: mesas.results.length,
+              censo,
+              votantes,
+              votos_nulos: suma('votos_nulos'),
+              votos_blanco: suma('votos_blanco'),
+              participacion_pct: censo ? Math.round((votantes / censo) * 1000) / 10 : null,
+              partidos: partidos.results.map((p) => p.partido).sort(),
+              nota:
+                mesas.total_count > mesas.results.length
+                  ? `Solo se han leído ${mesas.results.length} de ${mesas.total_count} mesas: la participación es parcial. Sube limite_mesas o concreta el año.`
+                  : undefined,
+              aviso:
+                'La fuente no publica los votos de cada partido: solo la participación por mesa y la lista de partidos que concurrieron.',
+            };
+          }),
+      );
+      s.registerTool(
+        'incidencias_carreteras',
+        {
+          title: 'Incidencias en las carreteras de la Junta',
+          description:
+            'Incidencias activas en la red de carreteras de la Junta de Castilla y León por provincia o carretera: tramo, tipo, causa, calzada y enlace oficial. No incluye las carreteras del Estado ni las de las diputaciones.',
+          inputSchema: entradaCarreteras,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ provincia: prov, via, limite }) =>
+          run(SOURCE, async () => {
+            const r = await lista(
+              fetchImpl,
+              consultas,
+              'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon',
+              carretera,
+              [
+                ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
+                ...(via ? [`via like '%${fold(limpiar(via))}%'`] : []),
+              ],
+              limite,
+              'fechaalta desc',
+            );
+            return {
+              ...r,
+              resultados: r.resultados.map((c) => ({
+                ...c,
+                masinfo: enlace(c.masinfo ?? null),
+              })),
+            };
+          }),
+      );
+      s.registerTool(
+        'parte_incendios',
+        {
+          title: 'Partes de incendios forestales',
+          description:
+            'Partes diarios de incendios forestales de la Junta entre dos fechas, con provincia opcional: situación, superficie afectada, causa probable y coordenadas. La provincia se filtra tras leer el rango.',
+          inputSchema: entradaIncendios,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ desde, hasta, provincia: prov, limite }) =>
+          run(SOURCE, async () => {
+            if (desde > hasta)
+              throw new SourceError('La fecha inicial debe ser anterior o igual a la final.');
+            const r = await lista(
+              fetchImpl,
+              consultas,
+              'incendios-forestales',
+              incendio,
+              [`fecha_del_parte >= date'${desde}'`, `fecha_del_parte <= date'${hasta}'`],
+              100,
+              'fecha_del_parte desc',
+            );
+            const nombre = prov ? fold(limpiar(prov)) : undefined;
+            const filtrados = nombre
+              ? r.resultados.filter((i) => i.provincia.some((p) => fold(p).includes(nombre)))
+              : r.resultados;
+            return {
+              desde,
+              hasta,
+              provincia: prov ?? null,
+              total_en_rango: r.total,
+              leidos: r.resultados.length,
+              devueltos: Math.min(filtrados.length, limite),
+              nota:
+                r.total > r.resultados.length
+                  ? `Solo se han leído ${r.resultados.length} de ${r.total} partes del rango: afina las fechas.`
+                  : nombre && filtrados.length < r.resultados.length
+                    ? `De los ${r.resultados.length} partes leídos, ${filtrados.length} son de ${prov}: la provincia se filtra después de leer.`
+                    : undefined,
+              partes: filtrados.slice(0, limite),
+            };
+          }),
+      );
+      s.registerTool(
+        'polen_hoy',
+        {
+          title: 'Información polínica actual',
+          description:
+            'Información polínica actual por estación o provincia: tipos polínicos, nivel de los últimos días y previsión. Los niveles son cualitativos, como los publica la Junta.',
+          inputSchema: entradaPolen,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ estaciones, limite }) =>
+          run(SOURCE, () =>
+            lista(
+              fetchImpl,
+              consultas,
+              'informacion-polinica-actual',
+              polen,
+              estaciones ? [`estaciones like '%${fold(limpiar(estaciones))}%'`] : [],
+              limite,
+              'estaciones asc',
+            ),
+          ),
       );
     },
   );

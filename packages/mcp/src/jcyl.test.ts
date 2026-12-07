@@ -61,7 +61,7 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
     if (opciones.status !== undefined)
       return new Response(opciones.cuerpo ?? '', { status: opciones.status });
     const select = url.searchParams.get('select');
-    if (select) {
+    if (select && ['fecha', 'dia', 'fecha_publicacion'].includes(select)) {
       const fecha =
         select === 'dia'
           ? '2026-11-29'
@@ -183,6 +183,81 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
               actualizacion_metadatos: '2022-09-14',
               enlace_al_contenido:
                 'https://www.jcyl.es/web/jcyl/Portada/es/Plantilla100Detalle/1246',
+            },
+          ],
+        });
+      case 'resultados-electorales-1983-actualidad':
+        if (url.searchParams.get('select') === 'partido')
+          return json({ total_count: 2, results: [{ partido: 'PSOE' }, { partido: 'PP' }] });
+        return json({
+          total_count: 1,
+          results: [
+            {
+              codigo_de_mesa: '49-088-1-0001-A',
+              censo: 131,
+              total_votantes: 87,
+              votos_nulos: 5,
+              votos_blanco: 0,
+            },
+          ],
+        });
+      case 'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              provincia: 'Burgos',
+              via: 'BU-561',
+              pkinicio: 18,
+              pkfin: 20.2,
+              tramo: 'DE VILLARCAYO A SANTELICES',
+              tipo: 'Precaución',
+              causa: 'Obras',
+              calzada: 'Única',
+              rutaalt: null,
+              observaciones: '--',
+              fechaalta: '2026-03-27T10:17:56+00:00',
+              masinfo: 'https://servicios.jcyl.es/invipublicafrontend/index.html?numInci=240240',
+              numincidencia: 240240,
+              fechamodificacion: null,
+            },
+          ],
+        });
+      case 'incendios-forestales':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              fecha_del_parte: '2022-09-14',
+              hora_del_parte: '10:00',
+              provincia: ['LEÓN'],
+              causa_probable: 'RAYOS',
+              termino_municipal: 'BOISAN(LUCILLO)',
+              nivel: '0',
+              fecha_de_inicio: '2022-08-23',
+              hora_de_inicio: '18:40',
+              medios_de_extincion: null,
+              situacion_actual: 'EXTINGUIDO',
+              tipo_y_has_de_superficie_afectada: 'MATORRAL:414,30 HA.;',
+              fecha_extinguido: '2022-09-13',
+              hora_extinguido: '20:00',
+              nivel_maximo_alcanzado: '2',
+              posicion: { lon: -6.303396, lat: 42.409487 },
+            },
+          ],
+        });
+      case 'informacion-polinica-actual':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              fecha: '2026-11-20',
+              ano: '2026',
+              semana: 46,
+              estaciones: 'ÁVILA',
+              tipos_polinicos: 'Urticaceae (ORTIGA)',
+              precedentes_ultimos_dias: 'BAJO',
+              prevision_proximos_dias: 'BAJO',
             },
           ],
         });
@@ -388,5 +463,77 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(d.resultados[0].enlace_al_contenido).toBe(
       'https://www.jcyl.es/web/jcyl/Portada/es/Plantilla100Detalle/1246',
     );
+  });
+
+  it('sums turnout from distinct tables and lists the parties that stood', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'participacion_electoral', {
+        municipio: 'Gamones',
+        anio: 1987,
+      }),
+    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("municipio like '%gamones%'");
+    expect(where).toContain("ano >= date'1987-01-01'");
+    expect(d).toMatchObject({
+      mesas: 1,
+      mesas_leidas: 1,
+      censo: 131,
+      votantes: 87,
+      votos_nulos: 5,
+      participacion_pct: 66.4,
+      partidos: ['PP', 'PSOE'],
+    });
+    expect(d.aviso).toContain('no publica los votos');
+  });
+
+  it('returns road incidents with a validated official link', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'incidencias_carreteras', { provincia: 'Burgos' }),
+    );
+    expect(pedido(fetchImpl).searchParams.get('where')).toContain("provincia like '%burgos%'");
+    expect(d.resultados[0].masinfo).toBe(
+      'https://servicios.jcyl.es/invipublicafrontend/index.html?numInci=240240',
+    );
+  });
+
+  it('filters forest fire reports by date range and province', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
+        desde: '2022-09-01',
+        hasta: '2022-09-30',
+        provincia: 'León',
+      }),
+    );
+    expect(pedido(fetchImpl).searchParams.get('where')).toContain(
+      "fecha_del_parte >= date'2022-09-01'",
+    );
+    expect(d.partes[0].provincia).toEqual(['LEÓN']);
+    const otra = datos(
+      await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
+        desde: '2022-09-01',
+        hasta: '2022-09-30',
+        provincia: 'Soria',
+      }),
+    );
+    expect(otra.partes).toEqual([]);
+    const mal = await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
+      desde: '2022-10-01',
+      hasta: '2022-09-01',
+    });
+    expect(mal.isError).toBe(true);
+  });
+
+  it('reads the current pollen information by station', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(await llamar(createJcylMcp(fetchImpl), 'polen_hoy', { estaciones: 'Ávila' }));
+    expect(pedido(fetchImpl).searchParams.get('where')).toContain("estaciones like '%avila%'");
+    expect(d.resultados[0]).toMatchObject({
+      estaciones: 'ÁVILA',
+      tipos_polinicos: 'Urticaceae (ORTIGA)',
+    });
   });
 });
