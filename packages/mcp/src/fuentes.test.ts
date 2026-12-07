@@ -592,7 +592,7 @@ describe('Red Eléctrica', () => {
       const manana = await precioLuz(fetchImpl, '2026-11-23', 'peninsular');
       // REData guarda cada URL un día: la de mañana pedida antes de publicarse no puede servir luego.
       expect(fetchImpl).toHaveBeenCalledWith(
-        expect.stringContaining('end_date=2026-11-23T23:51'),
+        expect.stringContaining('end_date=2026-11-23T23:47'),
         expect.anything(),
       );
       expect(manana.pvpc).toBeUndefined();
@@ -726,8 +726,8 @@ describe('Red Eléctrica', () => {
       );
       const r = await generacion(fetchImpl, '2026-11-21', '2026-11-21', 'dia', 'canarias');
       expect(fetchImpl).toHaveBeenCalledWith(
-        // Ayer aún puede cambiar: la URL cambia cada dos horas para no recibir la copia guardada.
-        'https://apidatos.ree.es/es/datos/generacion/estructura-generacion?start_date=2026-11-21T00:00&end_date=2026-11-21T23:51&time_trunc=day&geo_trunc=electric_system&geo_limit=canarias&geo_ids=8742',
+        // Ayer aún puede cambiar: la URL cambia cada cuarto de hora para no recibir la copia guardada.
+        'https://apidatos.ree.es/es/datos/generacion/estructura-generacion?start_date=2026-11-21T00:00&end_date=2026-11-21T23:47&time_trunc=day&geo_trunc=electric_system&geo_limit=canarias&geo_ids=8742',
         expect.anything(),
       );
       expect(r).toMatchObject({
