@@ -449,14 +449,33 @@ export function normalizarCarretera(nombre: string): string {
   return `${partes[1]}-${partes[2]}`;
 }
 
-/** El mismo criterio de provincia que el filtro de origen: sin tildes ni mayúsculas, y las dos
- * mitades de un nombre bilingüe («Alacant/Alicante») valen igual. */
+/** Nombres alternativos de provincia: el que escribe el usuario y el que publica la fuente. */
+const ALIAS_PROVINCIA: Record<string, string> = {
+  guipuzcoa: 'gipuzkoa',
+  vizcaya: 'bizkaia',
+  alava: 'araba',
+  gerona: 'girona',
+  lerida: 'lleida',
+  'la coruna': 'a coruna',
+  coruna: 'a coruna',
+  orense: 'ourense',
+  alicante: 'alacant',
+  castellon: 'castello',
+};
+
+/** Las mitades de un nombre de provincia, sin tildes ni mayúsculas y con sus alias unificados. */
+const canonica = (nombre: string) =>
+  fold(nombre)
+    .split('/')
+    .filter(Boolean)
+    .map((h) => ALIAS_PROVINCIA[h] ?? h);
+
+/** El mismo criterio de provincia que el filtro de origen: sin tildes ni mayúsculas, las dos
+ * mitades de un nombre bilingüe («Alacant/Alicante») valen igual y los alias cuentan. */
 export function mismaProvincia(a: string, b: string): boolean {
-  const na = fold(a);
-  const nb = fold(b);
-  if (na === nb) return true;
-  const mitad = nb.split('/');
-  return na.split('/').some((h) => h !== '' && mitad.includes(h));
+  const ca = canonica(a);
+  const cb = new Set(canonica(b));
+  return ca.length ? ca.some((h) => cb.has(h)) : fold(a) === fold(b);
 }
 
 type Resultado = { incidencias: Incidencia[]; total: number; sinUbicacion: number };
