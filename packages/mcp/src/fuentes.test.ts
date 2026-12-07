@@ -88,8 +88,15 @@ describe('BOE', () => {
   });
 
   it('accepts the ids of consolidated regional norms, as search returns them', async () => {
-    const fetchImpl = fetchJson({
-      data: [{ titulo: 'Decreto Foral Legislativo 4/2008', url_html_consolidada: 'https://boe' }],
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      const path = url instanceof Request ? url.url : url.toString();
+      if (path.includes('/metadatos'))
+        return Response.json({
+          data: [
+            { titulo: 'Decreto Foral Legislativo 4/2008', url_html_consolidada: 'https://boe' },
+          ],
+        });
+      return Response.json({ data: [{ bloque: [{ id: 'a1', titulo: 'Artículo 1' }] }] });
     });
     const response = await createBoeMcp(fetchImpl).fetch(
       new Request('http://localhost/mcp', {
