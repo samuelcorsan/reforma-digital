@@ -119,13 +119,16 @@ export async function datosTabla(fetchImpl: Fetch, tabla: number, ultimos: numbe
   };
 }
 
-type Metadatos = {
-  Operacion: { Codigo: string };
-  Publicacion: { Id: number; Nombre: string };
+// La respuesta del INE es entrada externa: se valida antes de leer sus campos.
+const metadatos = z.object({
+  Operacion: z.object({ Codigo: z.string() }),
+  Publicacion: z.object({ Id: z.number(), Nombre: z.string() }),
   // Falta en series sin clasificación, como las de la TIC-H.
-  Clasificacion?: { Nombre: string };
-};
-type Publicada = { Fecha: string; Anyo: number; T3_Periodo: string };
+  Clasificacion: z.object({ Nombre: z.string() }).optional(),
+});
+type Metadatos = z.infer<typeof metadatos>;
+const publicada = z.object({ Fecha: z.string(), Anyo: z.number(), T3_Periodo: z.string() });
+type Publicada = z.infer<typeof publicada>;
 
 // Para comparar periodos del mismo tipo (M, T, S o A); los de fecha, como en la ECP, no se comparan.
 const orden = ({ Anyo, T3_Periodo }: { Anyo: number; T3_Periodo: string }) => {
@@ -166,11 +169,22 @@ export async function datosSerie(fetchImpl: Fetch, codigo: string, ultimos: numb
     (r) => r.json() as Promise<Serie>,
   );
   const comprobar = async () => {
-    const meta = (await (await get(fetchImpl, `${API}/SERIE/${cod}?det=1`)).json()) as Metadatos;
-    const calendario = (await (
-      await get(fetchImpl, `${API}/PUBLICACIONFECHA_PUBLICACION/${meta.Publicacion.Id}?tip=A`)
-    ).json()) as Publicada[];
-    return avisoInterrumpida(await pedidos, meta, calendario);
+    const meta = metadatos.safeParse(
+      await (await get(fetchImpl, `${API}/SERIE/${cod}?det=1`)).json(),
+    );
+    if (!meta.success) return NO_COMPROBADA;
+    const calendario = z
+      .array(publicada)
+      .safeParse(
+        await (
+          await get(
+            fetchImpl,
+            `${API}/PUBLICACIONFECHA_PUBLICACION/${meta.data.Publicacion.Id}?tip=A`,
+          )
+        ).json(),
+      );
+    if (!calendario.success) return NO_COMPROBADA;
+    return avisoInterrumpida(await pedidos, meta.data, calendario.data);
   };
   const [datos, aviso] = await Promise.all([
     pedidos,

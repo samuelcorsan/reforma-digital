@@ -162,13 +162,17 @@ export async function indiceNorma(fetchImpl: Fetch, id: string) {
       }),
   ]);
   const m = (meta as { data: { titulo: string; url_html_consolidada: string }[] }).data[0];
+  if (!m) throw new SourceError(`El BOE no ha devuelto los metadatos de ${id}. Prueba más tarde.`);
   const bloques = (indice as { data: { bloque: { id: string; titulo: string }[] }[] }).data[0]
     ?.bloque;
+  // Sin `bloque` la respuesta no es «una norma sin artículos»: es una respuesta vacía o cambiada.
+  if (!bloques)
+    throw new SourceError(`El BOE no ha devuelto el índice de ${id}. Prueba más tarde.`);
   return {
     id,
-    titulo: m?.titulo,
-    url: m?.url_html_consolidada,
-    bloques: (bloques ?? []).map(({ id, titulo }) => ({ id, titulo })),
+    titulo: m.titulo,
+    url: m.url_html_consolidada,
+    bloques: bloques.map(({ id, titulo }) => ({ id, titulo })),
   };
 }
 
