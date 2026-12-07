@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import aeatEscena from './escenas/aeat.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,22 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'aeat',
+    name: 'AEAT',
+    category: 'impuestos',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px: un calendario (Lucide).
+    logo: { src: '/mcp/aeat.svg' },
+    escena: aeatEscena,
+    summary:
+      'El calendario del contribuyente de la AEAT: vencimientos de los modelos tributarios de todas sus agendas, por rango de fechas y por impuesto.',
+    examples: [
+      '¿Cuándo vence el modelo 303 este trimestre?',
+      '¿Qué modelos presenta una sociedad en abril?',
+      '¿Qué vencimientos de IVA hay en enero de 2027?',
     ],
   },
 ];
