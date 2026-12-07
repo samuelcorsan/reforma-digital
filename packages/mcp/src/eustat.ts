@@ -199,12 +199,18 @@ export async function datosTabla(
   ultimos: number,
   filtros: Record<string, string> = {},
 ) {
+  for (const [nombre, valor] of Object.entries(filtros))
+    if (valor.trim() === '')
+      throw new SourceError(
+        `El filtro de «${nombre}» está vacío: escribe palabras o quita esa variable.`,
+      );
   const { variables } = await meta(fetchImpl, id);
-  for (const nombre of Object.keys(filtros))
+  for (const nombre of Object.keys(filtros)) {
     if (!variables.some((v) => fold(v.code) === fold(nombre)))
       throw new SourceError(
         `La tabla no tiene la variable «${nombre}». Sus variables: ${variables.map((v) => v.code).join(', ')}.`,
       );
+  }
   let total = 1;
   const query = variables.map((v) => {
     if (v.time) {
@@ -268,7 +274,7 @@ export function createEustatMcp(fetchImpl: Fetch = viaIzenpe) {
         inputSchema: z.object({
           tabla,
           filtros: z
-            .record(z.string().max(80), z.string().max(100))
+            .record(z.string().max(80), z.string().trim().min(1).max(100))
             .optional()
             .describe(
               'Variable (como la nombra ver_tabla) → palabras de los valores que se quieren.',

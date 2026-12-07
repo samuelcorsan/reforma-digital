@@ -50,12 +50,21 @@ export async function buscarMunicipio(fetchImpl: Fetch, nombre: string) {
   const all = await municipios;
   const exact = all.filter(({ nombres }) => nombres.includes(q));
   const partial = all.filter((x) => x.nombres.some((n) => n.includes(q)) && !exact.includes(x));
-  return [...exact, ...partial].slice(0, 15).map(({ m }) => ({
-    id: m.IDMunicipio,
-    municipio: m.Municipio,
-    provincia: m.Provincia,
-    comunidad: m.CCAA,
-  }));
+  const encontrados = [...exact, ...partial];
+  return {
+    total: encontrados.length,
+    // El tope se dice: un municipio que no aparece puede estar más abajo, no no existir.
+    nota:
+      encontrados.length > 15
+        ? 'Solo los 15 primeros: escribe más letras del nombre para ver otros.'
+        : undefined,
+    municipios: encontrados.slice(0, 15).map(({ m }) => ({
+      id: m.IDMunicipio,
+      municipio: m.Municipio,
+      provincia: m.Provincia,
+      comunidad: m.CCAA,
+    })),
+  };
 }
 
 type Estacion = Record<string, string>;
@@ -110,7 +119,7 @@ export function createCarburantesMcp(fetchImpl: Fetch = fetch) {
         {
           title: 'Buscar municipio',
           description:
-            'Municipios cuyo nombre coincide (sin distinguir tildes), con el id que usa gasolineras_baratas.',
+            'Municipios cuyo nombre coincide (sin distinguir tildes), con el id que usa gasolineras_baratas. Devuelve el total y, si hay más de 15, solo los 15 primeros con una nota.',
           inputSchema: z.object({ nombre: z.string().min(2).max(80) }),
           annotations: READ_ONLY_EXTERNAL,
         },

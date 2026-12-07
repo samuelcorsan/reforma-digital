@@ -72,7 +72,7 @@ describe('Presupuestos', () => {
     expect(malaga.por_titular[0]?.titular).toMatch(/ADIF/);
     const administracion = await inversiones('2023', undefined, 'malaga', {}, true, 5);
     expect(administracion.total_euros).toBeLessThan(malaga.total_euros);
-    // La Administración dice «VIZCAYA» y las empresas «BIZKAIA»: suman juntas con cualquier nombre.
+    // La fuente escribe «BIZKAIA/VIZCAYA»: buscar cualquiera de las dos mitades da la misma provincia.
     const vizcaya = await inversiones('2023', undefined, 'vizcaya', {}, false, 5);
     expect((await inversiones('2023', undefined, 'bizkaia', {}, false, 5)).total_euros).toBe(
       vizcaya.total_euros,
