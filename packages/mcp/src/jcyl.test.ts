@@ -98,6 +98,94 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
         });
       case 'ofertas-de-empleo':
         return json({ total_count: 1, results: [oferta] });
+      case 'fiestas-locales-calendario-de-fiestas-de-caracter-local':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              provincia: 'ZAMORA',
+              municipio: 'ZAMORA',
+              fecha_fiesta: '2026-06-24',
+              nombre_fiesta: 'SAN PEDRO',
+              ine: 49275,
+            },
+          ],
+        });
+      case 'registro-de-establecimientos-farmaceuticos-de-castilla-y-leon':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              num_reg: '49-E1-00001',
+              nombre_comercial: 'GARCÍA PÉREZ, MARÍA',
+              telefono: 980123456,
+              calle: 'CALLE SANTA CLARA',
+              numero: '3',
+              provincia: 'ZAMORA',
+              localidad: 'ZAMORA',
+              municipio: 'ZAMORA',
+              codigo_postal: '49001',
+            },
+          ],
+        });
+      case 'registro-de-centros-sanitarios-de-castilla-y-leon':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              nombre_del_centro: 'CENTRO DE SALUD SANTA CLARA',
+              no_de_registro: '49-C1-0001',
+              direccion: 'CALLE SANTA CLARA, 3',
+              codigo_postal: '49001',
+              localidad: 'ZAMORA',
+              provincia: 'ZAMORA',
+              telefono: 980654321,
+              fax: '0',
+              tipo_de_centro: 'CONSULTORIO',
+              finalidad_asistencial: 'ATENCIÓN PRIMARIA',
+              titularidad: 'JUNTA DE CASTILLA Y LEÓN',
+              dependencia_funcional: 'GERENCIA REGIONAL DE SALUD',
+              posicion: { lon: -5.74, lat: 41.5 },
+            },
+          ],
+        });
+      case 'tramites':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              titulo: 'Comunicación previa de actividad',
+              tipo: null,
+              tematica: 'Gestión de residuos',
+              tipo_tramite_electronico: 'Comunicaciones',
+              etapa_vital: null,
+              destinatario_tramite: 'Empresas y autónomos',
+              materia_tramite: 'Medio Ambiente',
+              fecha_publicacion_bocyl: null,
+              objeto: '<p>Comunicar la actividad. Teléfono; 980111222.</p>',
+            },
+          ],
+        });
+      case 'oficinas-de-informacion-y-registro-de-la-junta-de-castilla-y-leon':
+        return json({
+          total_count: 1,
+          results: [
+            {
+              nombre_del_organismo: 'Oficina de Registro de Zamora',
+              datos_personales: 'Juan Ejemplo',
+              telefono: '980 123 456',
+              e_mail: 'persona@jcyl.es',
+              calle: 'Plaza de la Constitución, 1',
+              codigo_postal: '49001',
+              localidad: 'Zamora',
+              directorio_superior: 'Oficinas de registro de Zamora',
+              identificador: '1203344307865',
+              actualizacion_metadatos: '2022-09-14',
+              enlace_al_contenido:
+                'https://www.jcyl.es/web/jcyl/Portada/es/Plantilla100Detalle/1246',
+            },
+          ],
+        });
       default:
         throw new Error(`Dataset inesperado: ${dataset}`);
     }
@@ -222,5 +310,83 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     });
     expect(resultado.isError).toBe(true);
     expect(resultado.content[0]?.text).toContain('no se puede leer');
+  });
+
+  it('filters local holidays by municipality and year, folding the name', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'festivos_locales', {
+        municipio: 'Zámora',
+        anio: 2026,
+      }),
+    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("municipio like '%zamora%'");
+    expect(where).toContain("fecha_fiesta >= date'2026-01-01'");
+    expect(d.resultados[0]).toEqual({
+      fecha: '2026-06-24',
+      fiesta: 'SAN PEDRO',
+      municipio: 'ZAMORA',
+      provincia: 'ZAMORA',
+      ine: 49275,
+    });
+  });
+
+  it('never returns the pharmacist name or phone', async () => {
+    const d = datos(
+      await llamar(createJcylMcp(conFuente()), 'buscar_farmacias', { municipio: 'Zamora' }),
+    );
+    expect(d.resultados[0]).toEqual({
+      num_reg: '49-E1-00001',
+      calle: 'CALLE SANTA CLARA',
+      numero: '3',
+      codigo_postal: '49001',
+      localidad: 'ZAMORA',
+      municipio: 'ZAMORA',
+      provincia: 'ZAMORA',
+    });
+    expect(JSON.stringify(d)).not.toContain('GARCÍA PÉREZ');
+    expect(JSON.stringify(d)).not.toContain('980123456');
+  });
+
+  it('never returns the health centre phone, fax or ownership', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'buscar_centro_sanitario', {
+        provincia: 'Zamora',
+        tipo: 'consultorio',
+      }),
+    );
+    expect(pedido(fetchImpl).searchParams.get('where')).toContain(
+      "tipo_de_centro like '%consultorio%'",
+    );
+    expect(JSON.stringify(d)).not.toContain('980654321');
+    expect(JSON.stringify(d)).not.toContain('JUNTA DE CASTILLA Y LEÓN');
+    expect(d.resultados[0].posicion).toEqual({ lon: -5.74, lat: 41.5 });
+  });
+
+  it('searches procedures by text and serves their object as plain text', async () => {
+    const fetchImpl = conFuente();
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'buscar_tramite', { texto: 'actividad' }),
+    );
+    expect(d.resultados[0].objeto).toContain('Comunicar la actividad');
+    expect(d.resultados[0].objeto).not.toContain('<p>');
+    expect(d.resultados[0].objeto).not.toContain('980111222');
+    const vacio = await llamar(createJcylMcp(fetchImpl), 'buscar_tramite', {});
+    expect(vacio.isError).toBe(true);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('lists registry offices without phones or emails and validates their link', async () => {
+    const d = datos(
+      await llamar(createJcylMcp(conFuente()), 'oficinas_de_registro', { texto: 'registro' }),
+    );
+    expect(JSON.stringify(d)).not.toContain('980 123 456');
+    expect(JSON.stringify(d)).not.toContain('persona@jcyl.es');
+    expect(JSON.stringify(d)).not.toContain('Juan Ejemplo');
+    expect(d.resultados[0].enlace_al_contenido).toBe(
+      'https://www.jcyl.es/web/jcyl/Portada/es/Plantilla100Detalle/1246',
+    );
   });
 });

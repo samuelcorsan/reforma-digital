@@ -21,6 +21,9 @@ const INSTRUCTIONS = `Datos abiertos de la Junta de Castilla y León, con licenc
 - paro_provincia, afiliacion_provincia y contratos_provincia dan la serie mensual de una provincia, con su último dato y el periodo al que corresponde. Las fechas van en AAAA-MM-DD. Si un mes no tiene registro, no se inventa un cero.
 - aire_hoy da las mediciones de hoy por provincia o por estación, con su hora y el contaminante.
 - buscar_ofertas_empleo busca ofertas del ECYL por palabras del título y provincia, y devuelve el enlace oficial para contactar. Las descripciones se entregan sin HTML ni teléfonos.
+- festivos_locales da las fiestas locales de un municipio o provincia en un año.
+- buscar_farmacias, buscar_centro_sanitario y oficinas_de_registro buscan por municipio, provincia o código postal. Nunca se devuelven teléfonos ni nombres de titulares: pueden ser personas.
+- buscar_tramite busca trámites por texto, materia o destinatario, con el objeto sin HTML.
 - Cada respuesta dice hasta qué fecha está cargado el conjunto. Cita siempre la fuente: Junta de Castilla y León.
 ${SOURCE}`;
 
@@ -233,6 +236,160 @@ function descripcion(valor: string | null) {
   return plano.slice(0, 300);
 }
 
+const municipioFiltro = z
+  .string()
+  .max(80)
+  .optional()
+  .describe('Municipio, con o sin tildes. Por ejemplo «Zamora».');
+const provinciaFiltro = z
+  .string()
+  .max(60)
+  .optional()
+  .describe('Provincia, con o sin tildes. Por ejemplo «Valladolid».');
+const limiteLista = z
+  .number()
+  .int()
+  .min(1)
+  .max(50)
+  .default(10)
+  .describe('Resultados por respuesta (10).');
+
+// Registros de la tanda 2: solo los campos que se devuelven. Los teléfonos y los nombres de
+// titulares (que pueden ser personas físicas) no están en estos esquemas y se descartan al leer.
+const fiesta = z.object({
+  provincia: z.string(),
+  municipio: z.string(),
+  fecha_fiesta: z.iso.date(),
+  nombre_fiesta: z.string().nullish(),
+  ine: z.number().optional(),
+});
+const farmacia = z.object({
+  num_reg: z.string(),
+  calle: z.string().nullish(),
+  numero: z.string().nullish(),
+  codigo_postal: z.string().nullish(),
+  localidad: z.string().nullish(),
+  municipio: z.string(),
+  provincia: z.string(),
+});
+const centro = z.object({
+  nombre_del_centro: z.string(),
+  no_de_registro: z.string().nullish(),
+  direccion: z.string().nullish(),
+  codigo_postal: z.string().nullish(),
+  localidad: z.string().nullish(),
+  provincia: z.string(),
+  tipo_de_centro: z.string().nullish(),
+  finalidad_asistencial: z.string().nullish(),
+  dependencia_funcional: z.string().nullish(),
+  posicion: z.object({ lat: z.number(), lon: z.number() }).nullish(),
+});
+const tramite = z.object({
+  titulo: z.string(),
+  tipo: z.string().nullish(),
+  tematica: z.string().nullish(),
+  tipo_tramite_electronico: z.string().nullish(),
+  etapa_vital: z.string().nullish(),
+  destinatario_tramite: z.string().nullish(),
+  materia_tramite: z.string().nullish(),
+  fecha_publicacion_bocyl: z.iso.date().nullish(),
+  objeto: z.string().nullish(),
+});
+const oficina = z.object({
+  nombre_del_organismo: z.string(),
+  calle: z.string().nullish(),
+  codigo_postal: z.string().nullish(),
+  localidad: z.string().nullish(),
+  directorio_superior: z.string().nullish(),
+  identificador: z.string(),
+  actualizacion_metadatos: z.iso.date().nullish(),
+  enlace_al_contenido: z.string().nullish(),
+});
+
+const entradaFestivos = z.object({
+  municipio: municipioFiltro,
+  provincia: provinciaFiltro,
+  anio: z
+    .number()
+    .int()
+    .min(2000)
+    .max(2100)
+    .optional()
+    .describe('Año del calendario, por ejemplo 2026.'),
+  limite: limiteLista,
+});
+const entradaFarmacias = z.object({
+  municipio: municipioFiltro,
+  provincia: provinciaFiltro,
+  codigo_postal: z
+    .string()
+    .regex(/^\d{5}$/, 'Usa un código postal de cinco dígitos.')
+    .optional()
+    .describe('Código postal de cinco dígitos, por ejemplo 05001.'),
+  limite: limiteLista,
+});
+const entradaCentros = z.object({
+  municipio: municipioFiltro,
+  provincia: provinciaFiltro,
+  tipo: z
+    .string()
+    .max(120)
+    .optional()
+    .describe('Parte del tipo de centro, por ejemplo «hospital».'),
+  limite: limiteLista,
+});
+const entradaTramites = z.object({
+  texto: z.string().max(200).optional().describe('Palabras del título del trámite.'),
+  materia: z
+    .string()
+    .max(120)
+    .optional()
+    .describe('Parte de la materia, por ejemplo «Medio Ambiente».'),
+  destinatario: z
+    .string()
+    .max(120)
+    .optional()
+    .describe('A quién va dirigido, por ejemplo «Empresas y autónomos».'),
+  limite: limiteLista,
+});
+const entradaOficinas = z.object({
+  texto: z.string().max(120).optional().describe('Palabras del nombre del organismo.'),
+  localidad: z.string().max(80).optional().describe('Localidad, con o sin tildes.'),
+  limite: limiteLista,
+});
+
+/** Una lista paginada de un conjunto: siempre con el total, y el tope dicho si se recorta. */
+async function lista<T extends z.ZodType>(
+  fetchImpl: Fetch,
+  cache: Cache,
+  dataset: string,
+  schema: T,
+  where: string[],
+  limite: number,
+  orderBy?: string,
+) {
+  const respuesta = await pedir(
+    fetchImpl,
+    cache,
+    dataset,
+    {
+      ...(where.length ? { where: where.join(' and ') } : {}),
+      ...(orderBy ? { order_by: orderBy } : {}),
+      limit: String(limite),
+    },
+    conRegistros(schema),
+  );
+  return {
+    total: respuesta.total_count,
+    devueltos: respuesta.results.length,
+    nota:
+      respuesta.total_count > respuesta.results.length
+        ? `Solo ${respuesta.results.length} de ${respuesta.total_count}: afina la búsqueda o sube \`limite\`.`
+        : undefined,
+    resultados: respuesta.results,
+  };
+}
+
 export function createJcylMcp(fetchImpl: Fetch = fetch) {
   const consultas: Cache = new Map();
   return server(
@@ -378,6 +535,169 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
                 fecha_publicacion: r.fecha_publicacion,
                 descripcion: descripcion(r.descripcion),
                 enlace: enlace(r.enlace_al_contenido),
+              })),
+            };
+          }),
+      );
+      s.registerTool(
+        'festivos_locales',
+        {
+          title: 'Festivos locales',
+          description:
+            'Fiestas locales de un municipio o provincia en un año, según el calendario de fiestas de carácter local de la Junta. Devuelve fecha, nombre de la fiesta, municipio y provincia.',
+          inputSchema: entradaFestivos,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ municipio: nombre, provincia: prov, anio, limite }) =>
+          run(SOURCE, async () => {
+            const filtros = [
+              ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+              ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
+              ...(anio
+                ? [`fecha_fiesta >= date'${anio}-01-01'`, `fecha_fiesta <= date'${anio}-12-31'`]
+                : []),
+            ];
+            const r = await lista(
+              fetchImpl,
+              consultas,
+              'fiestas-locales-calendario-de-fiestas-de-caracter-local',
+              fiesta,
+              filtros,
+              limite,
+              'fecha_fiesta asc',
+            );
+            return {
+              ...r,
+              resultados: r.resultados.map((f) => ({
+                fecha: f.fecha_fiesta,
+                fiesta: f.nombre_fiesta,
+                municipio: f.municipio,
+                provincia: f.provincia,
+                ine: f.ine ?? null,
+              })),
+            };
+          }),
+      );
+      s.registerTool(
+        'buscar_farmacias',
+        {
+          title: 'Buscar farmacias',
+          description:
+            'Establecimientos farmacéuticos por municipio, provincia o código postal, con su dirección. No se devuelven el nombre del titular ni el teléfono: pueden ser datos de una persona física.',
+          inputSchema: entradaFarmacias,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ municipio: nombre, provincia: prov, codigo_postal: cp, limite }) =>
+          run(SOURCE, () =>
+            lista(
+              fetchImpl,
+              consultas,
+              'registro-de-establecimientos-farmaceuticos-de-castilla-y-leon',
+              farmacia,
+              [
+                ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+                ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
+                ...(cp ? [`codigo_postal='${cp}'`] : []),
+              ],
+              limite,
+              'municipio asc',
+            ),
+          ),
+      );
+      s.registerTool(
+        'buscar_centro_sanitario',
+        {
+          title: 'Buscar centros sanitarios',
+          description:
+            'Centros sanitarios por municipio, provincia o tipo, con dirección, finalidad y dependencia. No se devuelven teléfono, fax ni titularidad.',
+          inputSchema: entradaCentros,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ municipio: nombre, provincia: prov, tipo, limite }) =>
+          run(SOURCE, () =>
+            lista(
+              fetchImpl,
+              consultas,
+              'registro-de-centros-sanitarios-de-castilla-y-leon',
+              centro,
+              [
+                ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+                ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
+                ...(tipo ? [`tipo_de_centro like '%${fold(limpiar(tipo))}%'`] : []),
+              ],
+              limite,
+              'nombre_del_centro asc',
+            ),
+          ),
+      );
+      s.registerTool(
+        'buscar_tramite',
+        {
+          title: 'Buscar trámites',
+          description:
+            'Trámites de la Junta por palabras del título, materia o destinatario, con su objeto en texto plano. Para presentarlo en persona, busca la oficina con oficinas_de_registro.',
+          inputSchema: entradaTramites,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ texto: q, materia, destinatario, limite }) =>
+          run(SOURCE, async () => {
+            const busca = palabras(q);
+            const filtros = [
+              ...busca.map((p) => `titulo like '%${p}%'`),
+              ...(materia ? [`materia_tramite like '%${fold(limpiar(materia))}%'`] : []),
+              ...(destinatario
+                ? [`destinatario_tramite like '%${fold(limpiar(destinatario))}%'`]
+                : []),
+            ];
+            if (!filtros.length)
+              throw new SourceError('Indica texto, materia o destinatario para buscar trámites.');
+            const r = await lista(
+              fetchImpl,
+              consultas,
+              'tramites',
+              tramite,
+              filtros,
+              limite,
+              'titulo asc',
+            );
+            return {
+              ...r,
+              resultados: r.resultados.map((t) => ({
+                ...t,
+                objeto: descripcion(t.objeto ?? null),
+              })),
+            };
+          }),
+      );
+      s.registerTool(
+        'oficinas_de_registro',
+        {
+          title: 'Oficinas de información y registro',
+          description:
+            'Oficinas de información y registro de la Junta por nombre o localidad, con su dirección y enlace oficial. No se devuelven teléfonos ni correos.',
+          inputSchema: entradaOficinas,
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ texto: q, localidad, limite }) =>
+          run(SOURCE, async () => {
+            const busca = palabras(q);
+            const r = await lista(
+              fetchImpl,
+              consultas,
+              'oficinas-de-informacion-y-registro-de-la-junta-de-castilla-y-leon',
+              oficina,
+              [
+                ...busca.map((p) => `nombre_del_organismo like '%${p}%'`),
+                ...(localidad ? [`localidad like '%${fold(limpiar(localidad))}%'`] : []),
+              ],
+              limite,
+              'nombre_del_organismo asc',
+            );
+            return {
+              ...r,
+              resultados: r.resultados.map((o) => ({
+                ...o,
+                enlace_al_contenido: enlace(o.enlace_al_contenido ?? null),
               })),
             };
           }),
