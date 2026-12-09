@@ -297,7 +297,7 @@ export function ProvinceMap({
   return (
     <>
       <div className="col-span-12 grid gap-3">
-        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="max-w-full overflow-x-auto">
           <Tabs value={mode} onValueChange={(v) => isMode(v) && setMode(v)}>
             <TabsList aria-label="Qué se pinta">
               {modes.map(([m, text]) => (

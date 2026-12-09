@@ -238,7 +238,7 @@ function Calendar({
               ? 'Reproducir la legislatura'
               : 'Continuar'}
         </Button>
-        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="max-w-full overflow-x-auto">
           <Tabs value={mode} onValueChange={(value) => isMode(value) && setMode(value)}>
             <TabsList aria-label="Dato representado">
               <TabsTrigger value="votes">Votaciones</TabsTrigger>
