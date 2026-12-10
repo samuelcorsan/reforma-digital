@@ -12,7 +12,13 @@ from collections import Counter, defaultdict
 from datetime import date
 
 from . import diputados as mod_diputados, hemiciclo as mod_hemiciclo, organos as mod_organos
-from . import agenda as mod_agenda, intereses as mod_intereses, leyes as mod_leyes, preguntas as mod_preguntas
+from . import (
+    agenda as mod_agenda,
+    bienes as mod_bienes,
+    intereses as mod_intereses,
+    leyes as mod_leyes,
+    preguntas as mod_preguntas,
+)
 from . import explora as mod_explora, semanas as mod_semanas, temas as mod_temas, votaciones as mod_votaciones
 from .analisis import analizar, resumir_sesion, solo_cache
 from .config import DATOS, INFO_GRUPOS, LEGISLATURA_ROMANA, SESIONES, SITIO
@@ -435,6 +441,11 @@ def extras_diputados(nombres: list[str]) -> dict:
     for n in nombres:
         if (i := intereses.get(n)) and any(i[k] for k in ("actividades", "aportaciones", "regalos", "observaciones")):
             salida[n]["intereses"] = i
+    # Los índices del BOCG escriben los apellidos en mayúsculas: se cruzan plegando el nombre.
+    por_clave = {mod_bienes.clave(n): filas for n, filas in mod_bienes.leer().items()}
+    for n in nombres:
+        if filas := por_clave.get(mod_bienes.clave(n)):
+            salida[n]["bienes"] = filas
     for comision, miembros in mod_organos.leer().items():
         for m in miembros:
             if m["nombre"] in salida and m.get("codigo") and not m.get("baja"):
