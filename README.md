@@ -89,6 +89,7 @@ CAPTCHA, audio, contraseñas, certificados, firmas y archivos se mantienen como 
 | [`apps/ingestion`](apps/ingestion)   | Recolector en Python de los datos del Congreso para Postgres y Vercel Blob.      |
 | [`sites`](sites)                     | Adaptaciones por portal, con configuración, pantallas, fixtures y pruebas.       |
 | [`packages`](packages)               | Conexiones al DOM, componentes, diseño, runtime, búsqueda, datos y evaluaciones. |
+| [`clis`](clis)                       | CLIs de terceros en las que se basan servidores MCP, como submódulos.            |
 
 ```mermaid
 flowchart LR

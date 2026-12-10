@@ -20,10 +20,11 @@ peticiones (en la CLI está desactivado por defecto).
 
 ## Mantenerlo al día
 
-renfe-cli cambia a menudo para seguir a Renfe. Para traer un cambio, compara su diff con el módulo equivalente de
-`src/` y actualiza el commit de arriba. `data/stations.json` y `data/train-number-groups.ts` son copias literales
-de sus ficheros de datos. `port.test.ts` comprueba con valores obtenidos de la CLI las partes donde es fácil
-divergir sin darse cuenta.
+renfe-cli cambia a menudo para seguir a Renfe. Su código está en el submódulo
+[`clis/renfe/upstream`](../../clis/renfe), y Dependabot abre una PR cuando avanza. Para traer un cambio, compara su
+diff desde el commit de arriba con el módulo equivalente de `src/` y actualiza ese commit. `data/stations.json` y
+`data/train-number-groups.ts` son copias literales de sus ficheros de datos. `port.test.ts` comprueba con valores
+obtenidos de la CLI las partes donde es fácil divergir sin darse cuenta.
 
 La tienda antigua (`legacy.ts`) solo sirve para viajes antes del 25 de enero de 2027: después se puede borrar,
 como hará renfe-cli.
