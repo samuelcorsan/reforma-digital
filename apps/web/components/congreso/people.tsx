@@ -217,6 +217,22 @@ export async function People({
                 ))}
               </Section>
             )}
+            <Section title="Declaración de bienes y rentas">
+              {extra.bienes?.length ? (
+                <ul className="list-none p-0 [&_li]:py-2 [&_li]:border-b [&_li]:border-b-border">
+                  {extra.bienes.map((b) => (
+                    <li key={`${b.expediente}-${b.pagina}`}>
+                      <a href={b.url} target="_blank" rel="noopener noreferrer">
+                        {b.tipo}
+                        {b.fecha ? ` · ${date(b.fecha)}` : ''} · Pág. {b.pagina}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No consta ninguna declaración publicada en el BOCG en esta legislatura.</p>
+              )}
+            </Section>
           </>
         )}
         <Section title="Cómo votó">
