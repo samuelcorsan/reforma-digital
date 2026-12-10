@@ -1,0 +1,4 @@
+[submodule "clis/renfe/upstream"]
+	path = clis/renfe/upstream
+	url = https://github.com/luisgonzaleznf/renfe-cli.git
+	branch = main
