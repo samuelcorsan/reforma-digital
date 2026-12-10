@@ -19,6 +19,7 @@ import {
   createSerpaviMcp,
   createBancoEspanaMcp,
   createBopvMcp,
+  createBonMcp,
 } from '@reforma-digital/mcp';
 import { createRenfeMcp } from '@reforma-digital/renfe';
 import { congresoMcp } from '../congreso/mcp';
@@ -47,6 +48,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   bce: createBceMcp(),
   'banco-espana': createBancoEspanaMcp(),
   bopv: createBopvMcp(),
+  bon: createBonMcp(),
 };
 
 /**

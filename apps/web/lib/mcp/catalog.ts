@@ -4,6 +4,7 @@ import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
 import bopvEscena from './escenas/bopv.png';
+import bonEscena from './escenas/bon.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -378,6 +379,22 @@ const servidores: Servidor[] = [
       '¿Qué se ha publicado hoy en el BOPV?',
       'Busca en el BOPV las órdenes de becas de diciembre de 2026',
       '¿Qué disposiciones de educación salieron en el BOPV este mes?',
+    ],
+  },
+  {
+    id: 'bon',
+    name: 'BON (Navarra)',
+    category: 'normativa',
+    ambito: { tipo: 'autonomico', territorio: 'Navarra' },
+    // Sin logo que se lea a 36 px: un periódico (Lucide).
+    logo: { src: '/mcp/bon.svg' },
+    escena: bonEscena,
+    summary:
+      'El Boletín Oficial de Navarra: el sumario de cada número por fecha o por número y la búsqueda de anuncios por título, con el enlace a cada anuncio oficial.',
+    examples: [
+      '¿Qué salió en el BON el 10 de diciembre de 2026?',
+      '¿Qué decretos forales se han publicado en Navarra este mes?',
+      'Busca en el BON las órdenes forales de becas de 2026.',
     ],
   },
 ];
