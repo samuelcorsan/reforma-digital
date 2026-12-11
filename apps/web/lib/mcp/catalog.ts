@@ -7,6 +7,7 @@ import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
 import renfeEscena from './escenas/renfe.png';
+import rodaliesEscena from './escenas/rodalies.png';
 import boeEscena from './escenas/boe.png';
 import carburantesEscena from './escenas/carburantes.png';
 import ineEscena from './escenas/ine.png';
@@ -68,6 +69,21 @@ const servidores: Servidor[] = [
       '¿Qué trenes hay mañana de Madrid a Valencia por la mañana y cuánto cuestan?',
       '¿Va con retraso el AVE 3071?',
       '¿Qué trenes llevan ahora más de 15 minutos de retraso?',
+    ],
+  },
+  {
+    id: 'rodalies',
+    name: 'Rodalies de Catalunya',
+    category: 'transporte',
+    ambito: { tipo: 'autonomico', territorio: 'Cataluña' },
+    logo: { src: '/organismos/rodalies-radar.png' },
+    escena: rodaliesEscena,
+    summary:
+      'Horarios de los trenes de Rodalies, cómo ir de una estación a otra directo o con un transbordo, y las incidencias y obras de cada línea o tramo en tiempo real. No oficial, con los datos abiertos de Renfe.',
+    examples: [
+      '¿Cuándo sale el próximo tren de Sants a Mataró y va con retraso?',
+      '¿Cómo voy de Castelldefels a Plaça Catalunya ahora?',
+      '¿Hay alguna incidencia en la R2 Sud entre Sants y Gavà?',
     ],
   },
   {

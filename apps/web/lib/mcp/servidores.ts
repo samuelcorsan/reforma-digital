@@ -20,12 +20,14 @@ import {
   createBancoEspanaMcp,
 } from '@reforma-digital/mcp';
 import { createRenfeMcp } from '@reforma-digital/renfe';
+import { createRodaliesMcp } from '@reforma-digital/rodalies';
 import { congresoMcp } from '../congreso/mcp';
 import { contarUso } from './uso';
 
 const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> = {
   congreso: congresoMcp(),
   renfe: createRenfeMcp(),
+  rodalies: createRodaliesMcp(),
   boe: createBoeMcp(),
   ine: createIneMcp(),
   eustat: createEustatMcp(),
