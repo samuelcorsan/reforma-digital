@@ -217,8 +217,8 @@ export async function People({
                 ))}
               </Section>
             )}
-            <Section title="Declaración de bienes y rentas">
-              {extra.bienes?.length ? (
+            {extra.bienes?.length ? (
+              <Section title="Declaración de bienes y rentas">
                 <ul className="list-none p-0 [&_li]:py-2 [&_li]:border-b [&_li]:border-b-border">
                   {extra.bienes.map((b) => (
                     <li key={`${b.expediente}-${b.pagina}`}>
@@ -229,10 +229,8 @@ export async function People({
                     </li>
                   ))}
                 </ul>
-              ) : (
-                <p>No consta ninguna declaración publicada en el BOCG en esta legislatura.</p>
-              )}
-            </Section>
+              </Section>
+            ) : null}
           </>
         )}
         <Section title="Cómo votó">

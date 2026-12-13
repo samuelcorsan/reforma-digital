@@ -462,7 +462,8 @@ def extras_diputados(nombres: list[str]) -> dict:
             if len(candidatos) == 1:
                 t = salida[candidatos[0]]["turnos"]
                 t[ses["organo"]] = t.get(ses["organo"], 0) + 1
-    return {n: e for n, e in salida.items() if e["bio"] or e["comisiones"] or e["turnos"] or e.get("intereses")}
+    return {n: e for n, e in salida.items()
+            if e["bio"] or e["comisiones"] or e["turnos"] or e.get("intereses") or e.get("bienes")}
 
 
 def resumen_preguntas(preguntas: list[dict], diputados: list[list], hoy: date | None = None) -> tuple[dict, dict]:

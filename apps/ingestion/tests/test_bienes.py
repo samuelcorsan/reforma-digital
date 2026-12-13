@@ -5,12 +5,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from escano.bienes import agrupar, clave, fecha_de, leer_indice
 
+# Filas extraídas del PDF real del BOCG-15-D-591 (índice en la página 2): los puntos guía cambian
+# de longitud según la página. En la portada, «Serie D:» y «GENERAL» van en dos líneas.
 TEXTO = """CONGRESO DE LOS DIPUTADOS XV LEGISLATURA
-Serie D: GENERAL 25 de septiembre de 2026 Núm. 591 Pág. 1
+Serie D:
+GENERAL
+25 de septiembre de 2026 Núm. 591 Pág. 1
 ÍNDICE
-SERRANO MARTÍNEZ, Juan Francisco (GS) (núm. expte. 005/000237/0001) 1 ... 4
-TABOADELA ÁLVAREZ, Obdulia (GS) (núm. expte. 005/000247/0003) 2 ... 9
-TAIBO MONELOS, Diego (GS) (núm. expte. 005/000411/0000) 0 ... 14
+SERRANO MARTÍNEZ, Juan Francisco (GS) (núm. expte. 005/000237/0001) 1............  4
+TABOADELA ÁLVAREZ, Obdulia (GS) (núm. expte. 005/000247/0003) 2.......................  9
+TAIBO MONELOS, Diego (GS) (núm. expte. 005/000411/0000) 0..................................  14
 0 Declaración inicial.
 1 Modificación de la declaración.
 2 Declaración final.
@@ -28,7 +32,6 @@ def test_lee_el_indice_con_tipo_pagina_y_enlace():
     ]
     assert filas[0] == {
         "nombre": "Serrano Martínez, Juan Francisco",
-        "grupo": "GS",
         "expediente": "005/000237/0001",
         "tipo": "Modificación de la declaración",
         "pagina": 4,
@@ -36,6 +39,24 @@ def test_lee_el_indice_con_tipo_pagina_y_enlace():
         "url": f"{URL}#page=4",
     }
     assert filas[2]["tipo"] == "Declaración inicial"
+
+
+def test_grupos_largos_una_fila_partida_y_caracteres():
+    # Caso sintético: grupos que no caben en [A-Z]{1,5} (incluido uno con paréntesis anidados),
+    # una fila partida en dos líneas, el tipo como superíndice pegado y apellidos con À/Ü/Ç.
+    texto = (
+        "VALLÈS\nGÜEMES, Çèlia (GV (EAJ-PNV))\n"
+        "(núm. expte. 005/000501/0001) 1..... 7\n"
+        "SANZ IBÀÑEZ, Jorge\nLuis (GSUMAR) (núm. expte. 005/000502/0000)⁰.. 3\n"
+        "PÉREZ SOLER, Ana (GEH\nBildu) (núm. expte. 005/000503/0002) 2... 9\n"
+    )
+    filas = leer_indice(texto, URL)
+    assert [f["nombre"] for f in filas] == [
+        "Vallès Güemes, Çèlia", "Sanz Ibàñez, Jorge Luis", "Pérez Soler, Ana"]
+    assert filas[0]["tipo"] == "Modificación de la declaración"
+    assert filas[0]["pagina"] == 7
+    assert filas[1]["tipo"] == "Declaración inicial"
+    assert filas[2]["tipo"] == "Declaración final" and filas[2]["pagina"] == 9
 
 
 def test_agrupa_por_nombre_y_la_clave_pliega_tildes():
