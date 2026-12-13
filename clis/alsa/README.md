@@ -8,8 +8,9 @@ delante, se hace pasar por Chrome (`curl_cffi` con `impersonate="chrome"`); `pac
 Necesita Python 3.12 o posterior y no pide cuenta. Para
 usarla en local, sigue su README.
 
-Tiene servidor MCP propio, `alsa-mcp` (se instala con el extra `mcp`), con dos herramientas: `search_bus`, con el
-mismo JSON que `alsa bus --format json`, y `track_bus`, con el mismo que `alsa track --format json`. Un agente lo
+Tiene servidor MCP propio, `alsa-mcp` (se instala con el extra `mcp`), con tres herramientas de solo lectura:
+`search_bus`, con el mismo JSON que `alsa bus --format json`, `track_bus`, con el mismo que `alsa track --format json`,
+y `search_stations`, con el mismo que `alsa stations`. Un agente lo
 arranca en local con `{"command": "alsa-mcp"}`. No es una orden `alsa mcp`, la vía de [`clis/README.md`](../README.md).
 
 Ninguna orden paga ni reserva. Desde la TUI, la opción de comprar abre un Chrome con un perfil propio de alsa-cli y lo
