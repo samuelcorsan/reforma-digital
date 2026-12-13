@@ -45,6 +45,9 @@ git -C clis/<nombre>/upstream checkout <commit>
 git add clis/<nombre>/upstream
 ```
 
+Crea la rama desde `main`. Si mientras tanto se fusiona otra CLI, `.gitmodules` chocará, porque las dos añaden su bloque
+al final: actualiza tu rama con `main` y conserva los dos bloques, en cualquier orden.
+
 ## Actualizaciones
 
 Dependabot revisa los submódulos cada semana y abre una PR que mueve cada uno al último commit de la rama de
