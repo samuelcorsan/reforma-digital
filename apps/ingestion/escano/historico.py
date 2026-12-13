@@ -93,7 +93,7 @@ def metricas(nacional: dict, validos: int, anterior: dict | None) -> dict:
 # al final. Cada regla se busca en las siglas y la denominación de la cabecera nacional, sin tildes y en mayúsculas.
 FAMILIAS = [
     ("IZQ", "IU, Podemos y Sumar", "#C92F72",
-     r"^(PCE|PSUC|IU|I\.U\.|IC-V|ICV|PODEMOS|EN COMU|ECP|SUMAR|MAS PAIS|MES COMPROM|COMPROMIS(?!-Q)|EN MAREA|UP\b)|IZQUIERDA UNIDA|UNIDAS PODEMOS|UNIDOS PODEMOS|PARTIDO COMUNISTA DE ESPANA"),
+     r"^(PCE|PSUC|IU|I\.U\.|IC-V|ICV|PODEMOS|EN COMU|ECP|SUMAR|MAS PAIS|MES COMPROM|COMPROMIS(?!-Q)|EN MAREA|UP\b|FA\b)|IZQUIERDA UNIDA|UNIDAS PODEMOS|UNIDOS PODEMOS|PARTIDO COMUNISTA DE ESPANA|FRENTE AMPLIO|ADELANTE ANDALUCIA"),
     ("BILDU", "HB, Amaiur y EH Bildu", "#86A832", r"^(HB|AMAIUR|EH BILDU)\b|HERRI BATASUNA"),
     ("ERC", "ERC", "#E0A410", r"^(ERC|ESQUERRA|EC-FED)|ESQUERRA REPUBLICANA"),
     ("BNG", "BNG", "#6FA8DC", r"^(BNG|B\.N\.G\.)|BLOQUE NACIONALISTA GALEGO"),

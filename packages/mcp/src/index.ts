@@ -137,8 +137,22 @@ export function createCongresoMcp(api: CongresoApi) {
   );
 }
 
+export { createBceMcp } from './bce';
 export { createBoeMcp } from './boe';
 export { createCarburantesMcp } from './carburantes';
+export { createCatastroMcp } from './catastro';
+export { createCnmvMcp } from './cnmv';
+export { createContratacionMcp } from './contratacion';
+export { createEurostatMcp } from './eurostat';
 export { createEustatMcp } from './eustat';
 export { createIneMcp } from './ine';
+export { createRedElectricaMcp } from './red-electrica';
+export { createTraficoMcp } from './trafico';
+export { createSubvencionesMcp } from './subvenciones';
+export { createMunicipiosMcp } from './municipios';
+export { createIdescatMcp } from './idescat';
+export { createBormeMcp } from './borme';
+export { createPresupuestosMcp } from './presupuestos';
+export { createSerpaviMcp } from './serpavi';
+export { createBancoEspanaMcp } from './banco-espana';
 export { createTibMcp } from './tib';

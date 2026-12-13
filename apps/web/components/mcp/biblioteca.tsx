@@ -1,11 +1,13 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { cn } from '@reforma-digital/design/lib/utils';
+import { Badge } from '@reforma-digital/design/ui/badge';
 import { fichaPath } from '../../lib/mcp/rutas';
 import type { McpServer } from '../../lib/mcp/catalog';
-import { ServerLogo } from './logo';
+import { ServerLogo, ServidorVt } from './logo';
 import { OnboardButton } from './onboard';
 import { crear, Preguntar, type Respuesta } from './preguntar';
 
@@ -14,6 +16,7 @@ export type Summary = {
   name: string;
   summary: string;
   logo: McpServer['logo'];
+  ambito: McpServer['ambito'];
   tools: number;
 };
 
@@ -27,20 +30,38 @@ export type Order = keyof typeof orders;
 const focus =
   'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground';
 
-function Row({ server, position }: { server: Summary; position: number }) {
+function Row({
+  server,
+  position,
+  activo,
+  onOpen,
+}: {
+  server: Summary;
+  position: number;
+  activo: string;
+  onOpen: (id: string) => void;
+}) {
+  const logo = <ServerLogo logo={server.logo} />;
   return (
     <li className="border-b border-border">
       <Link
         href={fichaPath(server.id)}
+        onClick={() => onOpen(server.id)}
         className={cn(
           'grid grid-cols-[24px_36px_minmax(0,1fr)_auto] items-center gap-x-3 px-2 py-3.5 no-underline transition-colors duration-150 hover:bg-muted/60 motion-reduce:transition-none sm:grid-cols-[40px_36px_minmax(0,1fr)_auto] sm:gap-x-4',
           focus,
         )}
       >
         <span className="font-mono text-sm text-muted-foreground tabular-nums">{position}</span>
-        <ServerLogo logo={server.logo} />
+        {activo === server.id ? <ServidorVt id={server.id}>{logo}</ServidorVt> : logo}
         <span className="min-w-0">
-          <span className="block truncate font-medium">{server.name}</span>
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 truncate font-medium">{server.name}</span>
+            {/* Solo los no estatales: la etiqueta dice dónde sirve. */}
+            {server.ambito.tipo !== 'estatal' && (
+              <Badge variant="secondary">{server.ambito.territorio}</Badge>
+            )}
+          </span>
           <span className="block truncate text-sm text-muted-foreground">{server.summary}</span>
         </span>
         <span className="font-mono text-sm text-muted-foreground tabular-nums">
@@ -69,20 +90,27 @@ export function Biblioteca({
 }) {
   const [order, setOrder] = useState<Order>(initial);
   const [respuesta, setRespuesta] = useState<Respuesta>();
+  // El nombre VT tiene que estar en el logo antes de navegar: si no, no hay morph.
+  const [activo, setActivo] = useState('');
 
   // El orden vive en la URL para poder compartirlo, sin volver a pedir la página.
-  useEffect(() => {
-    const search = order === 'destacados' ? '' : `?orden=${order}`;
-    if (search !== window.location.search)
-      window.history.replaceState(null, '', `${window.location.pathname}${search}`);
-  }, [order]);
+  const sort = (next: Order) => {
+    setOrder(next);
+    const search = next === 'destacados' ? '' : `?orden=${next}`;
+    window.history.replaceState(null, '', `${window.location.pathname}${search}`);
+  };
 
   const shown = respuesta ? servers.filter((s) => s.id === respuesta.servidor) : [...servers];
   if (order === 'az') shown.sort((a, b) => a.name.localeCompare(b.name, 'es'));
   if (order === 'herramientas') shown.sort((a, b) => b.tools - a.tools);
 
   return (
-    <main id="main" tabIndex={-1} className="mx-auto max-w-[960px] px-(--page-gutter) pt-16 pb-24">
+    <main
+      id="main"
+      tabIndex={-1}
+      data-vt-lite=""
+      className="mx-auto max-w-[960px] px-(--page-gutter) pt-16 pb-24"
+    >
       <div className="text-center">{children}</div>
 
       <Preguntar respuesta={respuesta} onRespuesta={setRespuesta} />
@@ -94,7 +122,7 @@ export function Biblioteca({
               key={key}
               type="button"
               aria-pressed={order === key}
-              onClick={() => setOrder(key)}
+              onClick={() => sort(key)}
               className={cn(
                 'relative -mb-px border-b-2 border-transparent py-2.5 text-sm whitespace-nowrap text-muted-foreground transition-colors duration-150 hover:text-foreground aria-pressed:border-foreground aria-pressed:text-foreground motion-reduce:transition-none',
                 focus,
@@ -114,7 +142,13 @@ export function Biblioteca({
 
       <ol>
         {shown.map((server, i) => (
-          <Row key={server.id} server={server} position={i + 1} />
+          <Row
+            key={server.id}
+            server={server}
+            position={i + 1}
+            activo={activo}
+            onOpen={(id) => flushSync(() => setActivo(id))}
+          />
         ))}
       </ol>
 

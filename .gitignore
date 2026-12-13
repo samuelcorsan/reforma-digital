@@ -18,3 +18,4 @@ coverage/
 artifacts/runs/
 artifacts/feedback/
 artifacts/crawl/
+.vercel

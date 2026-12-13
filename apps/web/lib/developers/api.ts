@@ -28,7 +28,7 @@ export const pagination = {
 };
 
 /** [nombre, tipo, descripción, valor por defecto] */
-export type Param = [name: string, type: string, text: string, value?: string];
+type Param = [name: string, type: string, text: string, value?: string];
 const listParams: Param[] = [
   ['pagina', 'entero', 'Número de página, empezando por 1.', '1'],
   ['limite', 'entero', 'Resultados por página, entre 1 y 100.', '24'],
@@ -43,8 +43,6 @@ export type Endpoint = {
   id: string;
   path: string;
   title: string;
-  /** Nombre y una línea para el menú «Desarrolladores» de la cabecera. */
-  menu?: { label: string; text: string };
   text: string;
   params?: Param[];
   /** Ruta y consulta de ejemplo, tras la URL base. */
@@ -64,9 +62,23 @@ export const endpoints: Endpoint[] = [
     example: '',
     response: `{
   "version": 1,
-  "atribucion": { "origen": "Escaño Abierto", "licencia": "CC BY 4.0", … },
-  "publicacion": { "id": "…", "created_at": "…", "counts": { … } },
-  "conjuntos": [{ "path": "leyes.json", "sha256": "…", "updated_at": "…" }],
+  "atribucion": {
+    "origen": "Escaño Abierto",
+    "licencia": "CC BY 4.0",
+    …
+  },
+  "publicacion": {
+    "id": "…",
+    "created_at": "…",
+    "counts": { … }
+  },
+  "conjuntos": [
+    {
+      "path": "leyes.json",
+      "sha256": "…",
+      "updated_at": "…"
+    }
+  ],
   "endpoints": ["datasets/<ruta.json>", "votaciones", …]
 }`,
   },
@@ -74,18 +86,28 @@ export const endpoints: Endpoint[] = [
     id: 'votaciones',
     path: '/votaciones',
     title: 'Listar votaciones',
-    menu: { label: 'Votaciones', text: 'Votaciones del Pleno con el voto de cada diputado.' },
     text: 'Devuelve las votaciones del Pleno ordenadas de la más reciente a la más antigua, con el recuento de votos de cada sentido.',
     params: [...listParams, search],
     example: '/votaciones?q=vivienda&limite=5',
     response: `{
-  "pagina": 1, "limite": 5, "total": 42,
-  "resultados": [{
-    "id": "…", "legislature": "XV", "date": "2025-03-12",
-    "title": "…", "kind": "…", "initiative": "…",
-    "yes_count": 172, "no_count": 170, "abstention_count": 1,
-    "absent_count": 7, "topics": […]
-  }]
+  "pagina": 1,
+  "limite": 5,
+  "total": 42,
+  "resultados": [
+    {
+      "id": "…",
+      "legislature": "XV",
+      "date": "2025-03-12",
+      "title": "…",
+      "kind": "…",
+      "initiative": "…",
+      "yes_count": 172,
+      "no_count": 170,
+      "abstention_count": 1,
+      "absent_count": 7,
+      "topics": […]
+    }
+  ]
 }`,
   },
   {
@@ -96,15 +118,25 @@ export const endpoints: Endpoint[] = [
     params: legislature,
     example: '/votaciones/<id>',
     response: `{
-  "votacion": { "id": "…", "title": "…", "yes_count": 172, … },
-  "votos": [{ "diputado": "…", "grupo": "…", "voto": "S" }]
+  "votacion": {
+    "id": "…",
+    "title": "…",
+    "yes_count": 172,
+    …
+  },
+  "votos": [
+    {
+      "diputado": "…",
+      "grupo": "…",
+      "voto": "S"
+    }
+  ]
 }`,
   },
   {
     id: 'preguntas',
     path: '/preguntas',
     title: 'Listar preguntas',
-    menu: { label: 'Preguntas', text: 'Preguntas parlamentarias, sus autores y su estado.' },
     text: 'Devuelve las preguntas parlamentarias con su número de expediente, sus autores y su estado de tramitación.',
     params: [
       ...listParams,
@@ -113,27 +145,39 @@ export const endpoints: Endpoint[] = [
     ],
     example: '/preguntas?q=sanidad',
     response: `{
-  "pagina": 1, "limite": 24, "total": 318,
-  "resultados": [{
-    "exp": "…", "presentada": "2025-02-03", "titulo": "…",
-    "estado": "…", "autores": [["…", "…"]]
-  }]
+  "pagina": 1,
+  "limite": 24,
+  "total": 318,
+  "resultados": [
+    {
+      "exp": "…",
+      "presentada": "2025-02-03",
+      "titulo": "…",
+      "estado": "…",
+      "autores": [["…", "…"]]
+    }
+  ]
 }`,
   },
   {
     id: 'sesiones',
     path: '/sesiones',
     title: 'Listar sesiones',
-    menu: { label: 'Sesiones', text: 'Diarios de Sesiones del Pleno y las comisiones.' },
     text: 'Devuelve los Diarios de Sesiones del Pleno y de las comisiones, con el número de intervenciones de cada uno.',
     params: [...listParams, ['q', 'texto', 'Filtra por el nombre del órgano.']],
     example: '/sesiones?q=pleno&desde=2025-01-01',
     response: `{
-  "pagina": 1, "limite": 24, "total": 96,
-  "resultados": [{
-    "id": "DSCD-15-PL-1", "date": "2023-08-17",
-    "organo": "Pleno", "intervenciones": 84
-  }]
+  "pagina": 1,
+  "limite": 24,
+  "total": 96,
+  "resultados": [
+    {
+      "id": "DSCD-15-PL-1",
+      "date": "2023-08-17",
+      "organo": "Pleno",
+      "intervenciones": 84
+    }
+  ]
 }`,
   },
   {
@@ -144,15 +188,23 @@ export const endpoints: Endpoint[] = [
     params: legislature,
     example: '/sesiones/DSCD-15-PL-1',
     response: `{
-  "id": "DSCD-15-PL-1", "fecha": "2023-08-17", "ds": "https://…",
-  "intervenciones": [{ "orador": "…", "grupo": "…", "texto": "…", "item": "…" }]
+  "id": "DSCD-15-PL-1",
+  "fecha": "2023-08-17",
+  "ds": "https://…",
+  "intervenciones": [
+    {
+      "orador": "…",
+      "grupo": "…",
+      "texto": "…",
+      "item": "…"
+    }
+  ]
 }`,
   },
   {
     id: 'datasets',
     path: '/datasets/<ruta.json>',
     title: 'Obtener un dataset',
-    menu: { label: 'Datasets', text: 'Los archivos originales que alimentan la web.' },
     text: 'Devuelve uno de los archivos originales que alimentan la web, como `leyes.json`, `temas.json` o `elecciones/historico.json`. La lista completa de rutas está en el campo `conjuntos` del índice. Las respuestas incluyen `ETag`.',
     example: '/datasets/leyes.json',
   },
