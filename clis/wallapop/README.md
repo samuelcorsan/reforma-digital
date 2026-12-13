@@ -7,9 +7,13 @@ oficial: las condiciones de Wallapop prohíben bots y scraping, y la sanción pr
 un binario de Go para Linux, macOS y Windows; para usarla, instálala como dice su README.
 
 Buscar y ver anuncios o vendedores no pide cuenta. Favoritos, búsquedas guardadas, chat, tus anuncios y `me` sí:
-`wallapop auth login` importa la cookie de sesión que la persona exporta de su navegador y la guarda cifrada en su
-máquina, en el motor de sesión Galleton que trae el binario. Por eso, según [`clis/README.md`](../README.md), se
-ejecuta solo en local.
+`wallapop auth login` importa la cookie de sesión que la persona exporta de su navegador y la guarda en su máquina, en
+el motor de sesión Galleton que trae el binario. Galleton la cifra, pero si no se define `GALLETON_MASTER_KEY` la clave
+está en `master.key`, en la misma carpeta: quien pueda leer esa carpeta puede usar la sesión. Tras `auth login` en una
+terminal, la CLI pregunta «keep this login alive in the background? [Y/n]», con el sí por defecto. El sí instala un
+servicio que arranca al iniciar sesión en el sistema (launchd, systemd o schtasks) y renueva la sesión sin que la
+persona lance ninguna orden; se quita con `wallapop auth service disable`. Por eso, según
+[`clis/README.md`](../README.md), se ejecuta solo en local.
 
 `wallapop mcp` sirve un servidor MCP por stdio con cuatro herramientas de lectura: `search`, `item_show`, `user_show` y
 `watch_check`, que además envía los avisos a los destinos configurados. Las de chat están escritas pero desactivadas con

@@ -9,10 +9,15 @@ contactar con Vinted al menos 6 horas. Es un binario de Go para Linux, macOS y W
 dice su README.
 
 Buscar y ver artículos o miembros no pide cuenta. Favoritos, búsquedas guardadas, chat, ofertas, tus artículos y `me`
-sí: `vinted auth login` importa las cookies de sesión que la persona exporta de su navegador, o con `--browser` abre un
-Chrome aislado para iniciar sesión (necesita Chrome o Chromium y escritorio gráfico). Las guarda cifradas en su
-máquina, en el motor de sesión Galleton que trae el binario. Por eso, según [`clis/README.md`](../README.md), se ejecuta
-solo en local.
+sí: `vinted auth login` importa las cookies de sesión que la persona exporta de su navegador. Con `--browser`, en
+cambio, abre un Chrome aislado (necesita Chrome o Chromium y escritorio gráfico), lo controla por su puerto de
+depuración, lee sus cookies cuando la persona inicia sesión y luego lo cierra. Las guarda en su máquina, en el motor de
+sesión Galleton que trae el binario. Galleton las cifra, pero si no se define `GALLETON_MASTER_KEY` la clave está en
+`master.key`, en la misma carpeta: quien pueda leer esa carpeta puede usar la sesión. Tras `auth login` en una
+terminal, la CLI pregunta «keep this login alive in the background? [Y/n]», con el sí por defecto. El sí instala un
+servicio que arranca al iniciar sesión en el sistema (launchd, systemd o schtasks) y renueva la sesión sin que la
+persona lance ninguna orden; se quita con `vinted auth service disable`. Por eso, según
+[`clis/README.md`](../README.md), se ejecuta solo en local.
 
 `vinted mcp` sirve un servidor MCP por stdio con 14 herramientas de lectura: búsqueda y filtros, artículos, miembros,
 categorías, marcas, tu perfil y favoritos, búsquedas guardadas, la lista y el contenido de los chats, y `watch_check`,
