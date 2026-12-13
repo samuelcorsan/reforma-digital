@@ -11,7 +11,8 @@ clis/<nombre>/
 
 `upstream/` es el árbol de su autor y no se edita aquí: lo nuestro va al lado. Para clonar con las CLIs, usa
 `git clone --recurse-submodules`, o `git submodule update --init` en un clon que ya tengas. Nada se compila ni se
-prueba todavía desde `upstream/`, así que un clon sin submódulos funciona igual.
+prueba todavía desde `upstream/`, y oxlint, knip y Prettier no lo analizan, así que un clon sin submódulos funciona
+igual.
 
 ## Dónde se ejecuta
 
