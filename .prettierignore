@@ -14,3 +14,5 @@ sites/registro-asociaciones/fixtures/*.html
 .astro
 # Foto de los presupuestos generada por packages/mcp/scripts/presupuestos.ts (22 MB en una línea por año)
 packages/mcp/data/presupuestos/
+# Submódulos de clis/: el repositorio de cada CLI, tal cual lo publica su autor
+clis/*/upstream/
