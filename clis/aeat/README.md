@@ -23,8 +23,13 @@ o después:
   El broker permite 10 peticiones al día. Se activa con `sudo aeat config set certificates.request on`.
 
 Además, `aeat notifications download` de una comunicación la marca como accedida en la AEAT; las comunicaciones no
-tienen plazos ni efecto legal. Con la clave en el TPM o en macOS, el setup puede pedir una contraseña en cada uso: evita
-errores, pero no frena a un programa hostil que corre con la misma cuenta.
+tienen plazos ni efecto legal. Por defecto el setup no pide contraseña (`--approval agent`): el broker firma
+sin preguntar, y cualquier programa de la cuenta de la persona, que el setup mete en el grupo `aeat`, puede leer sus
+notificaciones, declaraciones y justificantes sin que nadie lo apruebe. El setup puede pedir una contraseña en cada uso,
+pero es una opción: evita errores, aunque no frena a un programa hostil que corre con la misma cuenta.
+
+`aeat nif check` viene activado. Busca en el censo si un NIF y un nombre de otra persona van juntos, hasta 20 veces por
+hora y 100 al día. Se apaga con `sudo aeat config set nif_check off`.
 
 `upstream/` tiene aeat-cli en el último commit revisado, que puede ir por delante de la última versión publicada. Lo
 que instala cada persona lo decide su README, así que fusionar una PR que mueve `upstream/` no cambia nada para quien
