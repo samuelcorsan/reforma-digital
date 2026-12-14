@@ -9,11 +9,10 @@ instálala como dice su README.
 Necesita el certificado digital de la persona. `sudo aeat setup` lo entrega a un broker, un servicio del sistema que
 guarda la clave y habla con la AEAT, y después borra el `.p12` que recibió, así que hay que guardar antes una copia
 fuera de la máquina. En Linux la clave va al TPM; sin TPM el setup se para, salvo con `--no-tpm`, y entonces una copia
-del disco es una copia de la clave. En macOS va al llavero. La orden `aeat` y los agentes solo le piden acciones al
-broker. Lo que llegue a root en la máquina del broker puede usar la clave, y sin TPM también copiarla; por eso el
-broker puede estar en otro dispositivo Linux. Según [`clis/README.md`](../README.md), se ejecuta solo en local y la
-web no tiene servidor MCP de la AEAT. Hoy aeat-cli no tiene orden `mcp`; `aeat agent-guide` imprime la guía para
-agentes.
+del disco es una copia de la clave. En macOS va al llavero. La orden `aeat` y los agentes solo le piden acciones y
+nunca reciben el certificado. El broker puede estar en la misma máquina o en otro dispositivo Linux. Según
+[`clis/README.md`](../README.md), se ejecuta solo en local y la web no tiene servidor MCP de la AEAT. Hoy aeat-cli no
+tiene orden `mcp`; `aeat agent-guide` imprime la guía para agentes.
 
 Dos órdenes actúan en nombre de la persona. Las dos están desactivadas por defecto, y solo root las activa, en el setup
 o después:
