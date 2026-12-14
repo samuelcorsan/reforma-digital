@@ -6,3 +6,7 @@
 	path = clis/vodafone/upstream
 	url = https://github.com/luisgonzaleznf/vodafone-cli.git
 	branch = main
+[submodule "clis/aeat/upstream"]
+	path = clis/aeat/upstream
+	url = https://github.com/uesteibar/aeat-cli.git
+	branch = main
