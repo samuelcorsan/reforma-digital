@@ -7,9 +7,10 @@ interactiva en la terminal (`digi`). Es un cliente no oficial de una API sin doc
 posterior; para usarla, instálala como dice su README. Solo se ha probado en Windows 11 con Chrome.
 
 Necesita la cuenta de la persona: `digi auth login` abre Mi DIGI en una ventana de un navegador basado en Chromium,
-la persona inicia sesión en la web oficial y la CLI reutiliza esa sesión, sin ver nunca la contraseña. La sesión se
-guarda en un fichero de su carpeta de usuario y dura 15 minutos desde su última renovación. Por eso, según
-[`clis/README.md`](../README.md), se ejecuta solo en local y la web no tiene servidor MCP de DIGI. Hoy digimobil-cli
+la persona inicia sesión en la web oficial y la CLI reutiliza esa sesión, sin ver nunca la contraseña. Sin navegador,
+`digi auth login --paste` acepta la cabecera `Cookie`. La sesión se guarda en un fichero de su carpeta de usuario y
+dura 15 minutos desde su última renovación; caducada, las órdenes terminan con `auth_expired` (código 3). Como usa
+la cuenta, según [`clis/README.md`](../README.md), se ejecuta solo en local y la web no tiene servidor MCP de DIGI. Hoy digimobil-cli
 no tiene orden `mcp`.
 
 Ninguna orden cambia nada en la cuenta: solo lee. `digi auth logout` borra la sesión guardada en la máquina.
