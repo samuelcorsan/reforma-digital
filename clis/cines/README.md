@@ -10,11 +10,18 @@ Instala la CLI con `uv tool install git+https://github.com/mugar123/cines` (Pyth
 `cines search Madrid -d tomorrow --vose --text`. `cines open` puede abrir la taquilla en el navegador. Algunos enlaces
 son de afiliación. La compra se completa en la web del vendedor.
 
+Para calcular los trayectos con Google Routes, configura tu propia clave en `CINES_MAPS_KEY`. Google recibe el
+origen y el destino en una petición por trayecto. Cada petición puede tener un coste. Sin clave, puedes indicar
+los minutos de viaje a mano, por ejemplo, con `--ida 15 --vuelta 20`.
+
+Si conectas Google Calendar, CINES solo consulta tu disponibilidad en el calendario principal
+(`calendar.freebusy`). Las credenciales se guardan en el llavero de macOS o cifradas con DPAPI en Windows.
+En Linux se usa `CINES_GOOGLE_TOKEN`.
+
 `cines mcp` sirve 11 herramientas locales por stdio. Configura el agente con `{"command": "cines", "args": ["mcp"]}`.
 `get_watchlist` lee la exportación local de Letterboxd sin iniciar sesión. `create_alert` muestra una vista previa
 y solo con `confirmar: true` puede programar un aviso diario en macOS o Windows. Para detenerlo, usa
-`cines avisos pausar`. La conexión opcional con Google Calendar guarda las credenciales en el llavero de macOS o
-cifradas con DPAPI en Windows. En Linux se usa `CINES_GOOGLE_TOKEN`.
+`cines avisos pausar`.
 
 El [MCP público de CINES](https://github.com/mugar123/cines/blob/main/docs/remoto.md) ofrece las otras nueve
 herramientas de solo lectura por HTTP, sin acceso al perfil local. `cines mcp --url` muestra su dirección en Cloudflare.
