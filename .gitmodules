@@ -14,6 +14,10 @@
 	path = clis/vinted/upstream
 	url = https://github.com/Microck/vinted-cli.git
 	branch = main
+[submodule "clis/alsa/upstream"]
+	path = clis/alsa/upstream
+	url = https://github.com/ahorrandocon20/alsa-cli.git
+	branch = main
 [submodule "clis/digimobil/upstream"]
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
