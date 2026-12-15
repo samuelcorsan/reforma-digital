@@ -3,6 +3,8 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import bopvEscena from './escenas/bopv.png';
+import bonEscena from './escenas/bon.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +363,38 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'bopv',
+    name: 'BOPV (EHAA)',
+    category: 'normativa',
+    ambito: { tipo: 'autonomico', territorio: 'País Vasco' },
+    // Sin logo que se lea a 36 px: un boletín (Lucide).
+    logo: { src: '/mcp/bopv.svg' },
+    escena: bopvEscena,
+    summary:
+      'El Boletín Oficial del País Vasco: el sumario de cada número y la búsqueda de disposiciones por título y sección, con el enlace al PDF oficial.',
+    examples: [
+      '¿Qué se ha publicado hoy en el BOPV?',
+      'Busca en el BOPV las órdenes de becas de diciembre de 2026',
+      '¿Qué disposiciones de educación salieron en el BOPV este mes?',
+    ],
+  },
+  {
+    id: 'bon',
+    name: 'BON (Navarra)',
+    category: 'normativa',
+    ambito: { tipo: 'autonomico', territorio: 'Navarra' },
+    // Sin logo que se lea a 36 px: un periódico (Lucide).
+    logo: { src: '/mcp/bon.svg' },
+    escena: bonEscena,
+    summary:
+      'El Boletín Oficial de Navarra: el sumario de cada número por fecha o por número y la búsqueda de anuncios por título, con el enlace a cada anuncio oficial.',
+    examples: [
+      '¿Qué salió en el BON el 10 de diciembre de 2026?',
+      '¿Qué decretos forales se han publicado en Navarra este mes?',
+      'Busca en el BON las órdenes forales de becas de 2026.',
     ],
   },
 ];
