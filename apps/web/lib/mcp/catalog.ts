@@ -23,6 +23,7 @@ import idescatEscena from './escenas/idescat.png';
 import bormeEscena from './escenas/borme.png';
 import presupuestosEscena from './escenas/presupuestos.png';
 import serpaviEscena from './escenas/serpavi.png';
+import tibEscena from './escenas/tib.png';
 
 /** Lo que el servidor no sabe de sí mismo; las herramientas se le preguntan a él (`servers()`). */
 type Servidor = {
@@ -361,6 +362,21 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'tib',
+    name: 'TIB',
+    category: 'transporte',
+    ambito: { tipo: 'autonomico', territorio: 'Islas Baleares' },
+    logo: { src: '/organismos/tib.png' },
+    escena: tibEscena,
+    summary:
+      'Líneas, paradas y horarios del transporte público de Mallorca (bus interurbano, tren y metro de TIB), del GTFS abierto del Consorci de Transports de Mallorca.',
+    examples: [
+      '¿A qué hora sale el próximo bus de Port de Sóller a Palma?',
+      '¿Qué paradas tiene la línea 204?',
+      '¿Qué trenes salen de Inca hacia Palma esta tarde?',
     ],
   },
 ];
