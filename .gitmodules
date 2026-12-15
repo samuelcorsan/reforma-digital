@@ -14,3 +14,7 @@
 	path = clis/vinted/upstream
 	url = https://github.com/Microck/vinted-cli.git
 	branch = main
+[submodule "clis/indexa/upstream"]
+	path = clis/indexa/upstream
+	url = https://github.com/dumenac/indexa-cli.git
+	branch = main
