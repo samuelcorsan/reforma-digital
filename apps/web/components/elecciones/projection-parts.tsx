@@ -95,7 +95,7 @@ export function Majority({
   const ticks = Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).filter((n) => n % 10 === 0);
   return (
     <div className="grid gap-4">
-      <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div className="max-w-full overflow-x-auto">
         <Tabs value={chosen} onValueChange={(v) => typeof v === 'string' && setChosen(v)}>
           <TabsList aria-label="Bloque">
             {blocs.map((x) => (

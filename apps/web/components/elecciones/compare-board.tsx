@@ -236,7 +236,7 @@ export function CompareBoard({
             Pulsa una pregunta para ver su formulación y la respuesta de cada candidato.
           </Heading>
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="max-w-full overflow-x-auto">
               <Tabs value={topic} onValueChange={(value) => setTopic(String(value))}>
                 <TabsList aria-label="Tema">
                   {['Todos', ...topics].map((t) => (
@@ -376,7 +376,7 @@ export function CompareBoard({
             {picker(1)}
           </div>
         )}
-        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="max-w-full overflow-x-auto">
           <Tabs value={group} onValueChange={(value) => setGroup(String(value))}>
             <TabsList aria-label="Grupo de indicadores">
               {['Todo', ...groups].map((g) => (
