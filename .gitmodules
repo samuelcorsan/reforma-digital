@@ -14,3 +14,7 @@
 	path = clis/vinted/upstream
 	url = https://github.com/Microck/vinted-cli.git
 	branch = main
+[submodule "clis/farmacias/upstream"]
+	path = clis/farmacias/upstream
+	url = https://github.com/adriaansaeez/farmacias-cli.git
+	branch = main
