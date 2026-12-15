@@ -27,7 +27,7 @@ ${SOURCE}`;
 type Operacion = { Id: number; Codigo: string; Nombre: string; Url?: string };
 let operaciones: Promise<Operacion[]> | undefined;
 
-async function buscarOperacion(fetchImpl: Fetch, q: string) {
+export async function buscarOperacion(fetchImpl: Fetch, q: string) {
   operaciones ??= get(fetchImpl, `${API}/OPERACIONES_DISPONIBLES`)
     .then((r) => r.json() as Promise<Operacion[]>)
     .catch((error: unknown) => {
@@ -35,14 +35,18 @@ async function buscarOperacion(fetchImpl: Fetch, q: string) {
       throw error;
     });
   const w = words(q);
-  return (await operaciones)
-    .filter((o) => matches(`${o.Codigo} ${o.Nombre}`, w))
-    .slice(0, 20)
-    .map((o) => ({
+  const encontradas = (await operaciones).filter((o) => matches(`${o.Codigo} ${o.Nombre}`, w));
+  return {
+    total: encontradas.length,
+    // El tope se dice: una operación que no aparece puede estar más abajo, no no existir.
+    nota:
+      encontradas.length > 20 ? 'Solo las 20 primeras: afina con `q` para ver otras.' : undefined,
+    operaciones: encontradas.slice(0, 20).map((o) => ({
       codigo: o.Codigo,
       nombre: o.Nombre,
       url: o.Url && new URL(o.Url, 'https://www.ine.es').href,
-    }));
+    })),
+  };
 }
 
 type Tabla = { Id: number; Nombre: string; T3_Periodicidad: string };
@@ -201,7 +205,7 @@ export function createIneMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Buscar estadística',
         description:
-          'Las operaciones estadísticas del INE (IPC, EPA, padrón…) cuyo código o nombre contiene las palabras de `q`.',
+          'Las operaciones estadísticas del INE (IPC, EPA, padrón…) cuyo código o nombre contiene las palabras de `q`. Devuelve el total y, si hay más de 20, solo las 20 primeras con una nota.',
         inputSchema: z.object({ q: z.string().min(2).max(100) }),
         annotations: READ_ONLY_EXTERNAL,
       },

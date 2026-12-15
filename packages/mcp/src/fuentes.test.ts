@@ -13,7 +13,7 @@ import {
 import { buscarMunicipio, gasolinerasBaratas } from './carburantes';
 import { run, SourceError } from './comun';
 import { buscarTabla as buscarTablaEustat, datosTabla as datosTablaEustat } from './eustat';
-import { avisoInterrumpida, buscarTabla, datosSerie, datosTabla } from './ine';
+import { avisoInterrumpida, buscarOperacion, buscarTabla, datosSerie, datosTabla } from './ine';
 import { generacion, precioLuz, precioLuzPeriodo } from './red-electrica';
 
 const fetchJson = (body: unknown, status = 200) =>
@@ -177,12 +177,26 @@ it('finds towns by their usual name when the source puts the article last', asyn
     municipio('1', 'Coruña (A)'),
     municipio('2', "Hospitalet de Llobregat (L')"),
   ]);
-  expect(await buscarMunicipio(fetchImpl, 'A Coruña')).toMatchObject([
+  expect((await buscarMunicipio(fetchImpl, 'A Coruña')).municipios).toMatchObject([
     { id: '1', municipio: 'Coruña (A)' },
   ]);
-  expect(await buscarMunicipio(fetchImpl, 'l’hospitalet')).toMatchObject([{ id: '2' }]);
+  expect((await buscarMunicipio(fetchImpl, 'l’hospitalet')).municipios).toMatchObject([
+    { id: '2' },
+  ]);
   // El nombre que devuelve la herramienta también sirve para buscar.
-  expect(await buscarMunicipio(fetchImpl, 'Coruña (A)')).toMatchObject([{ id: '1' }]);
+  expect((await buscarMunicipio(fetchImpl, 'Coruña (A)')).municipios).toMatchObject([{ id: '1' }]);
+});
+
+it('says how many INE operations matched when it only returns the first 20', async () => {
+  const ops = Array.from({ length: 25 }, (_, i) => ({
+    Id: i,
+    Codigo: `IPC${i}`,
+    Nombre: `Índice de precios ${i}`,
+  }));
+  const r = await buscarOperacion(fetchJson(ops), 'ipc');
+  expect(r.total).toBe(25);
+  expect(r.operaciones).toHaveLength(20);
+  expect(r.nota).toContain('20 primeras');
 });
 
 it('filters INE series without accents and names each period, newest first', async () => {
@@ -463,6 +477,14 @@ describe('Eustat', () => {
         ],
       },
     ]);
+  });
+
+  it('rejects an empty filter before downloading anything', async () => {
+    const fetchImpl = vi.fn<typeof fetch>();
+    await expect(
+      datosTablaEustat(fetchImpl, 'PX_ipc.px', 2, { 'territorio histórico': ' ' }),
+    ).rejects.toThrow('está vacío');
+    expect(fetchImpl).not.toHaveBeenCalled();
   });
 
   it('takes only the value that matches the whole filter when there is one', async () => {
