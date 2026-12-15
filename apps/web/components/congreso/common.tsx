@@ -73,7 +73,7 @@ export function Section({
     <section className={'[margin:48px_0]'}>
       <div
         className={
-          'flex [align-items:baseline] justify-between gap-4 mb-6 [&_h2]:text-32 [&_h2]:leading-1.1 [&_a]:text-sm [@media(max-width:_560px)]:flex-wrap'
+          'flex [align-items:baseline] justify-between gap-4 mb-6 [&_h2]:text-32 [&_h2]:leading-1.1 [&_a]:text-sm max-[560px]:flex-wrap'
         }
       >
         <h2>{title}</h2>
@@ -88,7 +88,7 @@ export function Stats({ items }: { items: [number | string, string][] }) {
     <dl
       data-part="cg-stats"
       className={
-        'flex flex-wrap gap-8 py-6 px-0 [margin:0_0_24px] border-y border-y-border [&_div]:flex [&_div]:[flex-direction:column-reverse] [&_div]:gap-2 [&_dt]:text-muted-foreground [&_dt]:text-sm [&_dd]:font-heading [&_dd]:text-4xl [&_dd]:leading-none [&_dd]:m-0 [@media(max-width:_560px)]:gap-6'
+        'flex flex-wrap gap-8 py-6 px-0 [margin:0_0_24px] border-y border-y-border [&_div]:flex [&_div]:[flex-direction:column-reverse] [&_div]:gap-2 [&_dt]:text-muted-foreground [&_dt]:text-sm [&_dd]:font-heading [&_dd]:text-4xl [&_dd]:leading-none [&_dd]:m-0 max-[560px]:gap-6'
       }
     >
       {items.map(([value, label]) => (
@@ -169,7 +169,7 @@ export function Votes({ votes }: { votes: VoteCard[] }) {
   return (
     <div
       className={
-        'grid [grid-template-columns:repeat(2,_minmax(0,_1fr))] gap-5 [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+        'grid [grid-template-columns:repeat(2,_minmax(0,_1fr))] gap-5 max-[560px]:[grid-template-columns:1fr]'
       }
     >
       {votes.map((vote) => (
@@ -238,7 +238,7 @@ export function Sessions({ sessions }: { sessions: SessionCard[] }) {
   return (
     <div
       className={
-        '[&_article]:grid [&_article]:[grid-template-columns:130px_minmax(0,_1fr)] [&_article]:gap-8 [&_article]:py-6 [&_article]:px-0 [&_article]:border-b [&_article]:border-b-border [&_h3]:text-2xl [&_h3]:leading-1.3 [&_h3]:[margin:12px_0] [&_time]:text-muted-foreground [&_time]:font-mono [&_time]:text-sm [@media(max-width:_560px)]:[&_article]:[grid-template-columns:1fr] [@media(max-width:_560px)]:[&_article]:gap-2'
+        '[&_article]:grid [&_article]:[grid-template-columns:130px_minmax(0,_1fr)] [&_article]:gap-8 [&_article]:py-6 [&_article]:px-0 [&_article]:border-b [&_article]:border-b-border [&_h3]:text-2xl [&_h3]:leading-1.3 [&_h3]:[margin:12px_0] [&_time]:text-muted-foreground [&_time]:font-mono [&_time]:text-sm max-[560px]:[&_article]:[grid-template-columns:1fr] max-[560px]:[&_article]:gap-2'
       }
     >
       {sessions.map((session) => (
@@ -362,7 +362,7 @@ export function Deputies({
   return (
     <div
       className={
-        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
       }
     >
       {deputies.map((deputy) => (
