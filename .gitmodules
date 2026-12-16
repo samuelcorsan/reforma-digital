@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/emt-madrid/upstream"]
+	path = clis/emt-madrid/upstream
+	url = https://github.com/Nleovidia1514/emt-madrid-cli.git
+	branch = main
