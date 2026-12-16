@@ -263,6 +263,7 @@ const ALIAS: Record<string, string> = {
   '03|el castell de guadalest': 'Guadalest',
   '03|l atzubia': 'Adsubia',
   '03|la vall de gallinera': 'Vall de Gallinera',
+  '12|castello de la plana': 'Castellón',
 };
 
 /** El nombre pedido y los otros nombres oficiales del mismo municipio: 'San Sebastián' también es 'Donostia'. */

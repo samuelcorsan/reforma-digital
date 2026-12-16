@@ -2,6 +2,7 @@
 // de Madrid, CC BY 4.0): el CSV trae todo el año, solo de la capital, y la farmacia viene como número, sin nombre. El
 // resto de la Comunidad, con el buscador del Colegio, solo para hoy.
 
+import { addDays } from '@reforma-digital/renfe/time';
 import {
   type Adaptador,
   cacheado,
@@ -45,10 +46,10 @@ function filas(contenido: Uint8Array, dia: string) {
     });
 }
 
-function delColegio(datos: unknown, dia: string) {
+function delColegio(datos: unknown) {
   return ((datos as Obj[] | null) ?? []).flatMap((d) => {
     const h = /^(\S+) (\S+?)-(\d{4}-\S+) (\S+)$/.exec(str(d.horarioGuardia) ?? '');
-    if (!d.guardia || !h || h[1] !== dia) return [];
+    if (!d.guardia || !h) return [];
     return [
       farmacia({
         direccion: str(d.direccion),
@@ -70,13 +71,15 @@ export const madrid: Adaptador = {
   provincias: ['28'],
   async consultar(ctx, prov, dia, municipio) {
     if (municipio && !coincide(municipio, 'Madrid')) {
-      if (dia !== ctx.hoy)
+      // De madrugada el Colegio sigue publicando la guardia que empezó ayer: también se acepta ayer, para las que
+      // siguen abiertas.
+      if (dia !== ctx.hoy && dia !== addDays(ctx.hoy, -1))
         throw new SinCobertura(
           'Fuera de Madrid capital, el Colegio solo publica las guardias de hoy.',
         );
       const datos = await pedirJson(ctx, COFM_API, COFM);
       const [suyas, avisos] = delMunicipio(
-        noVacia(delColegio(datos, dia), COFM),
+        noVacia(delColegio(datos), COFM).filter((f) => f.horario.inicio!.startsWith(dia)),
         municipio,
         prov.codigo,
       );

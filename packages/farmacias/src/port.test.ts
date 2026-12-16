@@ -139,3 +139,27 @@ it('asks which one when a municipality name is in several provinces', async () =
     code: 'usage',
   });
 });
+
+it('keeps the Madrid Colegio guardia that started yesterday in the early morning', async () => {
+  const { fetch } = red({ 'cofm.es/rest/farmacias': 'cofm_getafe_2026-12-15.json' });
+  const r = await guardia(
+    { municipio: 'Getafe' },
+    { fetch, hoy: '2026-12-16', ahora: '2026-12-16T03:00:00' },
+  );
+  expect(r).toMatchObject({ cobertura: 'turnos', total: 1 });
+  expect(r.farmacias![0]).toMatchObject({
+    direccion: 'CL ESTUDIANTES, 4 C/V CL LEGANES, 47',
+    horario: { inicio: '2026-12-15T09:30', fin: '2026-12-16T09:30' },
+    abierta_ahora: true,
+  });
+});
+
+it('finds Castelló de la Plana under the name the Diputación uses', async () => {
+  const { fetch } = red({ 'dipcas.opendatasoft.com': 'castellon_2026-12-15.csv' });
+  const r = await guardia({ municipio: 'Castelló de la Plana' }, { fetch, ...tarde });
+  expect(r).toMatchObject({
+    municipio_ine: { codigo: '12040' },
+    total: 1,
+  });
+  expect(r.farmacias![0]).toMatchObject({ municipio: 'Castellón', abierta_ahora: true });
+});
