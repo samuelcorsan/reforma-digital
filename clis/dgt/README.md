@@ -15,8 +15,9 @@ respuestas sobre ZBE son orientativas: DATEX no recoge los permisos de residente
 Tiene servidor MCP propio, `dgt mcp` (se instala con el extra `mcp`), con 15 herramientas de solo lectura. Un agente lo
 arranca en local con `{"command": "dgt", "args": ["mcp"]}`.
 
-Ninguna orden cambia nada en un servicio: solo leen. `dgt watch --webhook` envía por POST las incidencias nuevas a la URL
-que indique la persona, y `dgt camaras --download` guarda las imágenes en la carpeta que se le pase.
+Ninguna orden cambia nada en la DGT ni en otro servicio. La única que envía datos fuera de la máquina es
+`dgt watch --webhook`, que manda por POST las incidencias nuevas a la URL que indique la persona. `dgt camaras --download`
+guarda las imágenes en la carpeta que se le pase.
 
 ## Solape con `packages/mcp`
 
