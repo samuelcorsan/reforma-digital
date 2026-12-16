@@ -22,3 +22,11 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/dgt/upstream"]
+	path = clis/dgt/upstream
+	url = https://github.com/Jotis86/dgt_cli.git
+	branch = main
+[submodule "clis/naturgy/upstream"]
+	path = clis/naturgy/upstream
+	url = https://github.com/Jotis86/naturgy_cli.git
+	branch = main
