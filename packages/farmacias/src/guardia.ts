@@ -103,10 +103,9 @@ async function deAyerAunAbiertas(
   return [out, null];
 }
 
-/** `ahora` es la hora de pared de Madrid, 'AAAA-MM-DDTHH:MM:SS'. */
 export async function guardia(
   args: { provincia?: string; municipio?: string; fecha?: string },
-  ctx: Contexto & { ahora: string },
+  ctx: Contexto,
 ) {
   const municipio = (args.municipio ?? '').trim() || null;
   let p;

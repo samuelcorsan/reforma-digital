@@ -1,8 +1,7 @@
 // Madrid (madrid.py y cofm.py). La capital, con los datos abiertos del Ayuntamiento (origen: Colegio de Farmacéuticos
 // de Madrid, CC BY 4.0): el CSV trae todo el año, solo de la capital, y la farmacia viene como número, sin nombre. El
-// resto de la Comunidad, con el buscador del Colegio, solo para hoy.
+// resto de la Comunidad, con el buscador del Colegio, solo para hoy (y, de madrugada, las de ayer que siguen abiertas).
 
-import { addDays } from '@reforma-digital/renfe/time';
 import {
   type Adaptador,
   cacheado,
@@ -11,6 +10,7 @@ import {
   delMunicipio,
   dosHoras,
   farmacia,
+  instante,
   pedirJson,
   tramo,
   type Obj,
@@ -71,18 +71,27 @@ export const madrid: Adaptador = {
   provincias: ['28'],
   async consultar(ctx, prov, dia, municipio) {
     if (municipio && !coincide(municipio, 'Madrid')) {
-      // De madrugada el Colegio sigue publicando la guardia que empezó ayer: también se acepta ayer, para las que
-      // siguen abiertas.
-      if (dia !== ctx.hoy && dia !== addDays(ctx.hoy, -1))
+      if (dia !== ctx.hoy)
         throw new SinCobertura(
           'Fuera de Madrid capital, el Colegio solo publica las guardias de hoy.',
         );
       const datos = await pedirJson(ctx, COFM_API, COFM);
+      // Valen también las que empezaron ayer y siguen abiertas: dos días seguidos de guardia salen en un solo tramo, y
+      // pasada la medianoche el Colegio tarda en publicar las de hoy. Hasta entonces no se puede decir que en un
+      // municipio no haya ninguna.
+      const todas = noVacia(delColegio(datos), COFM);
+      const deHoy = todas.some((f) => f.horario.inicio!.startsWith(dia));
       const [suyas, avisos] = delMunicipio(
-        noVacia(delColegio(datos), COFM).filter((f) => f.horario.inicio!.startsWith(dia)),
+        todas.filter(({ horario: h }) => h.inicio!.startsWith(dia) || instante(h.fin!) > ctx.ahora),
         municipio,
         prov.codigo,
       );
+      if (!deHoy && !suyas.length)
+        throw new SinCobertura('El Colegio todavía no ha publicado las guardias que empiezan hoy.');
+      if (!deHoy)
+        avisos.push(
+          'El Colegio todavía no ha publicado las guardias que empiezan hoy: solo salen las que empezaron ayer y siguen abiertas.',
+        );
       return {
         farmacias: suyas,
         fuente: { nombre: COFM, url: prov.guardias_url },

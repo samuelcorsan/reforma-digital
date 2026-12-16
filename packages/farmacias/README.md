@@ -35,6 +35,11 @@ responde algo que no se sabe leer. Si la web no responde, es un error, nunca una
 
 Diferencias deliberadas con la CLI:
 
+- Castelló de la Plana y Ares del Maestrat se relacionan con los nombres que usa su fuente («Castellón», «Ares del
+  Maestre»): la CLI responde que no hay ninguna de guardia.
+- Pasada la medianoche, los datos abiertos de Castellón todavía traen las guardias de ayer: se pregunta entonces al
+  Colegio, en vez de darlas como de hoy.
+- En la Comunidad de Madrid, fuera de la capital, salen también las guardias que empezaron ayer y siguen abiertas.
 - Las listas que cambian poco (el CSV anual de Madrid, el calendario de Álava, los formularios) se guardan en
   memoria, no en disco. Si renovarlas falla, se devuelve el error en vez de la copia caducada.
 - Un 404 de la API de Castilla-La Mancha es un error `upstream`, como en las demás fuentes, y no `not_found`.

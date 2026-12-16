@@ -6,8 +6,11 @@ import { addDays } from '@reforma-digital/renfe/time';
 import { upstream, usage } from './errores';
 import { buscarMunicipio, norm } from './territorio';
 
-/** Lo que una consulta necesita de fuera: la red y la hora, para poder fijarlas en los tests. */
-export type Contexto = { fetch: Fetch; hoy: string };
+/**
+ * Lo que una consulta necesita de fuera: la red y la hora, para poder fijarlas en los tests. `ahora` es la hora de pared
+ * de Madrid, 'AAAA-MM-DDTHH:MM:SS'.
+ */
+export type Contexto = { fetch: Fetch; hoy: string; ahora: string };
 
 const USER_AGENT = 'reforma-digital/farmacias (+https://reforma-digital.es/mcp/farmacias)';
 const PLAZO = 20_000;
@@ -263,6 +266,7 @@ const ALIAS: Record<string, string> = {
   '03|el castell de guadalest': 'Guadalest',
   '03|l atzubia': 'Adsubia',
   '03|la vall de gallinera': 'Vall de Gallinera',
+  '12|ares del maestrat': 'Ares del Maestre',
   '12|castello de la plana': 'Castellón',
 };
 

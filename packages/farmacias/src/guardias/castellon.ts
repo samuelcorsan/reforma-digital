@@ -1,5 +1,5 @@
 // Provincia de Castellón (castellon.py): datos abiertos de la Diputación (Opendatasoft, CC BY) para hoy y, para otras
-// fechas, el buscador del Colegio.
+// fechas o si el fichero aún es el de ayer, el buscador del Colegio.
 
 import {
   type Adaptador,
@@ -23,9 +23,11 @@ const COLEGIO_URL = 'https://www.cofcastellon.org/Farmacias';
 const COLEGIO = 'Colegio Oficial de Farmacéuticos de Castellón';
 
 function filas(contenido: Uint8Array, dia: string) {
-  return csv(new TextDecoder().decode(contenido)).map((r) => {
+  return csv(new TextDecoder().decode(contenido)).flatMap((r) => {
     const horario = (r.horario ?? '').trim();
-    const sinFecha = /^\d\d\//.test(horario) ? horario.slice(10).trim() : horario;
+    const conFecha = /^\d\d\//.test(horario);
+    if (conFecha && horario.slice(0, 10) !== ddmmaaaa(dia)) return [];
+    const sinFecha = conFecha ? horario.slice(10).trim() : horario;
     const coord = r.coordenadas ?? '';
     const coma = coord.indexOf(',');
     return farmacia({
@@ -67,9 +69,11 @@ function delColegio(datos: unknown, dia: string) {
 export const castellon: Adaptador = {
   provincias: ['12'],
   async consultar(ctx, prov, dia, municipio) {
-    const hoy = dia === ctx.hoy;
-    const farmacias = hoy
-      ? filas(await bytes(ctx, CSV_URL, FUENTE), dia)
+    // De madrugada el fichero de la Diputación todavía trae las guardias de ayer: entonces, como en otras fechas, se
+    // pregunta al Colegio.
+    const abiertos = dia === ctx.hoy ? filas(await bytes(ctx, CSV_URL, FUENTE), dia) : [];
+    const farmacias = abiertos.length
+      ? abiertos
       : delColegio(
           await pedirJson(
             ctx,
@@ -83,7 +87,7 @@ export const castellon: Adaptador = {
           ),
           dia,
         );
-    const fuente = hoy
+    const fuente = abiertos.length
       ? { nombre: FUENTE, url: CSV_URL, licencia: 'CC BY' }
       : { nombre: COLEGIO, url: prov.guardias_url };
     const [suyas, avisos] = delMunicipio(noVacia(farmacias, fuente.nombre), municipio, prov.codigo);

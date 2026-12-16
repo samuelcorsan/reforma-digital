@@ -163,3 +163,47 @@ it('finds Castelló de la Plana under the name the Diputación uses', async () =
   });
   expect(r.farmacias![0]).toMatchObject({ municipio: 'Castellón', abierta_ahora: true });
 });
+
+// Capturas en vivo del 17/12/2026 a las 00:07, recortadas y sin los nombres de los titulares. Aquí la CLI (cd9d111) falla.
+it('does not pass off the Castellón file of yesterday as today', async () => {
+  const { fetch, pedidas } = red({ 'dipcas.opendatasoft.com': 'castellon_2026-12-16.csv' });
+  await expect(
+    guardia(
+      { municipio: 'Castelló de la Plana' },
+      { fetch, hoy: '2026-12-17', ahora: '2026-12-17T00:07:00' },
+    ),
+  ).rejects.toMatchObject({ code: 'upstream' });
+  expect(pedidas.at(-1)).toContain('cofcastellon.org');
+});
+
+it('shows the Madrid shifts still open before the Colegio publishes today', async () => {
+  const { fetch } = red({ 'www.cofm.es': 'cofm_2026-12-17_madrugada.json' });
+  const ctx = { fetch, hoy: '2026-12-17', ahora: '2026-12-17T00:07:00' };
+  const r = await guardia({ provincia: '28', municipio: 'Getafe' }, ctx);
+  expect(r).toMatchObject({ cobertura: 'turnos', total: 1 });
+  expect(r.farmacias![0]).toMatchObject({
+    municipio: 'GETAFE',
+    horario: { inicio: '2026-12-16T09:30', fin: '2026-12-17T09:30' },
+    abierta_ahora: true,
+  });
+  expect('avisos' in r && r.avisos.join()).toContain('todavía no ha publicado');
+  // Sin las de hoy, un municipio sin ninguna abierta, o cualquiera pasadas las 9:30, es «no lo sé».
+  for (const consulta of [
+    guardia({ provincia: '28', municipio: 'Aranjuez' }, ctx),
+    guardia({ provincia: '28', municipio: 'Getafe' }, { ...ctx, ahora: '2026-12-17T09:45:00' }),
+  ])
+    expect(await consulta).toMatchObject({ cobertura: 'enlace_oficial', farmacias: null });
+});
+
+it('keeps a Madrid pharmacy on duty two days in a row, published as one shift from yesterday', async () => {
+  const { fetch } = red({ 'www.cofm.es': 'cofm_2026-12-17.json' });
+  const r = await guardia(
+    { provincia: '28', municipio: 'Getafe' },
+    { fetch, hoy: '2026-12-17', ahora: '2026-12-17T14:10:00' },
+  );
+  expect(r).toMatchObject({ cobertura: 'turnos', total: 1 });
+  expect(r.farmacias![0]).toMatchObject({
+    horario: { inicio: '2026-12-16T09:30', fin: '2026-12-18T09:30' },
+    abierta_ahora: true,
+  });
+});
