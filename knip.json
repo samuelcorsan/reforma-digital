@@ -1,7 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "treatConfigHintsAsErrors": true,
-  "ignore": ["clis/*/upstream/**"],
+  "ignoreIssues": { "clis/*/upstream/**": ["unlisted"] },
   "workspaces": {
     ".": {
       "entry": ["scripts/lib/flow.ts"],
