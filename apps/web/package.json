@@ -12,6 +12,7 @@
     "@reforma-digital/alsa": "workspace:*",
     "@reforma-digital/db": "workspace:*",
     "@reforma-digital/design": "workspace:*",
+    "@reforma-digital/farmacias": "workspace:*",
     "@reforma-digital/mcp": "workspace:*",
     "@reforma-digital/renfe": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
