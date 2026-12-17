@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/embalses/upstream"]
+	path = clis/embalses/upstream
+	url = https://github.com/AbrahamCete/embalses-cli.git
+	branch = main
