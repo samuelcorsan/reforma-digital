@@ -207,3 +207,11 @@ it('keeps a Madrid pharmacy on duty two days in a row, published as one shift fr
     abierta_ahora: true,
   });
 });
+
+// Sintético: la captura de Getafe del 15/12 con una guardia más que empieza al día siguiente.
+it('does not show a Madrid Colegio shift that starts tomorrow as one of today', async () => {
+  const { fetch } = red({ 'cofm.es/rest/farmacias': 'cofm_getafe_con_manana.json' });
+  const r = await guardia({ provincia: '28', municipio: 'Getafe' }, { fetch, ...tarde });
+  expect(r.farmacias!.map((f) => f.id_fuente)).not.toContain('99999');
+  expect(r).toMatchObject({ total: 1 });
+});

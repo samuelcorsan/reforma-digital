@@ -82,7 +82,11 @@ export const madrid: Adaptador = {
       const todas = noVacia(delColegio(datos), COFM);
       const deHoy = todas.some((f) => f.horario.inicio!.startsWith(dia));
       const [suyas, avisos] = delMunicipio(
-        todas.filter(({ horario: h }) => h.inicio!.startsWith(dia) || instante(h.fin!) > ctx.ahora),
+        todas.filter(
+          ({ horario: h }) =>
+            h.inicio!.slice(0, 10) <= dia &&
+            (h.inicio!.startsWith(dia) || instante(h.fin!) > ctx.ahora),
+        ),
         municipio,
         prov.codigo,
       );
