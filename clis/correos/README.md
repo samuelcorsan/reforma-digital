@@ -17,9 +17,12 @@ de 250 ms entre peticiones). Un agente lo arranca en local con `{"command": "cor
 ## Límites y privacidad
 
 - El endpoint `localizador.correos.es` no está documentado como API pública estable y puede cambiar sin aviso.
-- Correos devuelve HTTP 200 incluso cuando el código no existe o aún no se ha escaneado (`error.codError != "0"`): la
+  `CORREOS_BASE_URL` está restringido a hosts loopback (`localhost`, `127.0.0.1`, `::1`) solo para pruebas locales con
+  servidor mock.
+- Correos devuelve HTTP 200 incluso cuando el código no existe o aún no se ha escaneado (`error.codError == "3"`): la
   CLI lo separa devolviendo código de salida `3` (`not_found`) y, en MCP, `{"found": false}` sin fallar como error
-  técnico.
+  técnico. Otros `codError` distintos de `"0"` o eventos con fecha ilegible se devuelven como `upstream_error` (código
+  `1`) sin descartar eventos silenciosamente.
 - Los códigos de evento (`codEvento`) no reconocidos nunca se adivinan: se devuelven como `status: "unknown"` con
   `known_status: false`, conservando `raw_status_code` y `raw_status`.
 - Ante errores transitorios `5xx`/red reintenta como máximo una vez; ante `403` o `429` se detiene inmediatamente sin
@@ -28,8 +31,9 @@ de 250 ms entre peticiones). Un agente lo arranca en local con `{"command": "cor
   casos de éxito (entregado, oficina `nom_codired`, Correos Express `X*`) se prueban con fixtures anonimizadas basadas
   en capturas reales de `ha-parcel-integrations/ha-correos` (MIT).
 - La traza pública de Correos no incluye ventana estimada de entrega (ETA).
-- Aunque el acceso no requiere cuenta, un código de seguimiento puede considerarse dato personal; se recomienda usarlo
-  en local y no registrar códigos de terceros en servidores compartidos sin política de retención.
+- Aunque el acceso no requiere cuenta, un código de seguimiento puede considerarse dato personal; además `--raw` /
+  `include_raw` devuelve el sobre original de Correos, que puede incluir `nombre_cliente`. Se recomienda usarlo en local
+  y no registrar códigos de terceros en servidores compartidos sin política de retención.
 
 ## Solapes
 
@@ -39,5 +43,6 @@ No hay otro servidor de Correos ni Correos Express en `packages/`.
 
 `upstream/` tiene correos-cli en el último commit revisado. Lo que instala cada persona lo decide su README, así que
 fusionar una PR que mueve `upstream/` no cambia nada para quien la usa. Al revisar un bump de Dependabot, comprueba
-que `listTools()` en `internal/mcp/server.go` mantiene solo herramientas de solo lectura y que `go.mod` sigue sin
-dependencias inesperadas.
+que `listTools()` y `handleToolCall()` en `internal/mcp/server.go`, junto con los métodos y el host en
+`internal/correos/client.go`, mantienen solo consultas de solo lectura y que `go.mod` sigue sin dependencias
+inesperadas.
