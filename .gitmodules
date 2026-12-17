@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/rtve/upstream"]
+	path = clis/rtve/upstream
+	url = https://github.com/AbrahamCete/rtve-cli.git
+	branch = main
