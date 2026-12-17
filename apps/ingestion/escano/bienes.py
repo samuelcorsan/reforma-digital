@@ -18,6 +18,7 @@ from .config import BASE, DATOS, LEGISLATURA
 from .red import descargar
 
 FICHERO = DATOS / "bienes.json"
+ESTADO = DATOS / "bienes-estado.json"
 MESES = {
     "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
     "julio": 7, "agosto": 8, "septiembre": 9, "octubre": 10, "noviembre": 11, "diciembre": 12,
@@ -114,28 +115,33 @@ def _pdf_a_texto(datos: bytes, paginas: int = 4) -> str:
 
 
 def actualizar(legislatura: int = LEGISLATURA) -> dict[str, list[dict]]:
-    """Descarga los números de la Serie D de la legislatura y se queda con los índices de bienes."""
+    """Descarga los números nuevos de la Serie D y añade sus índices a los ya leídos."""
+    # El estado solo vale si el volcado anterior sigue ahí; si no, se relee la Serie D entera.
+    estado = json.loads(ESTADO.read_text()) if ESTADO.exists() and FICHERO.exists() else {"hasta": 0}
+    datos = leer() if estado["hasta"] else {}
     filas: list[dict] = []
     # Como `diario.nuevos_diarios`: se toleran huecos y se para tras tres números seguidos sin publicar.
-    huecos, numero = 0, 1
+    huecos, numero = 0, estado["hasta"] + 1
     while huecos < 3:
         url = f"{BASE}/public_oficiales/L{legislatura}/CONG/BOCG/D/BOCG-{legislatura}-D-{numero}.PDF"
-        datos = descargar(url)
-        if datos is None:
+        pdf = descargar(url)
+        if pdf is None:
             huecos += 1
         else:
-            huecos = 0
-            texto = _pdf_a_texto(datos)
+            huecos, estado["hasta"] = 0, numero
+            texto = _pdf_a_texto(pdf)
             if "Declaración de bienes" in texto:
                 leidas = leer_indice(texto, url)
                 if not leidas:  # sin aviso, un índice ilegible parecería que no hay declaraciones
                     print(f"  {url}: no se ha podido leer el índice de declaraciones de bienes")
                 filas += leidas
         numero += 1
-    datos_agrupados = agrupar(filas)
+    for nombre, nuevas in agrupar(filas).items():
+        datos.setdefault(nombre, []).extend(nuevas)
     FICHERO.parent.mkdir(parents=True, exist_ok=True)
-    FICHERO.write_text(json.dumps(datos_agrupados, ensure_ascii=False, indent=1, sort_keys=True))
-    return datos_agrupados
+    FICHERO.write_text(json.dumps(datos, ensure_ascii=False, indent=1, sort_keys=True))
+    ESTADO.write_text(json.dumps(estado, indent=1))
+    return datos
 
 
 def leer() -> dict[str, list[dict]]:

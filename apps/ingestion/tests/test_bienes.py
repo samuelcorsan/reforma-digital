@@ -1,8 +1,10 @@
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from escano import bienes
 from escano.bienes import agrupar, clave, fecha_de, leer_indice
 
 # Filas extraídas del PDF real del BOCG-15-D-591 (índice en la página 3): los puntos guía cambian
@@ -81,6 +83,37 @@ def test_una_racha_larga_de_espacios_no_cuelga_el_regex():
     )
     filas = leer_indice(texto, URL)
     assert [(f["nombre"], f["pagina"]) for f in filas] == [("Taibo Monelos, Diego", 14)]
+
+
+def test_reanuda_desde_el_ultimo_numero_y_conserva_lo_anterior(tmp_path, monkeypatch):
+    monkeypatch.setattr(bienes, "FICHERO", tmp_path / "bienes.json")
+    monkeypatch.setattr(bienes, "ESTADO", tmp_path / "bienes-estado.json")
+    previa = {
+        "Serrano Martínez, Juan Francisco": [
+            {"tipo": "Declaración inicial", "expediente": "005/000237/0000", "pagina": 4,
+             "fecha": "2026-09-01", "url": f"{URL}#page=4"}
+        ]
+    }
+    bienes.FICHERO.write_text(json.dumps(previa))
+    bienes.ESTADO.write_text(json.dumps({"hasta": 590}))
+    pedidas = []
+
+    def descargar(url):
+        numero = int(url.rsplit("-", 1)[-1].split(".")[0])
+        pedidas.append(numero)
+        return b"%PDF" if numero == 591 else None
+
+    monkeypatch.setattr(bienes, "descargar", descargar)
+    monkeypatch.setattr(
+        bienes, "_pdf_a_texto",
+        lambda _: "Declaración de bienes y rentas\n"
+        "TABOADELA ÁLVAREZ, Obdulia (GS) (núm. expte. 005/000247/0003) 2....................... 9\n",
+    )
+    datos = bienes.actualizar()
+    assert pedidas == [591, 592, 593, 594]
+    assert datos["Serrano Martínez, Juan Francisco"] == previa["Serrano Martínez, Juan Francisco"]
+    assert datos["Taboadela Álvarez, Obdulia"][0]["expediente"] == "005/000247/0003"
+    assert json.loads(bienes.ESTADO.read_text()) == {"hasta": 591}
 
 
 def test_agrupa_por_nombre_y_la_clave_pliega_tildes():
