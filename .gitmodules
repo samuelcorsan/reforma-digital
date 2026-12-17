@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/reve/upstream"]
+	path = clis/reve/upstream
+	url = https://github.com/AbrahamCete/reve-cli.git
+	branch = main
