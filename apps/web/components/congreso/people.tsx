@@ -217,6 +217,20 @@ export async function People({
                 ))}
               </Section>
             )}
+            {extra.bienes?.length ? (
+              <Section title="Declaración de bienes y rentas">
+                <ul className="list-none p-0 [&_li]:py-2 [&_li]:border-b [&_li]:border-b-border">
+                  {extra.bienes.map((b) => (
+                    <li key={`${b.expediente}-${b.pagina}`}>
+                      <a href={b.url} target="_blank" rel="noopener noreferrer">
+                        {b.tipo}
+                        {b.fecha ? ` · ${date(b.fecha)}` : ''} · Pág. {b.pagina}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            ) : null}
           </>
         )}
         <Section title="Cómo votó">
