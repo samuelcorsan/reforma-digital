@@ -11,6 +11,8 @@ sites/extranjeria/fixtures/*.html
 sites/dni/fixtures/real-*.html
 sites/hacienda/fixtures/*.html
 sites/registro-asociaciones/fixtures/*.html
+# Respuestas capturadas de las webs de guardias (packages/farmacias): se conservan tal cual
+packages/farmacias/testdata/
 .astro
 # Foto de los presupuestos generada por packages/mcp/scripts/presupuestos.ts (22 MB en una línea por año)
 packages/mcp/data/presupuestos/

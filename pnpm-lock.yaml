@@ -154,6 +154,9 @@ importers:
       '@reforma-digital/design':
         specifier: workspace:*
         version: link:../../packages/design
+      '@reforma-digital/farmacias':
+        specifier: workspace:*
+        version: link:../../packages/farmacias
       '@reforma-digital/mcp':
         specifier: workspace:*
         version: link:../../packages/mcp
@@ -293,6 +296,18 @@ importers:
       '@reforma-digital/government':
         specifier: workspace:*
         version: link:../government
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.5
+
+  packages/farmacias:
+    dependencies:
+      '@reforma-digital/mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      '@reforma-digital/renfe':
+        specifier: workspace:*
+        version: link:../renfe
       zod:
         specifier: 'catalog:'
         version: 4.6.5
