@@ -30,11 +30,12 @@ MINUS = "a-záéíóúüñàèìòùïç"
 # reales —GSUMAR, GJxCAT, GMx, GEH Bildu, GV (EAJ-PNV)— no caben en una clase acotada y no se usa),
 # el tipo puede venir como superíndice pegado a «)» y los puntos guía tienen longitud variable.
 # Entre palabras de un nombre partido se admite un solo salto de línea (sin línea en blanco de por
-# medio: eso separaría un título como «ÍNDICE» de la primera fila).
-SEP = r"(?:[ \t]+|\n(?![ \t]*\n)[ \t]*)"
+# medio: eso separaría un título como «ÍNDICE» de la primera fila). Un carácter por vuelta: con
+# `[ \t]+` dentro del grupo repetido, una racha larga de espacios cuesta tiempo exponencial.
+SEP = r"(?:[ \t]|\n(?![ \t]*\n))"
 RE_FILA = re.compile(
     rf"(?P<apellidos>[{MAYUS}](?:[{MAYUS}'’\-\u2010\u2011]|{SEP})+?),\s*(?P<nombre>[{MAYUS}{MINUS}](?:[{MAYUS}{MINUS}'’\-\u2010\u2011]|{SEP})+?)"
-    rf"\s*\([\s\S]+?\)\s*\(núm\.\s*expte\.\s*(?P<exp>005/[\d/]+)\)\s*(?P<tipo>[012⁰¹²])\s*(?:\.[ \t.]*)?\s*(?P<pagina>\d+)(?=[ \t]*(?:\n|\Z))"
+    rf"\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*\(núm\.\s*expte\.\s*(?P<exp>005/[\d/]+)\)\s*(?P<tipo>[012⁰¹²])\s*(?:\.[ \t.]*)?\s*(?P<pagina>\d+)(?=[ \t]*(?:\n|\Z))"
 )
 RE_TITULO_INDICE = re.compile(r"(?m)^[ \t]*ÍNDICE[ \t]*$")
 # En la portada «Serie D:» y «GENERAL» pueden ir en líneas (o columnas) distintas, y en las páginas

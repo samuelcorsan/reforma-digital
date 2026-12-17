@@ -5,7 +5,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from escano.bienes import agrupar, clave, fecha_de, leer_indice
 
-# Filas extraídas del PDF real del BOCG-15-D-591 (índice en la página 2): los puntos guía cambian
+# Filas extraídas del PDF real del BOCG-15-D-591 (índice en la página 3): los puntos guía cambian
 # de longitud según la página. En la portada, «Serie D:» y «GENERAL» van en dos líneas.
 TEXTO = """CONGRESO DE LOS DIPUTADOS XV LEGISLATURA
 Serie D:
@@ -57,6 +57,30 @@ def test_grupos_largos_una_fila_partida_y_caracteres():
     assert filas[0]["pagina"] == 7
     assert filas[1]["tipo"] == "Declaración inicial"
     assert filas[2]["tipo"] == "Declaración final" and filas[2]["pagina"] == 9
+
+
+def test_una_fila_que_no_encaja_no_se_come_la_siguiente():
+    # Si `pdftotext` sube el superíndice a la línea anterior, la fila de Serrano ya no encaja: no
+    # debe estirarse hasta el expediente y la página de Taboadela.
+    texto = (
+        "SERRANO MARTÍNEZ, Juan Francisco (GS) 1\n"
+        "(núm. expte. 005/000237/0001)............ 4\n"
+        "TABOADELA ÁLVAREZ, Obdulia (GS) (núm. expte. 005/000247/0003) 2....................... 9\n"
+    )
+    filas = leer_indice(texto, URL)
+    assert [f["nombre"] for f in filas] == ["Taboadela Álvarez, Obdulia"]
+    assert filas[0]["expediente"] == "005/000247/0003" and filas[0]["pagina"] == 9
+
+
+def test_una_racha_larga_de_espacios_no_cuelga_el_regex():
+    # Con `[ \t]+` dentro del grupo repetido, esta racha cuesta tiempo exponencial y la ingesta
+    # se queda colgada; con un carácter por vuelta es lineal.
+    texto = (
+        "GENERAL" + " " * 200 + "\n\n"
+        "TAIBO MONELOS, Diego (GS) (núm. expte. 005/000411/0000) 0..................................  14\n"
+    )
+    filas = leer_indice(texto, URL)
+    assert [(f["nombre"], f["pagina"]) for f in filas] == [("Taibo Monelos, Diego", 14)]
 
 
 def test_agrupa_por_nombre_y_la_clave_pliega_tildes():
