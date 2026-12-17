@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/qedu/upstream"]
+	path = clis/qedu/upstream
+	url = https://github.com/AbrahamCete/qedu-cli.git
+	branch = main
