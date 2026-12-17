@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/aena/upstream"]
+	path = clis/aena/upstream
+	url = https://github.com/AbrahamCete/aena-cli.git
+	branch = main
