@@ -35,10 +35,14 @@ nunca intenta saltarse CAPTCHAs ni protecciones anti-bot.
   UTC explícito para no mezclar días UTC con husos peninsulares/canarios ni invertir la hora
   repetida de cambio horario. `hourly` filtra horas pasadas y análisis por defecto (`--all` /
   `include_past: true` para ver toda la corrida).
-- **Datos ausentes y códigos de salida**: nunca fabrica ceros ante `"None"`, `null` o vacío; omite
-  segundas mareas inexistentes (`date: "0"`), descarta lecturas con `averia: true` o `factor <= 0`,
-  separa coordenadas de estación de las lecturas reales y devuelve salida `3` solo ante ausencia
-  afirmativa o ambigüedad (un HTTP `500` de Portus para un ID de estación inexistente se mantiene en
+- **Datos ausentes y códigos de salida**: nunca fabrica ceros ante `"None"`, `null` o vacío ni
+  trata un `estado` ausente o `null` como `0` (activa); solo omite segundas mareas ausentes con el
+  marcador esperado (`date: "0"` o vacío sin nivel) y falla con salida `1` ante mareas o marcas
+  temporales ilegibles, `modelo` vacío o inválido en previsión horaria, catálogos vacíos (`[]`) o
+  `GENERAL_ERROR` de SIMO. Descarta lecturas con `averia: true` o `factor <= 0`, separa coordenadas
+  de estación de las lecturas reales y devuelve salida `3` estrictamente ante ausencia afirmativa o
+  ambigüedad (catálogo cargado sin coincidencia, estación inactiva con `datos: []` o sin lecturas
+  útiles, o corrida horaria sin horas futuras; un HTTP `404` o `500` de Portus/SIMO se mantiene en
   salida `1`).
 - Ante errores transitorios `5xx`/red reintenta como máximo una vez respetando `Retry-After` en 503
   cuando cabe en el presupuesto; ante `403` o `429` clasifica en cabeceras y se detiene sin
