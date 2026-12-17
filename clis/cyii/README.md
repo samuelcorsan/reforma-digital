@@ -1,0 +1,13 @@
+# cyii-cli
+
+[cyii-cli](https://github.com/michelgoni/cyii-cli), de michelgoni (MIT): archiva el consumo de agua, las lecturas del contador y las facturas del Canal de Isabel II en un SQLite local y los consulta desde la terminal, con salida JSON y códigos de salida estables. La Oficina Virtual es un portal privado con reCAPTCHA Enterprise: el CLI no pide ni guarda la contraseña y no automatiza el login, solo reutiliza la cookie de una sesión ya abierta en el navegador. Es de solo lectura contra el portal: no paga, no tramita, no comunica lecturas ni cambia contratos. Necesita Python 3.9 o posterior, no tiene dependencias y funciona en macOS y Linux; para usarla, instálala como dice su README.
+
+`consumption` suma el consumo de un rango sin red, `audit` compara cada factura con el consumo medido de su periodo (marca desviaciones de más del 5 %) y `leaks` busca consumo nocturno continuo entre las 02:00 y las 05:00. Los huecos del portal no se rellenan: salen como `s/d` o `insufficient` en vez de un dato inventado. Los JSON de `audit` y `leaks` llevan el número de contrato: resúmelos con el alias.
+
+La sesión es el único paso humano: `cyii auth grab` lee las cookies del portal de un Chrome con el depurador abierto en local y `cyii auth set` las lee de stdin. Se validan contra la zona privada antes de guardarlas y viven en `session.json` con permisos `0600` (en macOS `~/Library/Application Support/cyii/`; en Linux `$XDG_CONFIG_HOME/cyii/`, por defecto `~/.config/cyii/`). El portal corta la sesión a los 45-50 minutos (medido), así que hay que capturar y usar en el mismo rato. El archivo vive en `~/cyii-data/` (`cyii.db` 0600 e `invoices/`). Todo el tráfico va por HTTPS al dominio del portal, con un límite de 1 petición por segundo y 20 por minuto; los detalles de TLS y same-origin están en su `SECURITY.md`.
+
+Tiene servidor MCP propio: `cyii mcp` habla por stdio (JSON-RPC 2.0, solo biblioteca estándar) y sirve cuatro herramientas de solo lectura sobre el archivo local: `consumption`, `audit`, `leaks` y `contracts`. No usan red ni sesión y devuelven la misma envoltura que `--json`. Un agente lo arranca en local con `{"command": "cyii", "args": ["mcp"]}`.
+
+Según [`clis/README.md`](../README.md), se ejecuta solo en local: usa la cuenta de la persona y la web no tiene servidor MCP del Canal de Isabel II. No hay otro servidor de la misma fuente en `packages/`. El modelo de seguridad y la vía para avisar de un fallo están en su `SECURITY.md`.
+
+`upstream/` tiene cyii-cli en el último commit revisado (v0.6.0). Lo que instala cada persona lo decide su README, así que fusionar una PR que mueve `upstream/` no cambia nada para quien lo usa.
