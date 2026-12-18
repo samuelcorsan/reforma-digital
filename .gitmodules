@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/ign-geodesia/upstream"]
+	path = clis/ign-geodesia/upstream
+	url = https://github.com/AbrahamCete/ign-geodesia-cli.git
+	branch = main
