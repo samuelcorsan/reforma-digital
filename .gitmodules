@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/senado/upstream"]
+	path = clis/senado/upstream
+	url = https://github.com/AbrahamCete/senado-cli.git
+	branch = main
