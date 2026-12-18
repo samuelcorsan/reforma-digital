@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import modoValleEscena from './escenas/modo-valle.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,21 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'modo-valle',
+    name: 'Tarifas energéticas del mercado libre',
+    category: 'consumo',
+    ambito: { tipo: 'estatal' },
+    logo: { src: '/mcp/modo-valle.svg' },
+    escena: modoValleEscena,
+    summary:
+      'Las comercializadoras y tarifas domésticas de energía del mercado libre en España, con datos abiertos de Modo Valle sobre el censo de la CNMC: precios de energía y potencia, permanencia, compensación de excedentes y estimación de coste anual.',
+    examples: [
+      '¿Qué tarifas de luz fijas sin permanencia son las más baratas para 4,6 kW y 3.500 kWh al año?',
+      '¿Qué tarifas domésticas publica Octopus Energy y cuánto paga por excedentes solares?',
+      'Busca comercializadoras por CIF o marca comercial y muestra sus tarifas activas',
     ],
   },
 ];
