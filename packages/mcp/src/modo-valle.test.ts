@@ -37,10 +37,13 @@ describe('servidor MCP de Modo Valle (proxy)', () => {
     expect(json.result.tools.map((t) => t.name)).toEqual([
       'search_retailers',
       'get_retailer',
-      'search_tariffs',
-      'get_tariff',
-      'estimate_annual_cost',
       'dataset_info',
+      'search_electricity_tariffs',
+      'get_electricity_tariff',
+      'estimate_annual_electricity_cost',
+      'search_gas_tariffs',
+      'get_gas_tariff',
+      'estimate_annual_gas_cost',
     ]);
   });
 
@@ -136,7 +139,7 @@ describe('servidor MCP de Modo Valle (proxy)', () => {
       jsonrpc: '2.0',
       id: 4,
       method: 'tools/call',
-      params: { name: 'search_tariffs', arguments: { pricing_type: 'fixed' } },
+      params: { name: 'search_electricity_tariffs', arguments: { pricing_type: 'fixed' } },
     });
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({

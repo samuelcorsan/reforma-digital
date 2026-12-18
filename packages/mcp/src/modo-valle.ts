@@ -1,5 +1,5 @@
 // Proxy MCP sin estado hacia Modo Valle (https://mcp.modovalle.app), el dataset abierto (CC BY 4.0)
-// de comercializadoras y tarifas domésticas de electricidad del mercado libre en España.
+// de comercializadoras y tarifas domésticas de electricidad y gas del mercado libre en España.
 // Las definiciones de `tools/list` se sirven en local para que el catálogo y los tests no dependan
 // de red al arrancar o compilar; `initialize`, `tools/call` y el resto se reenvían tal cual.
 import { z } from 'zod';
@@ -18,7 +18,7 @@ const TOOLS = [
     name: 'search_retailers',
     title: 'Search retailers',
     description:
-      'Search Spanish electricity retailers by name, tax id (NIF/CIF) or commercial brand name, case- and accent-insensitive. Optional filters: sells_to_households and status.',
+      'Search Spanish electricity and gas retailers by name, tax id (NIF/CIF) or commercial brand name, case- and accent-insensitive. Optional filters: energy, sells_to_households and status.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -27,6 +27,12 @@ const TOOLS = [
           minLength: 1,
           description:
             'Text to look for in the retailer name, tax id (NIF/CIF) or commercial brand name.',
+        },
+        energy: {
+          type: 'string',
+          enum: ['electricity', 'gas', 'both'],
+          description:
+            "Filter by energy supply: 'electricity', 'gas' or 'both' (retailers in both CNMC censuses).",
         },
         sells_to_households: {
           type: 'string',
@@ -57,7 +63,7 @@ const TOOLS = [
     name: 'get_retailer',
     title: 'Get retailer',
     description:
-      'Return the full published record of one retailer by its id (slug) or tax id (NIF/CIF), together with its published household tariffs.',
+      'Return the full published record of one electricity and/or gas retailer by its id (slug) or tax id (NIF/CIF), together with its electricity_tariffs and gas_tariffs summaries.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -72,8 +78,19 @@ const TOOLS = [
     annotations: READ_ONLY_EXTERNAL,
   },
   {
-    name: 'search_tariffs',
-    title: 'Search tariffs',
+    name: 'dataset_info',
+    title: 'Dataset info',
+    description:
+      'Describe the bundled Modo Valle dataset: electricity and gas retailer and tariff counts, data commit, date, CC BY 4.0 licence and disclaimer.',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'search_electricity_tariffs',
+    title: 'Search electricity tariffs',
     description:
       'List household electricity tariffs published by Spanish retailers, with filters for retailer, brand, pricing type, permanence and solar surplus compensation.',
     inputSchema: {
@@ -130,22 +147,24 @@ const TOOLS = [
     annotations: READ_ONLY_EXTERNAL,
   },
   {
-    name: 'get_tariff',
-    title: 'Get tariff',
+    name: 'get_electricity_tariff',
+    title: 'Get electricity tariff',
     description:
-      'Return the full published record of one household tariff by retailer_id and tariff_id, including evidence URLs, dates and quotes.',
+      'Return the full published record of one household electricity tariff by retailer_id and tariff_id, including evidence URLs, dates and quotes.',
     inputSchema: {
       type: 'object',
       properties: {
         retailer_id: {
           type: 'string',
           minLength: 1,
-          description: 'Retailer id (slug), as returned by search_tariffs or get_retailer.',
+          description:
+            'Retailer id (slug), as returned by search_electricity_tariffs or get_retailer.',
         },
         tariff_id: {
           type: 'string',
           minLength: 1,
-          description: 'Tariff id (slug), as returned by search_tariffs or get_retailer.',
+          description:
+            'Tariff id (slug), as returned by search_electricity_tariffs or get_retailer.',
         },
       },
       required: ['retailer_id', 'tariff_id'],
@@ -153,8 +172,8 @@ const TOOLS = [
     annotations: READ_ONLY_EXTERNAL,
   },
   {
-    name: 'estimate_annual_cost',
-    title: 'Estimate annual cost',
+    name: 'estimate_annual_electricity_cost',
+    title: 'Estimate annual electricity cost',
     description:
       'Estimate and rank the annual cost of household electricity tariffs for a given contracted power and annual consumption (total or split by P1/P2/P3).',
     inputSchema: {
@@ -218,7 +237,7 @@ const TOOLS = [
           type: 'integer',
           minimum: 1,
           maximum: 100,
-          description: 'Maximum number of ranked results to return (1-100). Default 20.',
+          description: 'Maximum number of results to return (1-100). Default 20.',
         },
         offset: {
           type: 'integer',
@@ -231,13 +250,135 @@ const TOOLS = [
     annotations: READ_ONLY_EXTERNAL,
   },
   {
-    name: 'dataset_info',
-    title: 'Dataset info',
+    name: 'search_gas_tariffs',
+    title: 'Search gas tariffs',
     description:
-      'Describe the bundled Modo Valle dataset: retailer and tariff counts, data commit, date, CC BY 4.0 licence and disclaimer.',
+      'List household natural gas tariffs published by Spanish retailers, with filters for retailer, brand, toll band (RL.1, RL.2, RL.3), pricing type, status and permanence.',
     inputSchema: {
       type: 'object',
-      properties: {},
+      properties: {
+        retailer_id: {
+          type: 'string',
+          description: 'Only gas tariffs of this retailer id (slug).',
+        },
+        brand: {
+          type: 'string',
+          description: 'Only gas tariffs sold under this commercial brand name.',
+        },
+        toll: {
+          type: 'string',
+          enum: ['rl1', 'rl2', 'rl3'],
+          description: 'Only gas tariffs with a published band for this domestic toll.',
+        },
+        pricing_type: {
+          type: 'string',
+          enum: ['regulated_tur', 'fixed', 'indexed', 'flat_fee'],
+          description: 'Filter by pricing type.',
+        },
+        status: {
+          type: 'string',
+          enum: ['active', 'discontinued', 'unknown'],
+          description: 'Filter by tariff status.',
+        },
+        permanence: {
+          type: 'boolean',
+          description: 'Filter by lock-in (permanencia).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum number of results to return (1-100). Default 20.',
+        },
+        offset: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Number of matching results to skip, for paging. Default 0.',
+        },
+      },
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'get_gas_tariff',
+    title: 'Get gas tariff',
+    description:
+      'Return the full published record of one household natural gas tariff by retailer_id and tariff_id, including prices per toll band, evidence URLs, dates and brand details.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        retailer_id: {
+          type: 'string',
+          minLength: 1,
+          description: 'Retailer id (slug), as returned by search_gas_tariffs or get_retailer.',
+        },
+        tariff_id: {
+          type: 'string',
+          minLength: 1,
+          description: 'Gas tariff id (slug), as returned by search_gas_tariffs or get_retailer.',
+        },
+      },
+      required: ['retailer_id', 'tariff_id'],
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'estimate_annual_gas_cost',
+    title: 'Estimate annual gas cost',
+    description:
+      'Estimate and rank the annual cost of household natural gas tariffs for a given annual consumption, with the toll band (RL.1, RL.2, RL.3) auto-selected from annual_kwh unless forced.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        annual_kwh: {
+          type: 'number',
+          description: 'Annual natural gas consumption in kWh, e.g. 3500.',
+        },
+        toll: {
+          type: 'string',
+          enum: ['rl1', 'rl2', 'rl3'],
+          description: 'Domestic gas toll band. Auto-selected from annual_kwh when omitted.',
+        },
+        include_taxes: {
+          type: 'boolean',
+          description:
+            'Include the hydrocarbon tax (IEH) and 21 % VAT in the annual total. Default false.',
+        },
+        territory: {
+          type: 'string',
+          enum: ['peninsula_balears'],
+          description: 'Tax territory for piped natural gas. Default peninsula_balears.',
+        },
+        retailer_id: {
+          type: 'string',
+          description: 'Only gas tariffs of this retailer id (slug).',
+        },
+        brand: {
+          type: 'string',
+          description: 'Only gas tariffs sold under this commercial brand name.',
+        },
+        pricing_type: {
+          type: 'string',
+          enum: ['regulated_tur', 'fixed'],
+          description: 'Filter by pricing type.',
+        },
+        permanence: {
+          type: 'boolean',
+          description: 'Filter by lock-in (permanencia).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum number of results to return (1-100). Default 20.',
+        },
+        offset: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Number of ranked results to skip, for paging. Default 0.',
+        },
+      },
+      required: ['annual_kwh'],
     },
     annotations: READ_ONLY_EXTERNAL,
   },
