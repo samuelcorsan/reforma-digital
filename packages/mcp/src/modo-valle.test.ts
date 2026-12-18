@@ -41,9 +41,6 @@ describe('servidor MCP de Modo Valle (proxy)', () => {
       'search_electricity_tariffs',
       'get_electricity_tariff',
       'estimate_annual_electricity_cost',
-      'search_gas_tariffs',
-      'get_gas_tariff',
-      'estimate_annual_gas_cost',
     ]);
   });
 
