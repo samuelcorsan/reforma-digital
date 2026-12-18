@@ -22,3 +22,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/natura2000/upstream"]
+	path = clis/natura2000/upstream
+	url = https://github.com/AbrahamCete/natura2000-cli.git
+	branch = main
