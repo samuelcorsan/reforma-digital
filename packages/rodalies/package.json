@@ -1,0 +1,16 @@
+{
+  "name": "@reforma-digital/rodalies",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "@reforma-digital/mcp": "workspace:*",
+    "@rodalies-radar/core": "0.1.5"
+  }
+}

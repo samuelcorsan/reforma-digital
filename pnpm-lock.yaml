@@ -160,6 +160,9 @@ importers:
       '@reforma-digital/renfe':
         specifier: workspace:*
         version: link:../../packages/renfe
+      '@reforma-digital/rodalies':
+        specifier: workspace:*
+        version: link:../../packages/rodalies
       '@tailwindcss/postcss':
         specifier: 'catalog:'
         version: 4.3.3
@@ -353,6 +356,18 @@ importers:
       '@reforma-digital/government':
         specifier: workspace:*
         version: link:../government
+
+  packages/rodalies:
+    dependencies:
+      '@modelcontextprotocol/server':
+        specifier: 'catalog:'
+        version: 2.4.0
+      '@reforma-digital/mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      '@rodalies-radar/core':
+        specifier: 0.1.5
+        version: 0.1.5
 
   packages/runtime:
     dependencies:
@@ -2362,6 +2377,12 @@ packages:
     engines: { node: '>=20' }
     hasBin: true
 
+  '@rodalies-radar/core@0.1.5':
+    resolution:
+      {
+        integrity: sha512-xn2EJsV3DOl0n7Xh8l5HI4ow/s2IJXZXbkmkp8hiceEk5Wh7iyIn5ItFFh/Uj49XFg0AyGDOUO6YmNYUE1OA4w==,
+      }
+
   '@rolldown/binding-android-arm-eabi@1.2.11':
     resolution:
       {
@@ -3985,6 +4006,12 @@ packages:
       picomatch:
         optional: true
 
+  fflate@0.8.3:
+    resolution:
+      {
+        integrity: sha512-tbZNuJrLwGUp3zshBtdy4W+ORxZuIh8a5ilyIEQDC5rY1f3U20JMry0Ll3WBzU58EZKsEuJFXhb5gwv8CsPvgA==,
+      }
+
   figures@6.1.0:
     resolution:
       {
@@ -4757,6 +4784,12 @@ packages:
       }
     engines: { node: '>=22' }
 
+  long@5.3.2:
+    resolution:
+      {
+        integrity: sha512-mNAgZ1GmyNhD7AuqnTG3/VQ26o760+ZYBPKjPvugO8+nLbYfX6TVpJPseBvopbdY+qpZ/lKUnmEc1LeZYS3QAA==,
+      }
+
   lru-cache@11.5.3:
     resolution:
       {
@@ -5365,6 +5398,13 @@ packages:
       {
         integrity: sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg==,
       }
+
+  protobufjs@8.8.1:
+    resolution:
+      {
+        integrity: sha512-d9e9179bjXSJdpJ3+R9fP8hzXsnKLyxTjHLG1dUzje8a27pPyXCe6PrcRtgx2rjoM3IZzHd2vAs+6J/BsO1k7Q==,
+      }
+    engines: { node: '>=12.0.0' }
 
   proxy-addr@2.0.8:
     resolution:
@@ -7349,6 +7389,11 @@ snapshots:
     dependencies:
       playwright: 1.63.0
 
+  '@rodalies-radar/core@0.1.5':
+    dependencies:
+      fflate: 0.8.3
+      protobufjs: 8.8.1
+
   '@rolldown/binding-android-arm-eabi@1.2.11':
     optional: true
 
@@ -8185,6 +8230,8 @@ snapshots:
     optionalDependencies:
       picomatch: 4.0.7
 
+  fflate@0.8.3: {}
+
   figures@6.1.0:
     dependencies:
       is-unicode-supported: 2.1.0
@@ -8581,6 +8628,8 @@ snapshots:
       string-width: 8.3.0
       strip-ansi: 7.2.0
       wrap-ansi: 10.0.2
+
+  long@5.3.2: {}
 
   lru-cache@11.5.3: {}
 
@@ -8989,6 +9038,10 @@ snapshots:
       sisteransi: 1.0.5
 
   property-information@7.2.0: {}
+
+  protobufjs@8.8.1:
+    dependencies:
+      long: 5.3.2
 
   proxy-addr@2.0.8:
     dependencies:
