@@ -11,6 +11,6 @@
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "@reforma-digital/mcp": "workspace:*",
-    "@rodalies-radar/core": "0.1.4"
+    "@rodalies-radar/core": "0.1.5"
   }
 }

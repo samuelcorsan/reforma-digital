@@ -366,8 +366,8 @@ importers:
         specifier: workspace:*
         version: link:../mcp
       '@rodalies-radar/core':
-        specifier: 0.1.4
-        version: 0.1.4
+        specifier: 0.1.5
+        version: 0.1.5
 
   packages/runtime:
     dependencies:
@@ -2377,10 +2377,10 @@ packages:
     engines: { node: '>=20' }
     hasBin: true
 
-  '@rodalies-radar/core@0.1.4':
+  '@rodalies-radar/core@0.1.5':
     resolution:
       {
-        integrity: sha512-FMTwVB6hwwm9arxkxj9E7GJTm5o69WHKQUI1zTGUSI4y42jld8Oh75bith1uu8bq31lZYCToxEgFgAb9vigbDw==,
+        integrity: sha512-xn2EJsV3DOl0n7Xh8l5HI4ow/s2IJXZXbkmkp8hiceEk5Wh7iyIn5ItFFh/Uj49XFg0AyGDOUO6YmNYUE1OA4w==,
       }
 
   '@rolldown/binding-android-arm-eabi@1.2.11':
@@ -7389,7 +7389,7 @@ snapshots:
     dependencies:
       playwright: 1.63.0
 
-  '@rodalies-radar/core@0.1.4':
+  '@rodalies-radar/core@0.1.5':
     dependencies:
       fflate: 0.8.3
       protobufjs: 8.8.1
