@@ -41,7 +41,90 @@ describe('servidor MCP de Modo Valle (proxy)', () => {
       'search_electricity_tariffs',
       'get_electricity_tariff',
       'estimate_annual_electricity_cost',
+      'search_gas_tariffs',
+      'get_gas_tariff',
+      'estimate_annual_gas_cost',
+      'estimate_annual_dual_cost',
     ]);
+  });
+
+  it('describe las herramientas de gas y de luz y gas con sus parámetros obligatorios', async () => {
+    const mcp = createModoValleMcp(vi.fn<typeof fetch>(), 'https://example.test/mcp');
+    const response = await post(mcp, { jsonrpc: '2.0', id: 1, method: 'tools/list' });
+    const json = (await response.json()) as {
+      result: {
+        tools: {
+          name: string;
+          annotations: { readOnlyHint: boolean };
+          inputSchema: {
+            properties: Record<string, { enum?: readonly string[]; maximum?: number }>;
+            required?: readonly string[];
+          };
+        }[];
+      };
+    };
+    const tool = (name: string) => json.result.tools.find((t) => t.name === name)!;
+
+    const search = tool('search_gas_tariffs');
+    expect(search.inputSchema.required).toBeUndefined();
+    expect(search.inputSchema.properties.toll?.enum).toEqual(['rl1', 'rl2', 'rl3']);
+    expect(search.inputSchema.properties.pricing_type?.enum).toEqual([
+      'regulated_tur',
+      'fixed',
+      'indexed',
+      'flat_fee',
+    ]);
+
+    expect(tool('get_gas_tariff').inputSchema.required).toEqual(['retailer_id', 'tariff_id']);
+
+    const gas = tool('estimate_annual_gas_cost');
+    expect(gas.inputSchema.required).toEqual(['annual_kwh']);
+    expect(gas.inputSchema.properties.territory?.enum).toEqual(['peninsula_balears']);
+    expect(gas.inputSchema.properties.pricing_type?.enum).toEqual(['regulated_tur', 'fixed']);
+
+    const dual = tool('estimate_annual_dual_cost');
+    expect(dual.inputSchema.required).toEqual([
+      'power_p1_kw',
+      'annual_electricity_kwh',
+      'annual_gas_kwh',
+    ]);
+    expect(dual.inputSchema.properties.gas_toll?.enum).toEqual(['rl1', 'rl2', 'rl3']);
+    expect(dual.inputSchema.properties.limit?.maximum).toBe(50);
+
+    for (const t of [search, tool('get_gas_tariff'), gas, dual]) {
+      expect(t.annotations.readOnlyHint).toBe(true);
+    }
+  });
+
+  it.each([
+    ['search_gas_tariffs', { toll: 'rl2', pricing_type: 'fixed', permanence: false }],
+    ['get_gas_tariff', { retailer_id: 'octopus-energy', tariff_id: 'octopus-gas' }],
+    ['estimate_annual_gas_cost', { annual_kwh: 9000, include_taxes: true }],
+    [
+      'estimate_annual_dual_cost',
+      { power_p1_kw: 4.6, annual_electricity_kwh: 3500, annual_gas_kwh: 9000, gas_toll: 'rl2' },
+    ],
+  ])('reenvía tools/call de %s con sus argumentos tal cual', async (name, args) => {
+    const upstream = {
+      jsonrpc: '2.0',
+      id: 8,
+      result: { content: [{ type: 'text', text: '{"results":[]}' }] },
+    };
+    const fetchMock = vi.fn<typeof fetch>(async () => Response.json(upstream));
+    const mcp = createModoValleMcp(fetchMock, 'https://example.test/mcp');
+    const payload = {
+      jsonrpc: '2.0',
+      id: 8,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    };
+
+    const response = await post(mcp, payload);
+    expect(response.status).toBe(200);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(init?.body).toBe(JSON.stringify(payload));
+    expect(await response.json()).toEqual(upstream);
   });
 
   it('reenvía initialize y las cabeceras MCP al servidor remoto', async () => {

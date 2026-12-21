@@ -372,11 +372,13 @@ const servidores: Servidor[] = [
     logo: { src: '/mcp/modo-valle.svg' },
     escena: modoValleEscena,
     summary:
-      'Las comercializadoras y tarifas domésticas de energía del mercado libre en España, con datos abiertos de Modo Valle sobre el censo de la CNMC: precios de energía y potencia, permanencia, compensación de excedentes y estimación de coste anual.',
+      'Las comercializadoras y tarifas domésticas de luz y gas del mercado libre en España, con datos abiertos de Modo Valle sobre el censo de la CNMC: precios de energía y potencia, peajes de gas RL.1 a RL.3, permanencia, compensación de excedentes y estimación del coste anual de luz, de gas o de ambos juntos.',
     examples: [
       '¿Qué tarifas de luz fijas sin permanencia son las más baratas para 4,6 kW y 3.500 kWh al año?',
       '¿Qué tarifas domésticas publica Octopus Energy y cuánto paga por excedentes solares?',
       'Busca comercializadoras por CIF o marca comercial y muestra sus tarifas activas',
+      '¿Qué tarifa de gas sale más barata para 9.000 kWh al año?',
+      '¿Me sale mejor contratar luz y gas con la misma comercializadora o por separado?',
     ],
   },
 ];

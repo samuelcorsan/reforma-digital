@@ -249,6 +249,214 @@ const TOOLS = [
     },
     annotations: READ_ONLY_EXTERNAL,
   },
+  {
+    name: 'search_gas_tariffs',
+    title: 'Search gas tariffs',
+    description:
+      'List household natural gas tariffs published by Spanish retailers, with filters for retailer, brand, toll band (RL.1, RL.2, RL.3), pricing type, status and permanence.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        retailer_id: {
+          type: 'string',
+          description: 'Only gas tariffs of this retailer id (slug).',
+        },
+        brand: {
+          type: 'string',
+          description: 'Only gas tariffs sold under this commercial brand name.',
+        },
+        toll: {
+          type: 'string',
+          enum: ['rl1', 'rl2', 'rl3'],
+          description: 'Only gas tariffs with a published band for this domestic toll.',
+        },
+        pricing_type: {
+          type: 'string',
+          enum: ['regulated_tur', 'fixed', 'indexed', 'flat_fee'],
+          description: 'Filter by pricing type.',
+        },
+        status: {
+          type: 'string',
+          enum: ['active', 'discontinued', 'unknown'],
+          description: 'Filter by tariff status.',
+        },
+        permanence: {
+          type: 'boolean',
+          description: 'Filter by lock-in (permanencia).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum number of results to return (1-100). Default 20.',
+        },
+        offset: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Number of matching results to skip, for paging. Default 0.',
+        },
+      },
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'get_gas_tariff',
+    title: 'Get gas tariff',
+    description:
+      'Return the full published record of one household natural gas tariff by retailer_id and tariff_id, including prices per toll band, evidence URLs, dates and brand details.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        retailer_id: {
+          type: 'string',
+          minLength: 1,
+          description: 'Retailer id (slug), as returned by search_gas_tariffs or get_retailer.',
+        },
+        tariff_id: {
+          type: 'string',
+          minLength: 1,
+          description: 'Gas tariff id (slug), as returned by search_gas_tariffs or get_retailer.',
+        },
+      },
+      required: ['retailer_id', 'tariff_id'],
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'estimate_annual_gas_cost',
+    title: 'Estimate annual gas cost',
+    description:
+      'Estimate and rank the annual cost of household natural gas tariffs for a given annual consumption, with the toll band (RL.1, RL.2, RL.3) auto-selected from annual_kwh unless forced.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        annual_kwh: {
+          type: 'number',
+          description: 'Annual natural gas consumption in kWh, e.g. 3500.',
+        },
+        toll: {
+          type: 'string',
+          enum: ['rl1', 'rl2', 'rl3'],
+          description: 'Domestic gas toll band. Auto-selected from annual_kwh when omitted.',
+        },
+        include_taxes: {
+          type: 'boolean',
+          description:
+            'Include the hydrocarbon tax (IEH) and 21 % VAT in the annual total. Default false.',
+        },
+        territory: {
+          type: 'string',
+          enum: ['peninsula_balears'],
+          description: 'Tax territory for piped natural gas. Default peninsula_balears.',
+        },
+        retailer_id: {
+          type: 'string',
+          description: 'Only gas tariffs of this retailer id (slug).',
+        },
+        brand: {
+          type: 'string',
+          description: 'Only gas tariffs sold under this commercial brand name.',
+        },
+        pricing_type: {
+          type: 'string',
+          enum: ['regulated_tur', 'fixed'],
+          description: 'Filter by pricing type.',
+        },
+        permanence: {
+          type: 'boolean',
+          description: 'Filter by lock-in (permanencia).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 100,
+          description: 'Maximum number of results to return (1-100). Default 20.',
+        },
+        offset: {
+          type: 'integer',
+          minimum: 0,
+          description: 'Number of ranked results to skip, for paging. Default 0.',
+        },
+      },
+      required: ['annual_kwh'],
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
+  {
+    name: 'estimate_annual_dual_cost',
+    title: 'Estimate annual dual (electricity + gas) cost',
+    description:
+      'Compare the combined annual cost of household electricity (2.0TD) and natural gas (RL.1, RL.2, RL.3): the cheapest separate pair against the best pair per retailer, including its electricity + gas bundles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        power_p1_kw: {
+          type: 'number',
+          description: 'Contracted electricity power in period P1 (punta), in kW, e.g. 4.6.',
+        },
+        power_p2_kw: {
+          type: 'number',
+          description: 'Contracted power in period P2 (valle), in kW. Defaults to power_p1_kw.',
+        },
+        annual_electricity_kwh: {
+          type: 'number',
+          description: 'Total annual electricity consumption in kWh.',
+        },
+        p1_kwh: {
+          type: 'number',
+          description: 'Annual electricity consumption in period P1 (punta), in kWh.',
+        },
+        p2_kwh: {
+          type: 'number',
+          description: 'Annual electricity consumption in period P2 (llano), in kWh.',
+        },
+        p3_kwh: {
+          type: 'number',
+          description: 'Annual electricity consumption in period P3 (valle), in kWh.',
+        },
+        annual_gas_kwh: {
+          type: 'number',
+          description: 'Total annual natural gas consumption in kWh, e.g. 3500.',
+        },
+        gas_toll: {
+          type: 'string',
+          enum: ['rl1', 'rl2', 'rl3'],
+          description: 'Domestic gas toll band. Auto-selected from annual_gas_kwh when omitted.',
+        },
+        territory: {
+          type: 'string',
+          enum: ['peninsula_balears'],
+          description:
+            'Tax territory for electricity and piped natural gas. Default peninsula_balears.',
+        },
+        include_taxes: {
+          type: 'boolean',
+          description:
+            'Include electricity and gas taxes and VAT in the annual totals. Default false.',
+        },
+        retailer_id: {
+          type: 'string',
+          description: 'Only tariffs of this retailer id (slug).',
+        },
+        brand: {
+          type: 'string',
+          description: 'Only tariffs sold under this commercial brand name.',
+        },
+        permanence: {
+          type: 'boolean',
+          description: 'Filter by lock-in (permanencia).',
+        },
+        limit: {
+          type: 'integer',
+          minimum: 1,
+          maximum: 50,
+          description: 'Maximum number of same-retailer pairs to return (1-50). Default 10.',
+        },
+      },
+      required: ['power_p1_kw', 'annual_electricity_kwh', 'annual_gas_kwh'],
+    },
+    annotations: READ_ONLY_EXTERNAL,
+  },
 ] as const;
 
 function parseEnvelope(body: string) {
