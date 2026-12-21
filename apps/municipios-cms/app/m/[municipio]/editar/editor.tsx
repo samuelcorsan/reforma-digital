@@ -12,7 +12,7 @@ import {
   type Media,
 } from '@reforma-digital/municipios';
 import { Blocks } from '@reforma-digital/municipios/blocks';
-import { save } from '../actions';
+import { save } from '../../../actions';
 
 type Block = NonNullable<Page['blocks']>[number];
 type Links = Extract<Block, { blockType: 'enlaces' }>['items'];
@@ -94,12 +94,14 @@ export default function Editor({
   version,
   pages,
   library,
+  municipio,
   origin,
 }: {
   initial: Page;
   version: number;
   pages: Page[];
   library: Media[];
+  municipio: string;
   origin: string;
 }) {
   const [page, setPage] = useState(initial);
@@ -136,7 +138,7 @@ export default function Editor({
       );
       return;
     }
-    start(async () => setError(await save({ page: parsed.data, version, action })));
+    start(async () => setError(await save(municipio, { page: parsed.data, version, action })));
   }
   return (
     <>
@@ -180,9 +182,12 @@ export default function Editor({
               <h1>{page.title}</h1>
               <p>{page.summary}</p>
               {settings?.image && (
-                <img src={'/archivos/' + settings.image.filename} alt={settings.image.alt} />
+                <img
+                  src={'/m/' + municipio + '/archivos/' + settings.image.filename}
+                  alt={settings.image.alt}
+                />
               )}
-              <Blocks page={page} pages={pages} previewOrigin={origin} />
+              <Blocks page={page} pages={pages} preview={{ origin, municipio }} />
               {settings && <p>{contactLines(settings)}</p>}
             </div>
           </article>

@@ -13,3 +13,7 @@ Cada ayuntamiento mantiene la información de su municipio y dirige a los vecino
 **Publicación**. Conjunto de páginas y archivos públicos que se consultan juntos en el **portal municipal**. Una edición pendiente de revisión queda en borrador.
 
 **Revisión**. Copia fechada de una ficha guardada por un editor. Se puede recuperar en el historial sin modificar la publicación actual.
+
+**Cuenta municipal**. Identidad de una persona en un solo ayuntamiento. El mismo correo puede tener cuentas con contraseñas, sesiones y permisos independientes en varios ayuntamientos.
+
+**Dominio del portal**. Nombre por el que los vecinos llegan a la publicación de un ayuntamiento. Cada dominio sirve un único portal.

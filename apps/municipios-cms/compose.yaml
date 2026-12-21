@@ -1,4 +1,4 @@
-name: municipios-${MUNICIPIO:?Indica un municipio}
+name: reforma-municipios
 services:
   db:
     image: postgres:17

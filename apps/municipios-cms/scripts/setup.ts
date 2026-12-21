@@ -1,38 +1,86 @@
+import { readFile } from 'node:fs/promises';
+import { Pool } from 'pg';
 import { getMigrations } from 'better-auth/db/migration';
 import { z } from 'zod';
-import { id } from '@reforma-digital/municipios/project';
-import { checkSite, db, transaction } from '../db';
-import { auth } from '../auth';
+import { id, project } from '@reforma-digital/municipios/project';
+import { db, transaction } from '../db';
+import { sql } from 'kysely';
+import { auth, authOptions } from '../auth';
 
+const connectionString = process.env.MUNICIPIOS_ADMIN_DATABASE_URL;
+if (!connectionString) throw Error('Indica la conexión de administración para preparar la base');
+if (!process.env.MUNICIPIO) throw Error('Indica el municipio');
+if (!process.env.MUNICIPIOS_ORIGIN) throw Error('Indica el origen público del municipio');
+const { origin } = project();
+if (origin === process.env.BETTER_AUTH_URL)
+  throw Error('El CMS y el portal necesitan orígenes diferentes');
+const hostname = z
+  .string()
+  .regex(/^[a-z0-9-]+(?:\.[a-z0-9-]+)*$/)
+  .parse(new URL(origin).hostname);
+const admin = new Pool({ connectionString });
 try {
-  await transaction(async (client) => {
-    await client.query(
-      'CREATE TABLE IF NOT EXISTS instalacion (unica boolean PRIMARY KEY DEFAULT true CHECK (unica), municipio text NOT NULL, generada jsonb)',
-    );
-    await client.query('INSERT INTO instalacion(municipio) VALUES ($1) ON CONFLICT DO NOTHING', [
-      id,
-    ]);
-    await checkSite(client);
-    await client.query(`CREATE TABLE IF NOT EXISTS revisiones (
-    slug text NOT NULL, version integer NOT NULL, action text NOT NULL CHECK(action IN ('borrador','publicar','retirar')),
-    body jsonb NOT NULL, author text NOT NULL, created timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY(slug,version)
+  const migrations = await getMigrations(
+    { ...authOptions, database: admin },
+    { throwOnUnsafe: true },
   );
-  CREATE TABLE IF NOT EXISTS archivos (
-    filename text PRIMARY KEY, metadata jsonb NOT NULL, data bytea NOT NULL, created timestamptz NOT NULL DEFAULT now()
-  )`);
-  });
-  const migrations = await getMigrations(auth().options, { throwOnUnsafe: true });
   await migrations.runMigrations();
-  if (!(await db().query('SELECT 1 FROM "user" LIMIT 1')).rowCount) {
+  const owner = await admin.connect();
+  try {
+    await owner.query('BEGIN');
+    const role = await owner.query(
+      "SELECT rolsuper,rolbypassrls FROM pg_roles WHERE rolname='municipios_app'",
+    );
+    if (!role.rowCount) {
+      const password = z
+        .string()
+        .regex(/^[a-f0-9]{32,}$/)
+        .parse(process.env.CMS_DB_PASSWORD);
+      const result = await owner.query<{ statement: string }>(
+        "SELECT format('CREATE ROLE municipios_app LOGIN PASSWORD %L', $1::text) as statement",
+        [password],
+      );
+      const command = result.rows[0];
+      if (!command) throw Error('No se pudo preparar el rol');
+      await owner.query(command.statement);
+    } else if (role.rows.some((r) => r.rolsuper || r.rolbypassrls))
+      throw Error('El rol de aplicación debe respetar las políticas de filas');
+    await owner.query(
+      "SELECT set_config('app.municipio',$1,true),set_config('app.origen',$2,true),set_config('app.dominio',$3,true)",
+      [id, origin, hostname],
+    );
+    await owner.query(await readFile(new URL('./schema.sql', import.meta.url), 'utf8'));
+    const registered = await owner.query(
+      `INSERT INTO portales(municipio,origen,dominio) VALUES ($1,$2,$3)
+    ON CONFLICT(municipio) DO UPDATE SET origen=excluded.origen,
+    pendiente=CASE WHEN portales.origen<>excluded.origen THEN now() ELSE portales.pendiente END,
+    solicitada=portales.solicitada+(portales.origen<>excluded.origen)::int
+    WHERE portales.dominio=excluded.dominio`,
+      [id, origin, hostname],
+    );
+    if (!registered.rowCount) throw Error('Este portal ya tiene otro dominio');
+    await owner.query('COMMIT');
+  } catch (error) {
+    await owner.query('ROLLBACK');
+    throw error;
+  } finally {
+    owner.release();
+  }
+
+  await auth(db(), id).api.getSession({ headers: new Headers() });
+  await transaction(id, async (client) => {
+    const admins =
+      await sql`SELECT 1 FROM "user" WHERE role='admin' AND banned IS NOT TRUE LIMIT 1`.execute(
+        client,
+      );
+    if (admins.rows.length) return;
     const email = z.email().parse(process.env.CMS_ADMIN_EMAIL);
     const password = z.string().min(12).max(128).parse(process.env.CMS_ADMIN_PASSWORD);
-    await auth().api.createUser({
+    await auth(client, id).api.createUser({
       body: { email, password, name: 'Administración', role: 'admin' },
     });
-    console.log('Primer administrador creado.');
-  }
-  console.log('Base municipal preparada.');
+  });
+  console.log('Portal preparado para ' + id);
 } finally {
-  await db().end();
+  await Promise.all([db().end(), admin.end()]);
 }

@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { project } from '@reforma-digital/municipios/project';
 import '@reforma-digital/design/municipios.css';
 import './editor.css';
 export const metadata = {
@@ -15,7 +14,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           <a href="/">
             Reforma Digital <span> / Municipios</span>
           </a>
-          <strong>{project().name}</strong>
+          <strong>Gestión municipal</strong>
         </header>
         <main>{children}</main>
       </body>

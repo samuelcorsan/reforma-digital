@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-const origin = 'http://127.0.0.1:3100';
+const origin = 'http://127.0.0.1:3100/m/higuera-de-albalat';
 
 test('el editor y su biblioteca requieren sesión', async ({ request }) => {
-  for (const path of ['/', '/editar', '/medios', '/usuarios', '/archivos/ejemplo.pdf']) {
+  for (const path of ['', '/editar', '/medios', '/usuarios', '/archivos/ejemplo.pdf']) {
     const page = await request.get(origin + path);
     expect(page.url()).toBe(origin + '/acceso');
   }
@@ -22,7 +22,7 @@ test('la vista previa conserva los bloques y detecta una edición concurrente', 
   await page.getByLabel('Contraseña').fill(password);
   await page.getByRole('button', { name: 'Entrar' }).click();
   await page.getByText('Nueva página').click();
-  const slug = 'borrador-' + randomUUID();
+  const slug = 'borrador-' + randomUUID() + '/ficha';
   await page.getByLabel('Título', { exact: true }).fill('Prueba editorial');
   await page.getByLabel('Dirección sin barra inicial').fill(slug);
   await page.getByLabel('Entradilla y descripción para buscadores').fill('Revisión de contenido');
@@ -32,6 +32,8 @@ test('la vista previa conserva los bloques y detecta una edición concurrente', 
   await page.getByRole('textbox', { name: 'Contenido', exact: true }).fill('Primera revisión');
   await button('Vista previa').click();
   await expect(page.getByText('Primera revisión')).toBeVisible();
+  await button('Publicar').click();
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('Falta la sección');
   await button('Guardar borrador').click();
   await expect(page.getByText(/Borrador guardado/)).toBeVisible();
   const url = origin + '/editar?slug=' + slug;

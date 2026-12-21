@@ -1,9 +1,9 @@
 ---
 name: create-municipality
-description: Añade una instalación municipal sin modificar el framework ni crear un workspace por municipio.
+description: Añade un portal a la instalación compartida sin modificar el framework ni crear un workspace por municipio.
 ---
 
-Verifica nombre, provincia y las dos URL HTTPS con el ayuntamiento. Elige un identificador en kebab-case y ejecuta `pnpm municipios:new villa-ejemplo "Villa Ejemplo" Cáceres https://villa.example.org https://sede.example.org` con esos datos. El comando debe rechazar colisiones. Cambia el origen en `config.json` antes de desplegar. Conserva la marca de propuesta independiente.
+Verifica nombre, provincia y las dos URL HTTPS con el ayuntamiento. Elige un identificador en kebab-case y ejecuta `pnpm municipios:new villa-ejemplo "Villa Ejemplo" Cáceres https://villa.example.org https://sede.example.org` con esos datos. El comando debe rechazar colisiones. Cambia el origen en `config.json` antes de desplegar. Registra un dominio exclusivo y crea un administrador propio con `pnpm municipios:setup` según `docs/municipios/README.md`. Conserva la marca de propuesta independiente.
 
 ## Aceptación
 

@@ -1,53 +1,66 @@
 # Arquitectura de Municipios
 
-## Una instalación por municipio
+## Una instalación para varios ayuntamientos
 
-Cada ayuntamiento tiene su propio PostgreSQL, usuarios, ficheros y salida estática. Supone actualizar varias instalaciones, pero evita mezclar permisos y borradores entre ayuntamientos. Un mismo código versionado sirve a todas. El identificador de instalación selecciona una carpeta de datos en `municipalities/`. Incorporar otra no cambia los paquetes ni los workspaces.
+Una VPS ejecuta cuatro servicios compartidos. El CMS atiende en un origen privado, PostgreSQL guarda los datos, el publicador procesa la cola y Nginx sirve cada portal por su dominio. El identificador estable de `municipalities/<id>/` selecciona la identidad y el tema. El registro `portales` vincula cada identificador a un único nombre de host, incluso si cambia el puerto. El operador registra dominios y prepara la base. El personal municipal solo gestiona su propio contenido y sus cuentas.
 
 ```mermaid
 flowchart LR
-  M[Configuración, tema, escudo y semilla] --> A[Astro]
-  M -->|importación inicial| P[Editor propio en español]
-  P --- D[(PostgreSQL y medios privados)]
-  D -->|solo versiones publicadas| V[Validación y proyección pública]
-  V --> A
-  S[Sol, React y bloques compartidos] --> A
-  S -->|vista previa privada| P
-  A --> H[HTML, Markdown, sitemap y llms.txt]
-  H --> I[Pagefind]
-  I --> W[Servidor estático]
-  W -->|enlace externo| E[Sede electrónica]
+  A["/m/higuera-de-albalat"] --> CMS[Editor propio]
+  B["/m/otro-municipio"] --> CMS
+  CMS -->|Transacción por municipio| PG[(PostgreSQL con RLS)]
+  PG -->|Cola por municipio| W[Publicador Astro y Pagefind]
+  M[Carpeta municipal y diseño compartido] --> W
+  W -->|Cambio atómico| H[Publicación de Higuera]
+  W -->|Cambio atómico| O[Otra publicación]
+  H --> N[Nginx]
+  O --> N
+  N -->|Dominio de Higuera| V[Vecinos de Higuera]
+  N -->|Otro dominio| F[Otros vecinos]
+  V -->|Enlace externo| E[Sede electrónica]
 ```
+
+## Cuentas y aislamiento
+
+Una cuenta pertenece a un municipio. Una persona puede usar el mismo correo con distintas contraseñas y funciones. Cada URL `/m/<id>` tiene su propia cookie de sesión y su propio contador de intentos. El servidor comprueba el identificador, la sesión, la vigencia de la cuenta y el permiso para la operación antes de usar los datos. Suspender una cuenta invalida sus sesiones en ese ayuntamiento.
+
+Se eligieron tablas compartidas con [seguridad por filas](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) para aplicar una sola migración. Cada transacción establece el municipio con [set_config local](https://www.postgresql.org/docs/17/functions-admin.html#FUNCTIONS-ADMIN-SET). Kysely permite a Better Auth y al editor compartir la conexión hasta el commit o el rollback. El rol de aplicación carece de privilegios de propietario y de `BYPASSRLS`. Sin contexto no ve filas de identidad, revisiones ni archivos. Las claves de correo, límite de intentos, versión y archivo incluyen el municipio. El registro y la cola son comunes, accesibles al servidor. El servidor, el operador y las configuraciones en disco son de confianza. Una credencial del servidor permitiría elegir cualquier contexto.
 
 ## Contrato editorial
 
 `packages/municipios` define en Zod el subconjunto público, los bloques, rutas y representaciones. La portada contiene el menú, el contacto y los destacados. Las demás páginas comparten dirección estable, clase editorial, resumen para buscadores, fuente, fecha y vigencia opcional. Una ficha de trámite agrupa instrucciones y documentos. Noticias, bandos y eventos alimentan listados por clase. El orden de los bloques decide la composición. El personal puede editar contenido y navegación sin escribir código. El administrador gestiona cuentas. Los editores revisan borradores con la vista previa autenticada y pueden publicar, restaurar versiones o retirar páginas.
 
-Los ficheros del CMS son privados. El generador copia solo los referenciados por una versión pública, con texto alternativo y atribución. No se exportan usuarios, historial ni campos internos. El escudo y tema pertenecen a la configuración de la instalación. Los componentes de `packages/design` comparten los tokens, fuentes y controles de Sol. Solo la búsqueda necesita hidratar React.
+Los ficheros del CMS son privados. El generador copia solo los referenciados por una versión pública, con texto alternativo y atribución. No se exportan usuarios, historial ni campos internos. El escudo y tema pertenecen a la configuración del municipio. Los componentes de `packages/design` comparten los tokens, fuentes y controles de Sol. Solo la búsqueda necesita hidratar React.
 
 ## Editor propio
 
-El panel usa Next.js y React del monorepo. Comparte las definiciones de contenido y los componentes de vista previa con Astro. Better Auth gestiona las sesiones y la autenticación del personal. El alta pública está cerrada. Cada acción comprueba la sesión y la base seleccionada. La gestión de cuentas exige el rol de administrador.
+El panel usa Next.js y React del monorepo. Comparte las definiciones de contenido y los componentes de vista previa con Astro. Better Auth gestiona las sesiones y la autenticación del personal. El alta pública está cerrada. Cada acción comprueba la sesión del municipio seleccionado. La gestión de cuentas exige el rol de administrador.
 
-Cada guardado añade una revisión JSONB con autor, fecha y versión. El editor avisa si alguien guardó otra versión mientras se editaba. Para el volumen de una instalación municipal serializamos los guardados en PostgreSQL, de modo que la validación de enlaces y la publicación ocurran en la misma transacción. La última revisión de cada dirección que pide publicar o retirar determina el estado público. Guardar otro borrador conserva la publicación anterior. Para restaurar una versión se elige en el historial y se guarda como revisión nueva.
+Cada guardado añade una revisión JSONB con autor, fecha y versión. El editor avisa si alguien guardó otra versión mientras se editaba. Bloqueamos la fila del portal durante el guardado, de modo que la validación de enlaces y la publicación ocurran en la misma transacción. La última revisión de cada dirección que pide publicar o retirar determina el estado público. Guardar otro borrador conserva la publicación anterior. Para restaurar una versión se elige en el historial y se guarda como revisión nueva.
 
 Los archivos inmutables de hasta 10 MB se guardan en la misma base, con una única copia de seguridad. Las fotos subidas se reescalan y convierten a WebP sin metadatos. Los PDF requieren revisión humana. Esta elección supone que la base y las copias crecen con la biblioteca. Únicamente la versión estática completa llega al volumen público.
 
 ## Publicación y disponibilidad
 
-Se descarta servir cada visita desde el CMS. La generación estática permite mantener el portal disponible cuando no hay base de datos. Una consulta periódica a PostgreSQL, desde un único proceso, evita perder cambios durante un reinicio o depender de un webhook externo. El coste es releer el pequeño catálogo y esperar el intervalo de sondeo y la compilación.
+Cada publicación o retirada incrementa un contador y marca el portal como pendiente en la misma transacción. Los borradores no entran en la cola. El publicador consulta el índice de pendientes cada tres segundos en lotes de hasta veinte. Varias solicitudes se agrupan en una compilación. Un bloqueo consultivo por ayuntamiento evita que coincidan dos generaciones del mismo portal. Un cambio recibido durante la compilación deja otra solicitud pendiente. Un fallo programa un nuevo intento tras treinta segundos y permite procesar el resto.
+
+El coste de publicar depende del tamaño del portal afectado. Las visitas y las búsquedas solo leen archivos estáticos. El publicador inicial trabaja en serie, de modo que un portal grande puede retrasar a otros. Hay que vigilar la antigüedad de la cola, la duración de las generaciones y el tamaño de las copias. Una caída de PostgreSQL afecta a todos los editores. Nginx conserva los portales publicados y devuelve 404 para dominios desconocidos. La disponibilidad del servidor estático y del disco sigue siendo compartida.
 
 ```mermaid
 flowchart TD
   A[Guardar en el editor] --> B{¿Cambió el contenido publicado?}
   B -->|No| C[Conservar versión]
   B -->|Sí| D[Validar datos, enlaces y medios]
-  D --> E[Compilar en directorio nuevo]
+  D --> Q[Encolar por municipio]
+  Q --> E[Compilar en directorio privado]
   E --> F[Generar índice y comprobar salidas]
   F -->|Correcto| G[Cambiar enlace current de forma atómica]
   D -->|Fallo| C
   E -->|Fallo| C
   F -->|Fallo| C
+  G --> J{¿Hay cambios posteriores?}
+  J -->|Sí| Q
+  J -->|No| L[Confirmar versión generada]
 ```
 
 La semilla se usa para la demostración y la primera importación. Un error del CMS nunca recurre a la semilla. Una página retirada desaparece de los listados automáticos, Markdown y búsqueda. Si un enlace editorial impide retirarla, hay que corregirlo antes de publicar. Se conserva la última versión correcta. HTML, Markdown, JSON-LD y búsqueda se derivan de la misma instantánea. Los enlaces absolutos permiten consultar las fuentes fuera del navegador. Un futuro MCP de lectura podría consumir el índice y las páginas Markdown sin acceso al CMS.

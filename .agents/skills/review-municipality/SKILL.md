@@ -3,7 +3,7 @@ name: review-municipality
 description: Revisa una implementación municipal antes de enseñarla o publicarla.
 ---
 
-Recorre inicio, trámites, contacto y turismo con teclado y en 390, 768 y 1440 px. Revisa resultados de axe, contraste, imágenes, pesos, enlaces y fuentes. Busca «instancia» en Higuera y compara la ficha con su Markdown y el índice. En una instancia local aislada guarda un borrador, publícalo, retíralo y detén el CMS.
+Recorre inicio, trámites, contacto y turismo con teclado y en 390, 768 y 1440 px. Revisa resultados de axe, contraste, imágenes, pesos, enlaces y fuentes. Busca «instancia» en Higuera y compara la ficha con su Markdown y el índice. En una instancia local aislada guarda un borrador, publícalo, retíralo y detén el CMS. Ejecuta `pnpm --dir apps/municipios-cms exec playwright test tests/municipios.spec.ts` con los dos municipios de prueba de `docs/municipios/README.md`. Verifica que retirar una ruta no cambia la misma ruta en otro dominio.
 
 ## Aceptación
 

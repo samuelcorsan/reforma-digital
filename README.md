@@ -42,7 +42,7 @@ Una interfaz más clara puede ahorrar dudas a quien hace un trámite, trabajo re
 
 ## Proyectos
 
-- [Reforma Digital Municipios](docs/municipios/README.md) permite editar y publicar un portal municipal autoalojado. Higuera de Albalat es la primera propuesta independiente.
+- [Reforma Digital Municipios](docs/municipios/README.md) permite gestionar varios portales en una instalación autoalojada con cuentas independientes por municipio. Higuera de Albalat es la primera propuesta independiente.
 - [El Congreso](https://reforma-digital.es/congreso) explica debates y votaciones con datos de Escaño Abierto.
 - [Elecciones](https://reforma-digital.es/elecciones) reúne resultados, encuestas y entrevistas.
 - [API pública](https://reforma-digital.es/developers/api) y [biblioteca MCP](https://reforma-digital.es/developers/mcp) para consultar y reutilizar datos.

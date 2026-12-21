@@ -7,7 +7,6 @@
 !packages/municipios/**
 !apps/municipios/**
 !apps/municipios-cms/**
-!municipalities/**
 **/node_modules
 **/.next
 **/.cache
