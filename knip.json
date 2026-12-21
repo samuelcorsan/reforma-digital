@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "entry": ["scripts/lib/flow.ts"],
-      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}", "!.claude/**"]
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}", "!.claude/**", "!clis/*/upstream/**"]
     },
     "apps/extension": {
       "entry": ["src/content.ts", "src/popup.tsx"]
