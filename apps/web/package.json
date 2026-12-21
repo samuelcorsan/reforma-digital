@@ -14,6 +14,7 @@
     "@reforma-digital/design": "workspace:*",
     "@reforma-digital/mcp": "workspace:*",
     "@reforma-digital/renfe": "workspace:*",
+    "@reforma-digital/rodalies": "workspace:*",
     "@tailwindcss/postcss": "catalog:",
     "@vercel/analytics": "2.0.1",
     "ai": "catalog:",
