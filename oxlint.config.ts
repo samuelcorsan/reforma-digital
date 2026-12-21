@@ -45,6 +45,8 @@ const effectSelector = {
 
 export default defineConfig({
   plugins: ['eslint', 'typescript', 'unicorn', 'react'],
+  // clis/ submodules are third-party trees, kept as their authors publish them.
+  ignorePatterns: ['clis/*/upstream/**'],
   // Enable only the reviewed rules; do not inherit the full correctness or anti-slop presets.
   // A rule is enabled once the repository has zero findings for it, and only as an error.
   categories: { correctness: 'off' },
