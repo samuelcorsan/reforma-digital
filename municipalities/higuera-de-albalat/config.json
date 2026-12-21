@@ -1,0 +1,11 @@
+{
+  "name": "Higuera de Albalat",
+  "province": "Cáceres",
+  "official": "https://higueradealbalat.es/",
+  "office": "https://higuera.sedelectronica.es/",
+  "origin": "http://localhost:4321",
+  "crest": {
+    "label": "Ivanics · CC BY-SA 3.0",
+    "href": "https://commons.wikimedia.org/wiki/File:Escudo_de_Higuera_%28C%C3%A1ceres%29.svg"
+  }
+}

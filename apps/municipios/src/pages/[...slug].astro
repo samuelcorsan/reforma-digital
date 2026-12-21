@@ -1,0 +1,200 @@
+---
+import { readFileSync } from 'node:fs';
+import { ArrowUpRight, Menu, Phone, Mail, MapPin, Search as Magnifier } from 'lucide-react';
+import { ButtonLink } from '@reforma-digital/design/ui/button-link';
+import { fecha, kinds, mdPath, pathOf, type Page, type Portal } from '@reforma-digital/municipios';
+import { Blocks } from '@reforma-digital/municipios/blocks';
+import Search from '../Search';
+import '@fontsource-variable/geist';
+import '@fontsource-variable/host-grotesk';
+import '@fontsource-variable/geist-mono';
+import '@reforma-digital/design/municipios.css';
+import '../../.cache/theme.css';
+
+export function getStaticPaths() {
+  const data: Portal = JSON.parse(readFileSync('.cache/site.json', 'utf8'));
+  return data.pages.map((page) => ({
+    params: { slug: page.slug === 'inicio' ? undefined : page.slug },
+    props: { page, data },
+  }));
+}
+interface Props {
+  page: Page;
+  data: Portal;
+}
+const { page, data } = Astro.props;
+const { pages, site, settings: s } = data;
+const home = page.slug === 'inicio';
+const photo = s.image;
+const url = site.origin + pathOf(page);
+const title = home ? site.name + ' · Ayuntamiento' : page.title + ' · ' + site.name;
+const parents = pages
+  .filter((p) => page.slug.startsWith(p.slug + '/'))
+  .sort((a, b) => a.slug.length - b.slug.length);
+const graph = {
+  '@context': 'https://schema.org',
+  '@type': page.kind === 'noticia' ? 'NewsArticle' : 'WebPage',
+  name: page.title,
+  headline: page.title,
+  url,
+  description: page.summary,
+  inLanguage: 'es',
+  dateModified: page.updated ?? page.date,
+  citation: page.source,
+  about: { '@type': 'City', name: site.name, url: site.official },
+};
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={page.summary} />
+    <link rel="canonical" href={url} />
+    <link rel="alternate" type="text/markdown" href={site.origin + mdPath(page)} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={page.summary} />
+    <meta property="og:url" content={url} />
+    {photo && <meta property="og:image" content={site.origin + '/media/' + photo.filename} />}
+    <script
+      type="application/ld+json"
+      set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')}
+    />
+  </head>
+  <body data-portal>
+    <a href="#principal" class="skip">
+      Saltar al contenido
+    </a>
+    <div class="proposal">
+      <div data-wrap>
+        Propuesta independiente de Reforma Digital{' '}
+        <a href={site.official}>
+          Web oficial <ArrowUpRight size={14} aria-hidden />
+        </a>
+      </div>
+    </div>
+    <header data-wrap>
+      <a class="identity" href="/">
+        {site.crest && <img src="/escudo.svg" width="31" height="54" alt="" />}
+        <span>
+          Ayuntamiento de<strong>{site.name}</strong>
+        </span>
+      </a>
+      <nav aria-label="Principal">
+        {s.menu.map((l) => (
+          <a href={l.href} aria-current={l.href === pathOf(page) ? 'page' : undefined}>
+            {l.label}
+          </a>
+        ))}
+      </nav>
+      {!home && (
+        <a aria-label="Buscar" href="/#buscar" class="find">
+          <Magnifier size={21} />
+        </a>
+      )}
+      <ButtonLink href={site.office} size="xl">
+        Sede electrónica <ArrowUpRight aria-hidden />
+      </ButtonLink>
+      <details>
+        <summary aria-label="Menú">
+          <Menu aria-hidden />
+        </summary>
+        <nav aria-label="Menú móvil">
+          {s.menu.map((l) => (
+            <a href={l.href}>{l.label}</a>
+          ))}
+          <a href={site.office}>Sede electrónica ↗</a>
+        </nav>
+      </details>
+    </header>
+    <main id="principal" data-pagefind-body>
+      {home ? (
+        <div class="cover">
+          <div data-wrap>
+            <div>
+              <p class="eyebrow">{site.province} · España</p>
+              <h1 data-pagefind-meta="title">{page.title}</h1>
+              <p>{page.summary}</p>
+              <div id="buscar" data-pagefind-ignore>
+                <Search client:load />
+              </div>
+            </div>
+            {photo && (
+              <figure>
+                <img src={'/media/' + photo.filename} alt={photo.alt} fetchpriority="high" />
+              </figure>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div data-wrap data-article>
+          <nav aria-label="Migas de pan">
+            <a href="/">Inicio</a>
+            {parents.map((p) => (
+              <a href={pathOf(p)}>{p.title}</a>
+            ))}
+            <span>{page.title}</span>
+          </nav>
+          {page.kind !== 'pagina' && (
+            <p class="eyebrow">
+              {kinds[page.kind]} · {fecha(page.date)}
+            </p>
+          )}
+          <h1 data-pagefind-meta="title">{page.title}</h1>
+          <p>{page.summary}</p>
+          {page.until && <p>Vigencia hasta el {fecha(page.until)}</p>}
+        </div>
+      )}
+      <div data-wrap data-article={!home || undefined}>
+        <Blocks page={page} pages={pages} />
+        <p class="source" data-pagefind-ignore>
+          Actualización del {fecha(page.updated ?? page.date)} ·{' '}
+          <a href={page.source}>Fuente oficial</a> · <a href={mdPath(page)}>Markdown</a>
+        </p>
+      </div>
+    </main>
+    <footer>
+      <div data-wrap>
+        <h2>Ayuntamiento de {site.name}</h2>
+        <address data-pagefind-body={page.slug === 'contacto'}>
+          {s.address && (
+            <span>
+              <MapPin size={19} aria-hidden />
+              {s.address}
+            </span>
+          )}
+          {s.phone && (
+            <a href={'tel:' + s.phone.replaceAll(' ', '')}>
+              <Phone size={19} aria-hidden />
+              {s.phone}
+            </a>
+          )}
+          {s.email && (
+            <a href={'mailto:' + s.email}>
+              <Mail size={19} aria-hidden />
+              {s.email}
+            </a>
+          )}
+          {s.hours && <span>{s.hours}</span>}
+        </address>
+        <div class="credits">
+          Propuesta independiente de <a href="https://reforma-digital.es">Reforma Digital</a>
+          {site.crest && (
+            <>
+              {' '}
+              · <a href={site.crest.href}>Escudo de {site.crest.label}</a>
+            </>
+          )}
+          {home && photo && (
+            <>
+              {' '}
+              · <a href={photo.source}>Foto de {photo.credit}</a>
+            </>
+          )}
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -13,6 +13,12 @@
     "dev": {
       "cache": false,
       "persistent": true
+    },
+    "@reforma-digital/municipios-web#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/municipalities/**"],
+      "env": ["MUNICIPIO", "MUNICIPIOS_ORIGIN"]
     }
   }
 }

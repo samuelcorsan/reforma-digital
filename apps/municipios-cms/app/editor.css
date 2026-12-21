@@ -1,0 +1,119 @@
+@source './**/*.tsx';
+[data-editor] {
+  font:
+    1rem/1.5 system-ui,
+    sans-serif;
+  color: var(--foreground);
+  background: var(--background);
+  --primary: var(--brand);
+  overflow-wrap: anywhere;
+}
+[data-editor] > header,
+[data-editor] main {
+  max-width: 65rem;
+  margin: auto;
+  padding: 1.75rem clamp(1rem, 5vw, 4rem);
+}
+[data-editor] > header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+[data-editor] > header span,
+[data-editor] [data-item] span {
+  color: var(--muted-foreground);
+}
+[data-editor] h1 {
+  font-size: clamp(2rem, 4vw, 2.7rem);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  margin-block: 1.25rem;
+}
+[data-editor] h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-block: 1.75rem 1rem;
+}
+[data-editor] :is(nav, [data-tools], [data-line]) {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+[data-editor] :is(nav, main) > a:not([data-slot], [data-item]) {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+}
+[data-editor] [data-tools] {
+  position: sticky;
+  top: 0;
+  padding-block: 1rem;
+  background: var(--background);
+  border-bottom: 1px solid var(--border);
+  z-index: 1;
+}
+[data-editor] [data-line] {
+  justify-content: space-between;
+}
+[data-editor] :is(label, summary, legend) {
+  display: block;
+  font-weight: 550;
+  margin-block: 1rem;
+}
+[data-editor] [data-line] label {
+  flex: 1 1 11rem;
+  margin: 0;
+}
+[data-editor] :is(input, textarea, select) {
+  display: block;
+  font-weight: 400;
+  font-size: 1rem;
+  width: 100%;
+  margin-top: 0.45rem;
+  min-height: 44px;
+  border: 1px solid var(--muted-foreground);
+  border-radius: var(--radius-md);
+  padding: 0.6rem;
+}
+[data-editor] textarea {
+  min-height: 6rem;
+}
+[data-editor] :is(details, fieldset) {
+  min-width: 0;
+  border-top: 1px solid var(--border);
+  margin-block: 2rem;
+}
+[data-editor] summary {
+  cursor: pointer;
+}
+[data-editor] [data-item] {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 1rem;
+  align-items: center;
+  border-top: 1px solid var(--border);
+  padding-block: 1rem;
+}
+[data-editor] :is([data-item]:hover, [role='status']) {
+  background: var(--muted);
+}
+[data-editor] [role='alert'] {
+  color: var(--destructive);
+}
+[data-editor] [data-login] {
+  max-width: 25rem;
+  margin: 8vh auto;
+}
+[data-editor] :focus-visible {
+  outline: 3px solid var(--ring);
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  [data-editor] [data-item] {
+    grid-template-columns: 1fr;
+    gap: 0.3rem;
+  }
+}

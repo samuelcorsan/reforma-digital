@@ -11,3 +11,7 @@ La web (`apps/web`) está detrás del firewall de Vercel. Sus reglas viven en el
 No incluyas sesiones, documentos personales, tokens reales o datos identificativos en issues, fixtures, logs ni capturas. Para un fallo de seguridad, utiliza el canal privado de reporte del repositorio cuando esté habilitado; evita publicar detalles que expongan datos de usuarios.
 
 El registro de actividades de tratamiento del RGPD está en [docs/proteccion-de-datos.md](docs/proteccion-de-datos.md).
+
+## Municipios
+
+El CMS y PostgreSQL son privados. El servidor público solo recibe la publicación estática. Separa orígenes, credenciales, base y volúmenes por ayuntamiento. Revisa antes de publicar los permisos de imagen, el contenido de documentos y los metadatos de los PDF. Nunca subas expedientes ni documentación privada. Para identificarse, firmar o registrar solicitudes se remite a la sede electrónica oficial. Consulta la [guía de operación](docs/municipios/README.md).

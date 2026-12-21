@@ -1,0 +1,41 @@
+x-app: &app
+  image: reforma-municipios:${MUNICIPIOS_VERSION:-local}
+  restart: unless-stopped
+  environment:
+    NODE_ENV: production
+    MUNICIPIO: ${MUNICIPIO:?Indica un municipio}
+    MUNICIPIOS_ORIGIN: ${MUNICIPIOS_ORIGIN:?Indica el origen público}
+    MUNICIPIOS_DATABASE_URL: postgres://municipios:${PGPASS}@db:5432/municipios
+    BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Falta el secreto del CMS}
+    BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Indica el origen del CMS}
+    MUNICIPIOS_OUTPUT: /publicaciones
+  depends_on:
+    db:
+      condition: service_healthy
+services:
+  db:
+    restart: unless-stopped
+  cms:
+    <<: *app
+    build:
+      context: ../..
+      dockerfile: apps/municipios-cms/Dockerfile
+    ports:
+      - '127.0.0.1:${CMS_PORT:-3100}:3100'
+  publicar:
+    <<: *app
+    command: ['pnpm', 'publish:site', '--watch']
+    volumes:
+      - published:/publicaciones
+  web:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WEB_PORT:-4321}:80'
+    environment:
+      MUNICIPIO: ${MUNICIPIO}
+    volumes:
+      - published:/publicaciones:ro
+      - ./portal.conf.template:/etc/nginx/templates/default.conf.template:ro
+volumes:
+  published:

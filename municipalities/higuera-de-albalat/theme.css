@@ -1,0 +1,6 @@
+:root {
+  --brand: #15533d;
+  --primary: var(--brand);
+  --ring: #126545;
+  --municipal-paper: #f3f5ef;
+}

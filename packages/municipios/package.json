@@ -1,0 +1,21 @@
+{
+  "name": "@reforma-digital/municipios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "catalog:",
+    "react": "catalog:",
+    "@reforma-digital/design": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./blocks": "./src/blocks.tsx",
+    "./project": "./src/project.ts"
+  }
+}

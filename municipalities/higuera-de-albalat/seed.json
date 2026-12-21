@@ -1,0 +1,867 @@
+[
+  {
+    "slug": "inicio",
+    "title": "Higuera de Albalat",
+    "summary": "Información y servicios del Ayuntamiento para vecinos y visitantes.",
+    "source": "https://higueradealbalat.es/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Accesos rápidos",
+        "items": [
+          {
+            "label": "Instancia general",
+            "href": "/tramites/instancia-general",
+            "icon": "documento"
+          },
+          {
+            "label": "Cita previa",
+            "href": "https://higuera.sedelectronica.es/citaprevia",
+            "icon": "calendario"
+          },
+          {
+            "label": "Bandos y avisos",
+            "href": "/bandos",
+            "icon": "aviso"
+          },
+          {
+            "label": "Empleo público",
+            "href": "/empleo-publico",
+            "icon": "empleo"
+          },
+          {
+            "label": "Documentos",
+            "href": "/documentos",
+            "icon": "carpeta"
+          },
+          {
+            "label": "Transparencia",
+            "href": "/transparencia",
+            "icon": "edificio"
+          }
+        ]
+      },
+      {
+        "blockType": "listado",
+        "heading": "Últimos bandos",
+        "category": "bando"
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Descubre Higuera",
+        "items": [
+          {
+            "label": "Naturaleza y rutas",
+            "href": "/turismo/rutas",
+            "icon": "mapa"
+          },
+          {
+            "label": "Patrimonio cultural",
+            "href": "/turismo/patrimonio",
+            "icon": "edificio"
+          },
+          {
+            "label": "Abejas y biodiversidad",
+            "href": "/turismo/casab",
+            "icon": "personas"
+          }
+        ]
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Más información",
+        "items": [
+          {
+            "label": "Noticias",
+            "href": "/noticias"
+          },
+          {
+            "label": "Agenda",
+            "href": "/agenda"
+          },
+          {
+            "label": "Directorio municipal",
+            "href": "/ayuntamiento/directorio"
+          }
+        ]
+      }
+    ],
+    "settings": {
+      "menu": [
+        {
+          "label": "Ayuntamiento",
+          "href": "/ayuntamiento"
+        },
+        {
+          "label": "Trámites",
+          "href": "/tramites"
+        },
+        {
+          "label": "Actualidad",
+          "href": "/actualidad"
+        },
+        {
+          "label": "Turismo",
+          "href": "/turismo"
+        },
+        {
+          "label": "Contacto",
+          "href": "/contacto"
+        }
+      ],
+      "phone": "927 57 65 77",
+      "email": "ayuntamiento@higueradealbalat.es",
+      "address": "Plaza de España, 7 · 10359 Higuera de Albalat (Cáceres)",
+      "image": {
+        "filename": "panoramica.jpg",
+        "alt": "Vista de Higuera de Albalat con la torre de San Sebastián entre dehesas y sierras",
+        "credit": "Bluesharp · CC BY-SA 3.0",
+        "source": "https://commons.wikimedia.org/wiki/File:Panoramica_de_Higuera.jpg"
+      }
+    }
+  },
+  {
+    "slug": "ayuntamiento",
+    "title": "Ayuntamiento",
+    "summary": "Conoce a tus representantes y localiza las dependencias y los servicios del municipio.",
+    "source": "https://higueradealbalat.es/ayuntamiento/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Organización y servicios",
+        "items": [
+          {
+            "label": "Corporación municipal",
+            "href": "/ayuntamiento/corporacion",
+            "icon": "personas"
+          },
+          {
+            "label": "Directorio municipal",
+            "href": "/ayuntamiento/directorio",
+            "icon": "edificio"
+          },
+          {
+            "label": "Transparencia",
+            "href": "/transparencia",
+            "icon": "documento"
+          },
+          {
+            "label": "Empleo público",
+            "href": "/empleo-publico",
+            "icon": "empleo"
+          },
+          {
+            "label": "Contacto y atención",
+            "href": "/contacto",
+            "icon": "telefono"
+          },
+          {
+            "label": "Sede electrónica",
+            "href": "https://higuera.sedelectronica.es/",
+            "icon": "tramite"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "ayuntamiento/corporacion",
+    "title": "Corporación municipal",
+    "summary": "Cargos y delegaciones según la relación publicada por el Ayuntamiento. Consulta el listado municipal para comprobar posibles cambios.",
+    "source": "https://higueradealbalat.es/ayuntamiento/cargos-electos-y-personal/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Alcaldía",
+        "body": "Dionisio Cordero Soleto · Alcalde-presidente."
+      },
+      {
+        "blockType": "texto",
+        "heading": "Concejalías",
+        "body": "Isaac Amor del Río · Obras, suministros, maquinaria y coordinación.\n\nDaniel Ruiz Guirao · Urbanismo, ayudas, cultura, deportes, personal y protección civil.\n\nTomás Amor Cortijo · Limpieza viaria, jardines, mantenimiento de servicios y suministros.\n\nRubén Amor del Río · Aguas, servicios sociales, piscina y apoyo al resto de concejalías."
+      },
+      {
+        "blockType": "listado",
+        "heading": "Otras fichas de la corporación",
+        "category": "persona"
+      }
+    ]
+  },
+  {
+    "slug": "ayuntamiento/directorio",
+    "title": "Directorio municipal",
+    "summary": "La casa consistorial está en la plaza de España. Consulta con el Ayuntamiento los horarios de cada instalación.",
+    "source": "https://higueradealbalat.es/ayuntamiento/instalaciones-municipales/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Instalaciones",
+        "body": "El municipio cuenta con consultorio médico, piscina municipal, pistas deportivas multiusos y campos de petanca. También hay merendero, zonas infantiles y un picadero de caballos."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Atención y visitas",
+        "items": [
+          {
+            "label": "Contacto municipal",
+            "href": "/contacto"
+          },
+          {
+            "label": "Centro de Actividades sobre las Abejas y la Biodiversidad",
+            "href": "/turismo/casab"
+          },
+          {
+            "label": "Instalaciones municipales",
+            "href": "https://higueradealbalat.es/ayuntamiento/instalaciones-municipales/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "tramites",
+    "title": "Trámites y servicios",
+    "summary": "Consulta las fichas y continúa en la sede electrónica del Ayuntamiento. Allí se presentan y firman las solicitudes.",
+    "source": "https://higuera.sedelectronica.es/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "listado",
+        "heading": "Fichas de trámites",
+        "category": "tramite"
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Servicios de la sede",
+        "items": [
+          {
+            "label": "Catálogo completo",
+            "href": "https://higuera.sedelectronica.es/",
+            "icon": "tramite"
+          },
+          {
+            "label": "Mis expedientes",
+            "href": "https://higuera.sedelectronica.es/expedientes",
+            "icon": "carpeta"
+          },
+          {
+            "label": "Cita previa",
+            "href": "https://higuera.sedelectronica.es/citaprevia",
+            "icon": "calendario"
+          },
+          {
+            "label": "Validar documentos",
+            "href": "https://higuera.sedelectronica.es/document-validation",
+            "icon": "documento"
+          },
+          {
+            "label": "Tablón de anuncios",
+            "href": "https://higuera.sedelectronica.es/board",
+            "icon": "aviso"
+          },
+          {
+            "label": "Modelos y documentos",
+            "href": "/documentos",
+            "icon": "carpeta"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "tramites/instancia-general",
+    "title": "Instancia general",
+    "summary": "Para presentar un escrito, busca «Instancia General» entre los trámites destacados de la sede electrónica.",
+    "source": "https://higuera.sedelectronica.es/",
+    "kind": "tramite",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Documentación y requisitos",
+        "body": "Comprueba en la ficha oficial los requisitos, la identificación y los documentos que correspondan a tu solicitud. El formulario descargable por sí solo no registra el escrito."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Presentación y modelo",
+        "items": [
+          {
+            "label": "Abrir la sede electrónica",
+            "href": "https://higuera.sedelectronica.es/",
+            "icon": "tramite"
+          },
+          {
+            "label": "Instancia general · PDF",
+            "href": "https://higueradealbalat.es/wp-content/uploads/INSTANCIA-GENERAL.pdf",
+            "icon": "documento"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "tramites/quejas-y-sugerencias",
+    "title": "Quejas y sugerencias",
+    "summary": "La sede electrónica incluye «Quejas y Sugerencias» entre sus trámites destacados.",
+    "source": "https://higuera.sedelectronica.es/",
+    "kind": "tramite",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Cómo continuar",
+        "body": "Selecciona ese nombre en la sede y revisa las indicaciones oficiales antes de presentar tu escrito."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Acceso oficial",
+        "items": [
+          {
+            "label": "Ir al catálogo de trámites",
+            "href": "https://higuera.sedelectronica.es/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "documentos",
+    "title": "Documentos y solicitudes",
+    "summary": "Descarga los modelos publicados por el Ayuntamiento. Antes de usarlos, comprueba la versión y los requisitos en la sede.",
+    "source": "https://higueradealbalat.es/documentos-y-solicitudes/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Modelos del Ayuntamiento",
+        "items": [
+          {
+            "label": "Instancia general · PDF",
+            "href": "https://higueradealbalat.es/wp-content/uploads/INSTANCIA-GENERAL.pdf",
+            "icon": "documento"
+          },
+          {
+            "label": "Solicitud de utillaje y declaración responsable · PDF",
+            "href": "https://higueradealbalat.es/wp-content/uploads/SOLICITUD-DE-UTILLAJE-Y-DECLARACION-RESPONSABLE.pdf",
+            "icon": "documento"
+          },
+          {
+            "label": "Documento de acompañamiento de uvas y aceitunas · PDF",
+            "href": "https://higueradealbalat.es/wp-content/uploads/DOCUMENTO-DE-ACOMPANAMIENTO-DE-UVAS-Y-ACEITUNAS.pdf",
+            "icon": "documento"
+          }
+        ]
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Otros documentos",
+        "items": [
+          {
+            "label": "Todos los modelos municipales",
+            "href": "https://higueradealbalat.es/documentos-y-solicitudes/"
+          },
+          {
+            "label": "Comunicados del Ayuntamiento",
+            "href": "https://higueradealbalat.es/ayuntamiento/actas-2/"
+          },
+          {
+            "label": "Validación de documentos",
+            "href": "https://higuera.sedelectronica.es/document-validation"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "empleo-publico",
+    "title": "Empleo público",
+    "summary": "Comprueba en el tablón de la sede si hay convocatorias abiertas y consulta las bases de cada proceso.",
+    "source": "https://higueradealbalat.es/ayuntamiento/empleo/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Convocatorias",
+        "items": [
+          {
+            "label": "Tablón de anuncios",
+            "href": "https://higuera.sedelectronica.es/board",
+            "icon": "aviso"
+          },
+          {
+            "label": "Archivo municipal de empleo",
+            "href": "https://higueradealbalat.es/ayuntamiento/empleo/",
+            "icon": "carpeta"
+          }
+        ]
+      },
+      {
+        "blockType": "texto",
+        "heading": "Archivo histórico",
+        "body": "La sección municipal de empleo recoge procesos de 2017 a 2021. Las fechas y listas de esos procesos corresponden a convocatorias anteriores."
+      }
+    ]
+  },
+  {
+    "slug": "transparencia",
+    "title": "Transparencia",
+    "summary": "Consulta el portal de transparencia de la sede electrónica y los anuncios publicados por el Ayuntamiento.",
+    "source": "https://higuera.sedelectronica.es/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Información pública",
+        "items": [
+          {
+            "label": "Portal de transparencia",
+            "href": "https://higuera.sedelectronica.es/transparency"
+          },
+          {
+            "label": "Tablón de anuncios",
+            "href": "https://higuera.sedelectronica.es/board"
+          },
+          {
+            "label": "Comunicados municipales",
+            "href": "https://higueradealbalat.es/ayuntamiento/actas-2/"
+          },
+          {
+            "label": "Corporación municipal",
+            "href": "/ayuntamiento/corporacion"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "actualidad",
+    "title": "Actualidad municipal",
+    "summary": "Bandos, noticias y actividades en Higuera de Albalat.",
+    "source": "https://www.bandomovil.com/higueradealbalat",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Secciones",
+        "items": [
+          {
+            "label": "Bandos y avisos",
+            "href": "/bandos",
+            "icon": "aviso"
+          },
+          {
+            "label": "Noticias",
+            "href": "/noticias",
+            "icon": "documento"
+          },
+          {
+            "label": "Agenda",
+            "href": "/agenda",
+            "icon": "calendario"
+          }
+        ]
+      },
+      {
+        "blockType": "listado",
+        "heading": "Comunicaciones recientes",
+        "category": "bando"
+      },
+      {
+        "blockType": "listado",
+        "heading": "Noticias del archivo",
+        "category": "noticia"
+      }
+    ]
+  },
+  {
+    "slug": "bandos",
+    "title": "Bandos y avisos",
+    "summary": "Archivo de comunicaciones municipales. Para avisos en vigor consulta Higuera de Albalat Informa.",
+    "source": "https://www.bandomovil.com/higueradealbalat",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Canales oficiales",
+        "items": [
+          {
+            "label": "Higuera de Albalat Informa",
+            "href": "https://www.bandomovil.com/higueradealbalat",
+            "icon": "aviso"
+          },
+          {
+            "label": "Tablón de anuncios",
+            "href": "https://higuera.sedelectronica.es/board",
+            "icon": "documento"
+          }
+        ]
+      },
+      {
+        "blockType": "listado",
+        "heading": "Bandos publicados",
+        "category": "bando"
+      }
+    ]
+  },
+  {
+    "slug": "bandos/suministro-de-agua",
+    "title": "Recuperación del suministro de agua",
+    "summary": "El Ayuntamiento comunicó el cambio del caudal principal tras una avería en la bomba de suministro.",
+    "source": "https://www.bandomovil.com/higueradealbalat/1702118/0",
+    "kind": "bando",
+    "date": "2026-12-19",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Aviso del 19 de diciembre",
+        "body": "En el momento de la comunicación, el depósito y las tuberías se estaban llenando de nuevo. Consulta el canal municipal para conocer el estado actual."
+      }
+    ]
+  },
+  {
+    "slug": "bandos/villancicos",
+    "title": "Villancicos en la nave municipal",
+    "summary": "El Ayuntamiento anunció una actuación del grupo Mayorga para el sábado 19 de diciembre con chocolate caliente al terminar.",
+    "source": "https://www.bandomovil.com/higueradealbalat/1699922/0",
+    "kind": "bando",
+    "date": "2026-12-16",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Actividad",
+        "items": [
+          {
+            "label": "Ver en la agenda",
+            "href": "/agenda/mayorga"
+          }
+        ]
+      }
+    ],
+    "until": "2026-12-19"
+  },
+  {
+    "slug": "bandos/depositos",
+    "title": "Conexión de los depósitos de agua",
+    "summary": "El Ayuntamiento pidió moderar el consumo durante los trabajos para conectar el depósito nuevo con el antiguo.",
+    "source": "https://www.bandomovil.com/higueradealbalat/1697409/0",
+    "kind": "bando",
+    "date": "2026-12-13",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Comunicaciones",
+        "items": [
+          {
+            "label": "Ver todos los avisos",
+            "href": "https://www.bandomovil.com/higueradealbalat"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "agenda",
+    "title": "Agenda",
+    "summary": "Actividades anunciadas por el Ayuntamiento, ordenadas por fecha de celebración.",
+    "source": "https://www.bandomovil.com/higueradealbalat",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "listado",
+        "heading": "Calendario de actividades",
+        "category": "evento"
+      }
+    ]
+  },
+  {
+    "slug": "agenda/mayorga",
+    "title": "Actuación del grupo Mayorga",
+    "summary": "El programa anunciado para el 19 de diciembre incluía villancicos en la nave municipal a las 18:00.",
+    "source": "https://www.bandomovil.com/higueradealbalat/1699922/0",
+    "kind": "evento",
+    "date": "2026-12-19",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Lugar",
+        "body": "Nave municipal de Higuera de Albalat."
+      }
+    ]
+  },
+  {
+    "slug": "noticias",
+    "title": "Noticias",
+    "summary": "Archivo de noticias de la web del Ayuntamiento.",
+    "source": "https://higueradealbalat.es/blog/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "listado",
+        "heading": "Noticias publicadas",
+        "category": "noticia"
+      }
+    ]
+  },
+  {
+    "slug": "noticias/rehabilitacion",
+    "title": "Rehabilitación energética del Ayuntamiento",
+    "summary": "El Ayuntamiento publicó un proyecto para reducir el consumo de energía en el edificio consistorial.",
+    "source": "https://higueradealbalat.es/rehabilitacion-energetica-de-la-envolvente-termica-y-mejora-de-la-eficiencia-energetica-y-de-iluminacion-interior-del-edificio-del-ayuntamiento-de-higuera-de-albalat/",
+    "kind": "noticia",
+    "date": "2024-10-25",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Mejoras previstas",
+        "body": "La actuación descrita comprende la envolvente térmica y la iluminación interior del edificio."
+      }
+    ]
+  },
+  {
+    "slug": "noticias/informe-almaraz",
+    "title": "Informe sobre el impacto del cierre de Almaraz",
+    "summary": "La web municipal publicó un informe sobre las consecuencias socioeconómicas de un posible cierre de la central nuclear para la comarca.",
+    "source": "https://higueradealbalat.es/informe-impacto-socioeconomico-del-cierre-de-la-central-nuclear-de-almaraz/",
+    "kind": "noticia",
+    "date": "2024-07-05",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Documento de archivo",
+        "body": "Las previsiones del documento corresponden a julio de 2024. Consulta la publicación original para leer el informe completo."
+      }
+    ]
+  },
+  {
+    "slug": "turismo",
+    "title": "Turismo",
+    "summary": "Entre la Reserva de la Biosfera de Monfragüe y el Geoparque Villuercas-Ibores-Jara se abren caminos de pizarra, castañares y gargantas.",
+    "source": "https://higueradealbalat.es/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "listado",
+        "heading": "Qué visitar",
+        "category": "turismo"
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Para preparar tu visita",
+        "items": [
+          {
+            "label": "Mapa turístico · PDF",
+            "href": "https://higueradealbalat.es/wp-content/uploads/Higuera-de-Albalat-.pdf"
+          },
+          {
+            "label": "Contacto municipal",
+            "href": "/contacto"
+          }
+        ]
+      },
+      {
+        "blockType": "archivo",
+        "media": {
+          "filename": "plaza.webp",
+          "alt": "La iglesia de San Sebastián y la plaza del pueblo",
+          "credit": "19Tarrestnom65 · CC BY-SA 4.0 · WebP",
+          "source": "https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_20.jpg"
+        }
+      },
+      {
+        "blockType": "archivo",
+        "media": {
+          "filename": "garganta.webp",
+          "alt": "Agua y arbolado en la garganta de Descuernacabras",
+          "credit": "Sammy pompon · CC BY-SA 4.0 · WebP",
+          "source": "https://commons.wikimedia.org/wiki/File:Garganta_de_Descuernacabras.JPG"
+        }
+      }
+    ]
+  },
+  {
+    "slug": "turismo/rutas",
+    "title": "Naturaleza y rutas",
+    "summary": "Muros de pizarra, huertas y bosque acompañan el camino de los Castañares desde el casco urbano.",
+    "source": "https://higueradealbalat.es/naturaleza/itinerarios-y-rutas/",
+    "kind": "turismo",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "Los Castañares",
+        "body": "La guía municipal propone empezar en la plaza Castejón y salir por la calle Castellana. Entre casas y antiguas cuadras de piedra aparecen las primeras huertas."
+      },
+      {
+        "blockType": "texto",
+        "heading": "Otros caminos",
+        "body": "La guía también recoge los itinerarios del Tajo, la Campana de Albalat y la garganta de los Nogales (SL-CC-45). Revisa el recorrido municipal antes de salir."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Rutas y observación",
+        "items": [
+          {
+            "label": "Itinerarios municipales",
+            "href": "https://higueradealbalat.es/naturaleza/itinerarios-y-rutas/"
+          },
+          {
+            "label": "Observatorio de aves",
+            "href": "https://higueradealbalat.es/naturaleza/observatorio-de-aves/"
+          },
+          {
+            "label": "Reserva de Monfragüe",
+            "href": "https://higueradealbalat.es/naturaleza/reserva-de-la-biosfera-de-monfrague/"
+          },
+          {
+            "label": "Geoparque Villuercas",
+            "href": "https://higueradealbalat.es/naturaleza/geoparque-villuercas/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "turismo/patrimonio",
+    "title": "Patrimonio cultural",
+    "summary": "Desde la iglesia de San Sebastián hasta los restos de la antigua Campana de Albalat.",
+    "source": "https://higueradealbalat.es/services/iglesia-san-sebastian/",
+    "kind": "turismo",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "San Sebastián",
+        "body": "La iglesia se terminó entre los siglos XVI y XVII. La mampostería y los marcos de granito de puertas y ventanas distinguen su fachada."
+      },
+      {
+        "blockType": "texto",
+        "heading": "Madinat Albalat",
+        "body": "El yacimiento de origen andalusí ayuda a conocer el periodo islámico en Extremadura. La web municipal lo sitúa en los terrenos de la antigua Campana de Albalat."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Historia local",
+        "items": [
+          {
+            "label": "Yacimiento de Majadat Al-Balat",
+            "href": "https://higueradealbalat.es/services/yacimiento-arqueologico-majadat-albalat/"
+          },
+          {
+            "label": "Puente de Albalat",
+            "href": "https://higueradealbalat.es/services/puente-albalat/"
+          },
+          {
+            "label": "La Luminosa, antigua fábrica de luz",
+            "href": "https://higueradealbalat.es/services/fabrica-de-luz-la-luminosa/"
+          },
+          {
+            "label": "Fiestas patronales",
+            "href": "https://higueradealbalat.es/ayuntamiento/fiestas-patronales/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "turismo/casab",
+    "title": "Abejas y biodiversidad",
+    "summary": "El CASAB es el Centro de Actividades sobre las Abejas y la Biodiversidad de Higuera de Albalat.",
+    "source": "https://higueradealbalat.es/casab-2/",
+    "kind": "turismo",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "texto",
+        "heading": "El papel de los polinizadores",
+        "body": "El centro acerca la polinización al público con exposiciones, charlas y actividades interactivas."
+      },
+      {
+        "blockType": "enlaces",
+        "heading": "Planifica la visita",
+        "items": [
+          {
+            "label": "Información del CASAB",
+            "href": "https://higueradealbalat.es/casab-2/"
+          },
+          {
+            "label": "Consultar horarios",
+            "href": "/contacto"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "slug": "contacto",
+    "title": "Contacto y horarios",
+    "summary": "Para confirmar el horario de atención o consultar la disponibilidad de un servicio, llama al Ayuntamiento.",
+    "source": "https://higueradealbalat.es/contacto/",
+    "kind": "pagina",
+    "date": "2026-12-21",
+    "updated": "2026-12-21",
+    "blocks": [
+      {
+        "blockType": "enlaces",
+        "heading": "Atención municipal",
+        "items": [
+          {
+            "label": "Página de contacto del Ayuntamiento",
+            "href": "https://higueradealbalat.es/contacto/",
+            "icon": "telefono"
+          },
+          {
+            "label": "Cita previa en la sede",
+            "href": "https://higuera.sedelectronica.es/citaprevia",
+            "icon": "calendario"
+          }
+        ]
+      },
+      {
+        "blockType": "listado",
+        "heading": "Servicios municipales",
+        "category": "servicio"
+      }
+    ]
+  }
+]
