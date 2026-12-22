@@ -41,7 +41,6 @@ function convertir(d: Fila) {
 
 export const cofcam: Adaptador = {
   provincias: Object.keys(PROVINCIAS),
-  incluyeNocheAnterior: true,
   async consultar(ctx, prov, dia, municipio) {
     const contenido = await bytes(ctx, API, FUENTE, {
       params: {
@@ -69,6 +68,7 @@ export const cofcam: Adaptador = {
         (a.horario.inicio ?? '').localeCompare(b.horario.inicio ?? ''),
       ),
       fuente: { nombre: FUENTE, url: prov.guardias_url },
+      incluyeNocheAnterior: true,
       avisos: [
         'Incluye los turnos de la noche anterior que acaban esa mañana: mira horario.inicio y horario.fin.',
       ],

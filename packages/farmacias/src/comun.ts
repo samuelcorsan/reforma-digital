@@ -276,12 +276,12 @@ type Respuesta = {
   fuente: { nombre: string; url: string; licencia?: string };
   avisos: string[];
   municipio_fuente?: string;
+  /** La respuesta ya incluye los turnos que empezaron la noche anterior: no hay que pedir los de ayer. */
+  incluyeNocheAnterior?: boolean;
 };
 
 export type Adaptador = {
   provincias: string[];
-  /** La fuente ya incluye los turnos que empezaron la noche anterior. */
-  incluyeNocheAnterior?: boolean;
   consultar(
     ctx: Contexto,
     provincia: { codigo: string; guardias_url: string },

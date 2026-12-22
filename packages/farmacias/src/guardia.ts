@@ -146,7 +146,7 @@ export async function guardia(
       if (
         dia === ctx.hoy &&
         ctx.ahora.slice(11, 16) < HORA_CAMBIO_TURNO &&
-        !adaptador.incluyeNocheAnterior
+        !r.incluyeNocheAnterior
       ) {
         const [deAyer, avisoAyer] = await deAyerAunAbiertas(
           ctx,
