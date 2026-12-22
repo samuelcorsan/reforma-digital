@@ -373,7 +373,7 @@ const servidores: Servidor[] = [
     logo: { src: '/mcp/farmacias.svg' },
     escena: farmaciasEscena,
     summary:
-      'Las farmacias de guardia de un municipio en una fecha, con dirección, teléfono, horario y si están abiertas ahora, leídas de las webs oficiales de los colegios de farmacéuticos. Lee los turnos de 18 provincias; en las demás da el enlace a la web oficial de su colegio.',
+      'Las farmacias de guardia de un municipio en una fecha, con dirección, teléfono, horario y si están abiertas ahora, leídas de las webs oficiales de los colegios de farmacéuticos y de los datos abiertos de Madrid y Castellón. Lee los turnos de 25 provincias; en las demás da el enlace a la web oficial de su colegio.',
     examples: [
       '¿Qué farmacia está de guardia esta noche en Marbella?',
       '¿Qué farmacias de Toledo están abiertas ahora?',
