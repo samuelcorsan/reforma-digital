@@ -26,13 +26,8 @@ export default async function Layout({ children }: { children: ReactNode }) {
         </header>
         <main>{children}</main>
         <footer>
-          Gestión municipal · Propuesta independiente
-          {site.crest && (
-            <>
-              {' '}
-              · <a href={site.crest.href}>Escudo de {site.crest.label}</a>
-            </>
-          )}
+          <p>Gestión municipal (propuesta independiente)</p>
+          {site.crest && <a href={site.crest.href}>Escudo de {site.crest.label}</a>}
         </footer>
       </body>
     </html>

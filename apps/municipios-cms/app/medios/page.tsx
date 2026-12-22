@@ -1,3 +1,4 @@
+import { mediaCredit } from '@reforma-digital/municipios';
 import { Exit } from '../exit';
 import { Button } from '@reforma-digital/design/ui/button';
 import { Input } from '@reforma-digital/design/ui/input';
@@ -52,7 +53,7 @@ export default async function Library({
         {(await media(client)).map((m) => (
           <a key={m.filename} href={'/archivos/' + m.filename} data-item="">
             <strong>{m.alt}</strong>
-            <span>{m.credit}</span>
+            <span>{mediaCredit(m)}</span>
             <span>{m.filename.endsWith('.pdf') ? 'PDF' : 'Imagen'}</span>
           </a>
         ))}

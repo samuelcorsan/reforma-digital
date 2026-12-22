@@ -9,6 +9,9 @@ catalogs:
     '@modelcontextprotocol/server':
       specifier: 2.4.0
       version: 2.4.0
+    '@phosphor-icons/react':
+      specifier: 2.1.10
+      version: 2.1.10
     '@tailwindcss/postcss':
       specifier: 4.3.3
       version: 4.3.3
@@ -112,12 +115,12 @@ importers:
       '@fontsource-variable/geist':
         specifier: 5.3.1
         version: 5.3.1
-      '@fontsource-variable/geist-mono':
-        specifier: 5.3.1
-        version: 5.3.1
-      '@fontsource-variable/host-grotesk':
-        specifier: 5.3.1
-        version: 5.3.1
+      '@fontsource/geist-serif':
+        specifier: 5.2.2
+        version: 5.2.2
+      '@phosphor-icons/react':
+        specifier: 'catalog:'
+        version: 2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@reforma-digital/design':
         specifier: workspace:*
         version: link:../../packages/design
@@ -130,9 +133,6 @@ importers:
       astro:
         specifier: 7.5.1
         version: 7.5.1(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
-      lucide-react:
-        specifier: 'catalog:'
-        version: 0.468.0(react@19.2.8)
       pagefind:
         specifier: 1.6.0
         version: 1.6.0
@@ -280,6 +280,9 @@ importers:
       '@base-ui/react':
         specifier: 1.8.0
         version: 1.8.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@phosphor-icons/react':
+        specifier: 'catalog:'
+        version: 2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -1553,22 +1556,16 @@ packages:
         integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==,
       }
 
-  '@fontsource-variable/geist-mono@5.3.1':
-    resolution:
-      {
-        integrity: sha512-v56FPkAweNYp/9XlfU2pTs+8nDAKDuP8VGyXty/95BDJjEuGftAY7sWQ58C7iQF2MXM4rL2zGlpzPDIEGJWebw==,
-      }
-
   '@fontsource-variable/geist@5.3.1':
     resolution:
       {
         integrity: sha512-s87HOQJ5W0CjbcUleorSPFCZHs/P8i/a3Pl/OWU6U0LAKJAY01HuwVe2JRshu0agZCQnuf8SYDZDp0RuBWN38w==,
       }
 
-  '@fontsource-variable/host-grotesk@5.3.1':
+  '@fontsource/geist-serif@5.2.2':
     resolution:
       {
-        integrity: sha512-tIMo3xWZ8VIZTXdnD7RGBTb4AuiyGOeoyaMLAbPu1bH1hM4mH9HZTHRv3rvg6HsJ3TTHTpKqdKafV+tmN74GAg==,
+        integrity: sha512-6aIajsuamG9cqs7kGnjzpsZO0LSiN2MaVyDcVq2BMFDrQoulDTcTfvOk616wxTnPS3zwNpFmBKw6FK831u9iAw==,
       }
 
   '@hono/node-server@2.1.3':
@@ -2876,6 +2873,16 @@ packages:
       }
     cpu: [x64]
     os: [win32]
+
+  '@phosphor-icons/react@2.1.10':
+    resolution:
+      {
+        integrity: sha512-vt8Tvq8GLjheAZZYa+YG/pW7HDbov8El/MANW8pOAz4eGxrwhnbfrQZq0Cp4q8zBEu8NIhHdnr+r8thnfRSNYA==,
+      }
+    engines: { node: '>=10' }
+    peerDependencies:
+      react: '>= 16.8'
+      react-dom: '>= 16.8'
 
   '@playwright/test@1.63.0':
     resolution:
@@ -9015,11 +9022,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/geist-mono@5.3.1': {}
-
   '@fontsource-variable/geist@5.3.1': {}
 
-  '@fontsource-variable/host-grotesk@5.3.1': {}
+  '@fontsource/geist-serif@5.2.2': {}
 
   '@hono/node-server@2.1.3(hono@4.13.13)':
     dependencies:
@@ -9546,6 +9551,11 @@ snapshots:
 
   '@pagefind/windows-x64@1.6.0':
     optional: true
+
+  '@phosphor-icons/react@2.1.10(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+    dependencies:
+      react: 19.2.8
+      react-dom: 19.2.8(react@19.2.8)
 
   '@playwright/test@1.63.0':
     dependencies:

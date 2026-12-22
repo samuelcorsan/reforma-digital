@@ -20,11 +20,10 @@
     "astro": "7.5.1",
     "@astrojs/react": "7.1.10",
     "@tailwindcss/postcss": "catalog:",
-    "lucide-react": "catalog:",
+    "@phosphor-icons/react": "catalog:",
     "pagefind": "1.6.0",
     "@fontsource-variable/geist": "5.3.1",
-    "@fontsource-variable/geist-mono": "5.3.1",
-    "@fontsource-variable/host-grotesk": "5.3.1"
+    "@fontsource/geist-serif": "5.2.2"
   },
   "devDependencies": {
     "@types/react": "catalog:",

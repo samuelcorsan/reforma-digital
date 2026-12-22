@@ -31,9 +31,11 @@ export default async function Users({
         <p>Activar o desactivar el acceso solo afecta a este ayuntamiento.</p>
         {users.map((member) => (
           <form key={member.id} data-item="" action={account}>
-            <strong>
-              {member.name} · {member.email}
-            </strong>
+            <div>
+              <strong>{member.name}</strong>
+              <br />
+              {member.email}
+            </div>
             <span>{member.role === 'admin' ? 'Administrador' : 'Editor'}</span>
             {user.id !== member.id && (
               <>

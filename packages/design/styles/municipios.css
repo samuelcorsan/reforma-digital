@@ -5,12 +5,12 @@
 @source '../../municipios/src';
 
 [data-portal] {
-  --font-geist: 'Geist Variable', sans-serif;
-  --font-host-grotesk: 'Host Grotesk Variable', sans-serif;
-  --font-geist-mono: 'Geist Mono Variable', monospace;
   --paper: var(--municipal-paper, var(--muted));
-  font-family: var(--font-geist);
-  color: var(--foreground);
+  --ink: var(--municipal-ink, var(--foreground));
+  --sky: var(--municipal-sky, var(--paper));
+  --section: clamp(2.5rem, 6vw, 5rem);
+  font-family: 'Geist Variable', sans-serif;
+  color: var(--ink);
   background: var(--background);
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -19,10 +19,13 @@
   outline: 3px solid var(--ring);
   outline-offset: 4px;
 }
+[data-portal] :target {
+  scroll-margin-top: 2rem;
+}
 [data-portal] .skip {
   position: absolute;
   top: -10rem;
-  background: white;
+  background: var(--background);
   padding: 1rem;
   z-index: 5;
 }
@@ -33,23 +36,33 @@
   width: min(calc(100% - var(--page-gutter) * 2), var(--container-content));
   margin-inline: auto;
 }
-[data-portal] [data-article] {
-  max-width: 760px;
-}
-[data-portal] :is(h1, h2, .identity strong) {
-  font-family: var(--font-host-grotesk);
-  font-weight: 500;
-  line-height: 1.07;
+[data-portal] :is(h1, h2, h3) {
+  font-weight: 550;
+  line-height: 1.08;
+  letter-spacing: -0.045em;
   text-wrap: balance;
 }
+[data-portal] main h1,
+[data-portal] footer h2,
+body[data-portal] :is([data-featured], [data-guide], [data-listing]) h2,
+[data-portal][data-home] main h2 {
+  font-family: 'Geist Serif', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.035em;
+}
 [data-portal] h1 {
-  font-size: clamp(2.4rem, 5vw, 3.75rem);
-  letter-spacing: -0.03em;
+  font-size: clamp(2.5rem, 5vw, 4.5rem);
 }
 [data-portal] h2 {
   font-size: clamp(1.65rem, 2.4vw, 2.125rem);
   margin-bottom: 1.25rem;
-  letter-spacing: -0.02em;
+}
+[data-portal] a {
+  text-underline-offset: 0.2em;
+}
+[data-portal] a:not([data-slot]):hover,
+[data-portal] [aria-current] {
+  text-decoration: underline;
 }
 [data-portal]
   :where(
@@ -60,16 +73,21 @@
     header summary,
     header .find,
     .proposal a,
-    address,
-    a:has(> svg),
-    address span
+    address a,
+    address span,
+    footer nav a
   ) {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.5rem;
+}
+body[data-portal] {
+  background: var(--paper);
+}
+body[data-portal][data-home] {
+  background: var(--sky);
 }
 [data-portal] .proposal {
-  background: var(--paper);
   font-size: 0.875rem;
 }
 [data-portal] .proposal [data-wrap],
@@ -77,23 +95,31 @@
   justify-content: space-between;
 }
 [data-portal] .proposal a {
-  gap: 0.15rem;
+  gap: 0.125rem;
   min-height: 44px;
   white-space: nowrap;
-  color: var(--brand);
-  font-weight: 550;
+  font-weight: 500;
 }
 [data-portal] header {
-  min-height: 92px;
+  min-height: 76px;
   position: relative;
+  z-index: 2;
+  border-radius: var(--radius-20);
+  background: var(--background);
+  padding: 0.75rem 1rem 0.75rem 1.5rem;
 }
 [data-portal] .identity {
-  line-height: 1.25;
+  line-height: 1.2;
   font-size: 0.875rem;
+}
+[data-portal] .identity img {
+  width: 28px;
 }
 [data-portal] .identity strong {
   display: block;
-  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  font-size: 1.25rem;
 }
 [data-portal] header nav {
   gap: clamp(1rem, 2vw, 2rem);
@@ -105,22 +131,17 @@
   align-items: center;
   min-height: 44px;
 }
-[data-portal] header .find {
-  width: 44px;
+[data-portal] header .find,
+[data-portal] header summary {
   justify-content: center;
+  width: 44px;
+  height: 44px;
 }
-[data-portal] header details,
 [data-portal] header > nav {
   display: none;
 }
-[data-portal] header details {
-  display: block;
-}
 [data-portal] summary {
-  justify-content: center;
   cursor: pointer;
-  width: 44px;
-  height: 44px;
   list-style: none;
 }
 [data-portal] summary::-webkit-details-marker {
@@ -128,215 +149,766 @@
 }
 [data-portal] details nav {
   position: absolute;
-  inset: 100% 0 auto;
+  inset: calc(100% + 0.5rem) 0 auto;
   background: var(--background);
-  padding: 1rem;
-  z-index: 2;
+  padding: 1rem 1.5rem;
   box-shadow: var(--shadow-overlay);
+  border-radius: var(--radius-12);
   align-items: stretch;
   flex-direction: column;
   gap: 0;
 }
+[data-portal] header [data-slot='button'] {
+  height: 44px;
+  border-radius: var(--radius-12);
+  transition-property: background-color;
+}
+[data-portal] main {
+  background: var(--background);
+  display: flow-root;
+}
 [data-portal] .cover {
-  background: var(--paper);
+  background: var(--sky);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  padding: clamp(3rem, 5vw, 5rem) 0 6rem;
+  text-align: center;
 }
-[data-portal] .cover [data-wrap] {
-  display: grid;
-  align-items: center;
-  gap: 2rem;
-  padding-block: 2.5rem;
-}
-[data-portal] .eyebrow {
-  color: var(--brand);
-  font: 500 0.875rem var(--font-geist-mono);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  margin-bottom: 1rem;
-}
-[data-portal] .cover h1 {
-  font-size: clamp(3rem, 5.7vw, 5rem);
-  max-width: 12ch;
-  color: var(--brand);
-  line-height: 1.01;
-}
-[data-portal] h1 + p {
-  margin-top: 1.1rem;
-  font-size: clamp(1.125rem, 1.5vw, 1.3rem);
-  max-width: 46ch;
-  color: var(--text-secondary);
+[data-portal] .cover:has(img) {
+  --landscape: clamp(14rem, 21vw, 24rem);
+  padding-bottom: var(--landscape);
 }
 [data-portal] .cover img {
+  position: absolute;
+  z-index: -1;
+  bottom: 0;
+  left: 50%;
+  translate: -50% 0;
   width: 100%;
-  height: 100%;
+  min-width: 38rem;
+  height: calc(var(--landscape) + 10rem);
   object-fit: cover;
-  object-position: center 55%;
-  border-radius: var(--radius-xl);
+  object-position: 50% var(--municipal-horizon, 50%);
+  mask-image: linear-gradient(transparent, black 48%);
 }
-[data-portal] .cover figure {
-  height: clamp(13rem, 42vw, 24rem);
+[data-portal] .cover h1 {
+  font-size: clamp(2.75rem, 8vw, 7.5rem);
+}
+[data-portal] .cover p {
+  margin: 0.75rem auto 0;
+  font-size: clamp(1.125rem, 2vw, 1.625rem);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  max-width: 48ch;
 }
 [data-portal] form {
-  margin-top: 1.75rem;
-  max-width: 32rem;
+  margin: 2rem auto 0;
+  max-width: 42rem;
+  padding: 0.5rem;
+  background: var(--background);
+  border-radius: 2.25rem;
+  text-align: left;
+  box-shadow: var(--shadow-overlay);
 }
 [data-portal] form > a {
   display: block;
+  padding: 0.75rem 1rem;
   text-decoration: underline;
-  padding-block: 0.75rem;
 }
 [data-portal] form [role='status']:not(:empty) {
-  margin-top: 1rem;
+  padding: 1rem 1rem 0.5rem;
+  color: var(--text-secondary);
 }
 [data-slot='municipal-search'] {
   display: flex;
-  padding: 0.375rem;
-  background: var(--background);
-  border: 1px solid var(--disabled-foreground);
-  border-radius: var(--radius-lg);
+  align-items: center;
+  gap: 0.5rem;
 }
 [data-slot='municipal-search'] input {
   min-height: 44px;
+  padding-left: 1rem;
   border: 0;
-  font-size: 1rem;
+  border-radius: 2rem;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
 }
 [data-slot='municipal-search'] button {
-  width: 46px;
-  height: 46px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  transition-property: background-color;
 }
 [data-slot='municipal-search'] button svg {
   width: 22px;
   height: 22px;
 }
+[data-portal] .page-intro {
+  background: var(--paper);
+  padding: 2rem 0 var(--section);
+}
+[data-portal] .page-intro nav,
+[data-portal] [data-listing] nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+[data-portal] .page-intro nav a,
+[data-portal] [data-listing] nav a,
+[data-portal] .source a,
+[data-portal] .contents-list a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  color: var(--brand);
+}
+[data-portal] .page-intro h1 {
+  max-width: 23ch;
+}
+[data-portal] .page-intro h1 + p {
+  margin-top: 1.5rem;
+  max-width: 54ch;
+  font-size: clamp(1.125rem, 1.8vw, 1.5rem);
+  letter-spacing: -0.02em;
+}
+[data-portal] .publication {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+[data-portal] [data-article] {
+  margin-top: var(--section);
+}
+[data-portal] [data-article] > :is([data-slot='municipal-blocks'], .source) {
+  max-width: 800px;
+}
+[data-portal] .contents-list {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 0.25rem;
+  margin-bottom: 2rem;
+}
+[data-portal] .contents-list strong {
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
 [data-slot='municipal-blocks'] {
   display: grid;
-  gap: clamp(2rem, 4vw, 3.5rem);
-  margin-block: clamp(2rem, 4vw, 3.75rem);
+  min-width: 0;
+  gap: 3rem;
+}
+[data-portal][data-home] [data-slot='municipal-blocks'] {
+  gap: var(--section);
+  margin-top: var(--section);
+}
+[data-portal][data-home] [data-slot='municipal-blocks'] h2 {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  margin-bottom: 2rem;
 }
 [data-slot='municipal-blocks'] p {
   white-space: pre-line;
   font-size: 1.125rem;
+  line-height: 1.65;
 }
 [data-slot='municipal-links'] {
   display: grid;
-  column-gap: 2.25rem;
+  column-gap: 2rem;
 }
 [data-portal] [data-slot='municipal-link'],
 [data-portal] [data-slot='municipal-entry'] {
   border-bottom: 1px solid var(--border);
-  min-height: 4.7rem;
-  padding-block: 0.9rem;
+  min-height: 4.5rem;
+  align-items: center;
+  padding-block: 1rem;
   gap: 1rem;
   font-size: 1.125rem;
   font-weight: 500;
 }
-[data-portal] :is([data-slot='municipal-link'], [data-slot='municipal-entry']) svg {
+[data-portal] [data-slot='municipal-link'] {
+  display: flex;
+}
+[data-portal] [data-slot='municipal-link'] > svg {
   color: var(--brand);
   flex-shrink: 0;
 }
-[data-portal] :is([data-slot='municipal-link'], [data-slot='municipal-entry']) svg:last-child {
-  margin-left: auto;
+[data-portal] [data-slot='municipal-link'] span svg {
+  display: inline;
+  margin-left: 0.25rem;
+  vertical-align: text-bottom;
 }
 [data-portal] [data-slot='municipal-entry'] {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.25rem 1rem;
+  gap: 0.25rem 1.5rem;
 }
 [data-slot='municipal-entry'] time {
   font-size: 1rem;
   color: var(--text-secondary);
   font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
-[data-slot='municipal-entry'] svg {
-  grid-column: 2;
-  grid-row: 1 / 3;
-}
-[data-portal] a:not([data-slot]):hover,
-[data-portal] [aria-current] {
-  text-decoration: underline;
-  text-underline-offset: 0.25em;
+[data-portal] :is([data-slot='municipal-link'], [data-slot='municipal-entry']) span {
   color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+[data-portal] :is([data-slot='municipal-link'], [data-slot='municipal-entry']):hover span {
+  text-decoration-thickness: 2px;
+}
+[data-portal] [data-listing] nav a {
+  justify-content: center;
+  min-width: 52px;
+}
+[data-portal] [data-slot='municipal-entry']:target {
+  background: var(--paper);
+}
+[data-portal][data-home] [data-slot='municipal-blocks']:has(> [data-shortcuts]) {
+  margin-top: -2rem;
+}
+[data-portal] [data-shortcuts] {
+  position: relative;
+  background: var(--background);
+  border-radius: var(--radius-20);
+  box-shadow: var(--shadow-overlay);
+  padding: 1.5rem 1rem;
+}
+[data-portal] [data-shortcuts] h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+[data-portal] [data-shortcuts] [data-slot='municipal-links'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 0;
+}
+[data-portal] [data-shortcuts] [data-slot='municipal-link'] {
+  flex-direction: column;
+  text-align: center;
+  text-wrap: balance;
+  gap: 0.75rem;
+  line-height: 1.25;
+  padding: 0.75rem;
+  border: 0;
+}
+[data-portal] [data-shortcuts] a:not(:hover) > svg + span {
+  color: inherit;
+  text-decoration: none;
+}
+[data-portal] [data-shortcuts] a > svg {
+  width: 2rem;
+  height: 2rem;
 }
 [data-slot='municipal-notice'] {
   background: var(--warning);
   color: var(--warning-foreground);
   padding: 1.5rem;
-  border-left: 4px solid currentColor;
 }
-[data-portal] [data-article] nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block: 2rem;
+[data-portal] [data-featured] [data-slot='municipal-links'] {
+  gap: 2rem 1.5rem;
 }
-[data-portal] [data-article] nav a:after {
-  content: ' /';
-  margin-left: 0.5rem;
+[data-portal] [data-slot='municipal-feature'] {
+  display: block;
 }
-[data-portal] :is(.source, figcaption, .credits) {
-  font-size: 0.95rem;
+[data-portal] [data-slot='municipal-feature']:hover h3 {
+  text-decoration: underline;
+}
+[data-portal] [data-slot='municipal-feature'] h3 {
+  font-size: clamp(1.5rem, 2.2vw, 2rem);
+  line-height: 1.15;
+}
+[data-portal] [data-slot='municipal-feature'] p {
+  font-size: 1rem;
+  margin-top: 0.75rem;
+  line-height: 1.5;
   color: var(--text-secondary);
 }
-[data-portal] .source {
-  margin-block: 3rem;
+[data-portal] [data-slot='municipal-feature'] img,
+[data-portal] figure img {
+  width: 100%;
+  border-radius: var(--radius-12);
 }
-[data-portal] :is(.source, figcaption, .credits, nav[aria-label='Migas de pan']) a {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
+[data-portal] [data-slot='municipal-feature'] img {
+  aspect-ratio: 3/2;
+  object-fit: cover;
+  margin-bottom: 1.5rem;
 }
 [data-portal] figcaption {
-  margin-top: 0.7rem;
+  display: block;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-top: 0.75rem;
+  text-decoration: underline;
+}
+[data-portal] .related {
+  display: grid;
+  max-width: 800px;
+  margin-bottom: var(--section);
+}
+[data-portal] .related a {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+[data-portal] .related time {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+[data-portal] .page-intro figure {
+  margin-top: 2rem;
+}
+[data-portal] .page-intro address {
+  display: grid;
+  justify-items: start;
+  margin-top: 1.5rem;
+  font-size: 1.125rem;
+}
+[data-portal] .page-intro address a {
+  color: var(--brand);
+  text-decoration: underline;
+}
+[data-portal] [data-slot='municipal-blocks']:empty + .source {
+  margin-top: 0;
+}
+[data-portal] .source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.5rem;
+  margin-block: var(--section);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
 }
 [data-portal] footer {
-  background: var(--paper);
-  padding-block: 3rem;
+  background: var(--background);
+  padding: 2rem max(var(--page-gutter), 4vw) 1rem;
+  container-type: inline-size;
+  text-align: center;
+}
+[data-portal] footer h2 {
+  font-size: max(2rem, var(--municipal-wordmark, 12cqi));
+  line-height: 1;
+  letter-spacing: -0.055em;
+  margin-bottom: clamp(2rem, 4cqi, 4rem);
 }
 [data-portal] address {
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
   font-style: normal;
 }
 [data-portal] address a {
   min-height: 44px;
 }
+[data-portal] address svg {
+  flex-shrink: 0;
+}
+[data-portal] footer address svg {
+  display: none;
+}
+[data-portal] footer address,
+[data-portal] footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: clamp(1rem, 2cqi, 2rem);
+}
+[data-portal] footer address {
+  font-size: clamp(1rem, 1.4cqi, 1.25rem);
+  text-wrap: balance;
+}
+@container (max-width: 52rem) {
+  [data-portal] footer address span {
+    flex-basis: 100%;
+    justify-content: center;
+  }
+}
+[data-portal] footer nav {
+  margin-top: clamp(1.5rem, 3cqi, 3rem);
+  font-size: clamp(0.9375rem, 1.5cqi, 1rem);
+}
+[data-portal] footer nav :is(a, button) {
+  min-height: 44px;
+}
+[data-portal] footer button {
+  cursor: pointer;
+}
+[data-portal] footer button:hover,
+[data-portal] .credits a {
+  text-decoration: underline;
+}
 [data-portal] .credits {
+  margin: auto;
+  width: min(36rem, 90vw);
+  max-height: 80dvh;
+  padding: 1rem 1.5rem;
+  color: var(--ink);
+  background: var(--background);
+  box-shadow: var(--shadow-overlay);
+  border-radius: var(--radius-12);
+  text-align: left;
+}
+[data-portal] .credits > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+[data-portal] .credits a {
+  padding-block: 0.5rem;
+}
+[data-portal]
+  [data-article]:not([data-index])
+  [data-slot='municipal-blocks']:has(
+    :is([data-featured], [data-guide], [data-documents], [data-listing])
+  ) {
+  max-width: none;
+  gap: var(--section);
+}
+[data-portal] [data-slot='municipal-blocks'] > * {
+  min-width: 0;
+}
+[data-portal] [data-slot='municipal-blocks'] > section > p {
+  max-width: 66ch;
+}
+[data-portal] [data-slot='municipal-option'] {
   border-top: 1px solid var(--border);
-  margin-top: 2rem;
-  padding-top: 1.25rem;
+}
+[data-portal] :is([data-slot='municipal-option'], [data-video]) summary {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  font-size: clamp(1.25rem, 2vw, 1.625rem);
+  line-height: 1.24;
+  letter-spacing: -0.025em;
+  font-weight: 500;
+  padding-block: 1.5rem;
+}
+[data-portal] [data-slot='municipal-option'] strong {
+  grid-column: 1;
+  font-weight: 500;
+  font-size: 1.125rem;
+  color: var(--brand);
+}
+[data-portal] [data-slot='municipal-option'] summary svg {
+  grid-area: 1 / 2 / span 2;
+}
+[data-portal] [data-slot='municipal-option'][open] summary svg {
+  transform: rotate(180deg);
+}
+[data-portal] [data-slot='municipal-option'] > div {
+  padding: 0 0 2rem;
+}
+[data-portal] [data-slot='municipal-option'] p {
+  max-width: 62ch;
+  margin-bottom: 1rem;
+}
+[data-portal] [data-slot='municipal-option'] a {
+  display: flex;
+  border: 0;
+  padding: 0.5rem 0;
+  min-height: 44px;
+  width: fit-content;
+}
+[data-portal] [data-slot='municipal-option'] a:first-of-type,
+[data-portal] [data-video] button {
+  background: var(--brand);
+  color: var(--background);
+  padding: 0.875rem 1.5rem;
+  border-radius: var(--radius-12);
+  margin: 1.5rem 0 0.75rem;
+  cursor: pointer;
+}
+[data-portal] [data-slot='municipal-option'] a:first-of-type :is(span, svg) {
+  color: inherit;
+  text-decoration: none;
+}
+[data-portal] [data-slot='municipal-option'] a:first-of-type:hover,
+[data-portal] [data-video] button:hover {
+  background: var(--ink);
+}
+[data-portal] [data-video] summary svg {
+  color: var(--brand);
+}
+[data-portal] [data-video][open] summary svg {
+  transform: rotate(90deg);
+}
+[data-portal] [data-video] {
+  border-top: 1px solid var(--border);
+}
+[data-portal] [data-video] iframe {
+  width: 100%;
+  aspect-ratio: 16/9;
+}
+[data-portal] [data-video] button {
+  margin: 0;
+}
+[data-portal] [data-video] a {
+  border: 0;
+}
+[data-portal] [data-slot='municipal-service'] {
+  display: block;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--border);
+}
+[data-portal] [data-slot='municipal-service'] h3 {
+  font-size: 1.5rem;
+  color: var(--brand);
+  text-decoration: underline;
+}
+[data-portal] :is([data-slot='municipal-service'], [data-slot='municipal-entry']) p {
+  margin-top: 0.5rem;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  line-height: 1.55;
+  max-width: 65ch;
+}
+[data-portal] [data-slot='municipal-entry'] {
+  padding-block: 1.5rem;
+  align-items: baseline;
+}
+[data-portal] [data-slot='municipal-entry'] span {
+  font-size: clamp(1.25rem, 1.75vw, 1.5rem);
+  letter-spacing: -0.025em;
+  text-decoration: none;
+  line-height: 1.2;
+}
+[data-portal] [data-slot='municipal-entry']:hover span {
+  text-decoration: underline;
+}
+[data-portal] [data-archive]:not([hidden]) {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  background: var(--paper);
+  border-radius: var(--radius-12);
+}
+[data-portal] [data-archive] label {
+  font-weight: 500;
+  flex: 1 1 11rem;
+}
+[data-portal] [data-archive] label:first-child {
+  flex-grow: 3;
+}
+[data-portal] [data-archive] :is(input, select) {
+  display: block;
+  width: 100%;
+  font-size: 1.0625rem;
+  font-weight: 400;
+  min-height: 48px;
+  border: 1px solid var(--text-secondary);
+  background: var(--background);
+  color: var(--ink);
+  padding: 0 0.875rem;
+  margin-top: 0.5rem;
+  border-radius: var(--radius-md);
+}
+[data-portal] [data-archive] button {
+  min-height: 48px;
+}
+[data-portal] [data-archive] [role='status'] {
+  flex-basis: 100%;
+}
+[data-portal] [data-article] :is([data-featured], [data-guide]) h2 {
+  font-size: clamp(2rem, 3.8vw, 3rem);
+  margin-bottom: 2rem;
+}
+[data-portal] [data-featured] [data-slot='municipal-feature']:not(:has(img)) {
+  border-top: 1px solid var(--border);
+  padding-top: 1.5rem;
+}
+@media (min-width: 960px) {
+  [data-portal]
+    [data-article]:not([data-index])
+    :is([data-guide], [data-documents], section:has([data-video])) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    gap: 3rem;
+    align-items: start;
+  }
+  [data-portal] [data-article] [data-slot='municipal-option'] summary {
+    grid-template-columns: 1fr auto auto;
+  }
+  [data-portal] [data-slot='municipal-option'] strong {
+    grid-column: 2;
+  }
+  [data-portal] [data-slot='municipal-option'] summary svg {
+    grid-area: 1 / 3;
+  }
+  [data-portal] [data-article] [data-listing='evento'] [data-slot='municipal-entry'] time {
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--brand);
+  }
+}
+[data-portal] [data-listing='evento'] [data-slot='municipal-entry'] {
+  align-items: center;
+}
+[data-portal] [data-listing='evento'] time strong {
+  display: block;
+  line-height: 1;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 550;
+  letter-spacing: -0.05em;
+  color: var(--brand);
+}
+@media (max-width: 699px) {
+  [data-portal] [data-listing='evento'] time {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+}
+@media (min-width: 1080px) {
+  [data-portal]
+    [data-article]
+    [data-featured]:first-child
+    [data-slot='municipal-links']:has(> :first-child img):has(> :nth-child(2) img):has(
+      > :nth-child(3):last-child img
+    ) {
+    grid-template-columns: 1.15fr 1fr;
+    column-gap: 3rem;
+    align-items: start;
+    & > :first-child {
+      grid-row: span 2;
+    }
+    & > :first-child h3 {
+      font-size: 2.5rem;
+    }
+    & > :not(:first-child) {
+      display: grid;
+      grid-template-columns: 40% 1fr;
+      gap: 0 1.5rem;
+      grid-template-rows: auto 1fr;
+      align-items: start;
+      & img {
+        grid-row: span 2;
+        aspect-ratio: 1;
+        margin: 0;
+      }
+      & h3 {
+        font-size: 1.75rem;
+      }
+    }
+  }
+}
+@media (max-width: 1079px) {
+  [data-portal] .identity {
+    margin-right: auto;
+  }
 }
 @media (max-width: 640px) {
   [data-portal] header > [data-slot='button'] {
+    padding-inline: 0.75rem;
+  }
+  [data-portal] header .office-long,
+  [data-portal] header:has(.find) > [data-slot='button'] {
     display: none;
   }
-  [data-portal] header {
+  [data-portal] header[data-wrap] {
     gap: 0.25rem;
-    min-height: 80px;
+    min-height: 72px;
+    width: calc(100% - 1rem);
+    padding: 0.5rem 0.5rem 0.5rem 0.75rem;
   }
-  [data-portal] header .find {
-    margin-left: auto;
+  [data-portal] .page-intro figure img {
+    max-height: 17rem;
+    object-fit: contain;
+    object-position: left;
   }
   [data-portal] .proposal {
     font-size: 0.8rem;
-    padding-block: 0.25rem;
+    line-height: 1.25;
+  }
+  [data-portal] .identity {
+    font-size: 0.8rem;
+  }
+  [data-portal] .identity img {
+    width: 25px;
   }
   [data-portal] .identity strong {
-    font-size: 1.125rem;
+    font-size: 1.05rem;
+  }
+  [data-portal] form {
+    padding: 0.375rem;
+    margin-top: 1.5rem;
+  }
+  [data-slot='municipal-search'] input {
+    padding-left: 0.5rem;
+  }
+  [data-slot='municipal-search'] button {
+    width: 44px;
+    height: 44px;
+  }
+  [data-portal] [data-shortcuts] {
+    padding: 0.75rem 0.25rem;
+  }
+  [data-portal] [data-shortcuts] [data-slot='municipal-link'] {
+    font-size: 1rem;
   }
 }
 @media (min-width: 700px) {
-  [data-portal] .cover [data-wrap]:has(figure) {
-    grid-template-columns: 1fr 1fr;
+  [data-portal] [data-shortcuts] [data-slot='municipal-links'] {
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
   }
-  [data-portal] .cover [data-wrap] {
-    gap: 5%;
-  }
-  [data-slot='municipal-links'] {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  [data-portal] [data-shortcuts] [data-slot='municipal-link'] + a {
+    border-left: 1px solid var(--border);
   }
   [data-portal] [data-slot='municipal-entry'] {
-    grid-template-columns: 13rem 1fr auto;
+    grid-template-columns: 13rem 1fr;
   }
-  [data-slot='municipal-entry'] svg {
-    grid-area: auto;
+  [data-portal] [data-featured] [data-slot='municipal-links'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  [data-portal]
+    [data-featured]
+    [data-slot='municipal-links']:has(> :only-child, > :nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-portal][data-home] section:not([data-shortcuts]) [data-slot='municipal-links'] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 960px) {
+  [data-portal] [data-lead] {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 3rem;
+    align-items: center;
+  }
+  [data-portal] .page-intro figure {
+    margin-top: 1rem;
+  }
+  [data-portal] [data-index] {
+    display: grid;
+    grid-template-columns: 1fr minmax(0, 2.5fr);
+    column-gap: 4rem;
+    align-items: start;
+  }
+  [data-portal] .contents-list {
+    position: sticky;
+    top: 2rem;
+    max-height: calc(100vh - 4rem);
+    overflow: auto;
+    padding: 0.5rem;
+  }
+  [data-portal] [data-index] :is(.source, .related) {
+    grid-column: 2;
+  }
+  [data-portal][data-home] [data-listing] {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    column-gap: 3rem;
+    align-items: start;
+  }
+  [data-portal][data-home] [data-listing] h2 {
+    max-width: 10ch;
   }
 }
 @media (min-width: 1080px) {
@@ -345,11 +917,5 @@
   }
   [data-portal] header > nav {
     display: flex;
-  }
-  [data-portal] .cover [data-wrap] {
-    padding-block: 3rem;
-  }
-  [data-portal] [data-wrap]:not([data-article]) [data-slot='municipal-links'] {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

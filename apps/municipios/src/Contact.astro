@@ -1,0 +1,33 @@
+---
+import { EnvelopeIcon } from '@phosphor-icons/react/dist/ssr/Envelope';
+import { MapPinIcon } from '@phosphor-icons/react/dist/ssr/MapPin';
+import { PhoneIcon } from '@phosphor-icons/react/dist/ssr/Phone';
+import type { Portal } from '@reforma-digital/municipios';
+
+interface Props {
+  settings: Portal['settings'];
+}
+const { settings: s } = Astro.props;
+---
+
+<address>
+  {s.address && (
+    <span>
+      <MapPinIcon weight="duotone" size={19} aria-hidden />
+      {s.address}
+    </span>
+  )}
+  {s.phone && (
+    <a href={'tel:' + s.phone.replaceAll(' ', '')}>
+      <PhoneIcon weight="duotone" size={19} aria-hidden />
+      {s.phone}
+    </a>
+  )}
+  {s.email && (
+    <a href={'mailto:' + s.email}>
+      <EnvelopeIcon weight="duotone" size={19} aria-hidden />
+      {s.email}
+    </a>
+  )}
+  {s.hours && <span>{s.hours}</span>}
+</address>

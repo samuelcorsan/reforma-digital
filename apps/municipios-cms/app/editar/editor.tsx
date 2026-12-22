@@ -8,6 +8,7 @@ import {
   kinds,
   pageSchema,
   contactLines,
+  mediaCredit,
   type Page,
   type Media,
 } from '@reforma-digital/municipios';
@@ -17,10 +18,11 @@ import { save } from '../actions';
 type Block = NonNullable<Page['blocks']>[number];
 type Links = Extract<Block, { blockType: 'enlaces' }>['items'];
 const titles = {
+  guia: 'Guía de opciones',
   texto: 'Texto',
   aviso: 'Aviso importante',
   listado: 'Listado automático',
-  enlaces: 'Accesos rápidos',
+  enlaces: 'Enlaces',
   archivo: 'Imagen o documento',
 };
 function Kind({ value, change }: { value: Page['kind']; change: (kind: Page['kind']) => void }) {
@@ -89,6 +91,7 @@ function Destinations({
     </>
   );
 }
+const emptyOption = () => ({ title: '', body: '', items: [] });
 const subscribe = () => () => {};
 export default function Editor({
   initial,
@@ -132,7 +135,7 @@ export default function Editor({
   const images = library.filter((m) => !m.filename.endsWith('.pdf'));
   const option = (m: Media) => (
     <option value={m.filename} key={m.filename}>
-      {m.alt} · {m.credit} · {m.filename.slice(0, 8)}
+      {m.alt} – {mediaCredit(m)} ({m.filename.slice(0, 8)})
     </option>
   );
   function submit(action: string) {
@@ -140,7 +143,7 @@ export default function Editor({
     if (!parsed.success) {
       setError(
         'Revisa los campos obligatorios, fechas y enlaces. ' +
-          parsed.error.issues.map((i) => i.path.join(' · ')).join(', '),
+          parsed.error.issues.map((i) => i.path.join(' / ')).join(', '),
       );
       return;
     }
@@ -191,7 +194,7 @@ export default function Editor({
                 <img src={'/archivos/' + settings.image.filename} alt={settings.image.alt} />
               )}
               <Blocks page={page} pages={pages} previewOrigin={origin} />
-              {settings && <p>{contactLines(settings)}</p>}
+              {settings && <p className="whitespace-pre-line">{contactLines(settings)}</p>}
             </div>
           </article>
         ) : (
@@ -305,11 +308,78 @@ export default function Editor({
                   />
                 </label>
               )}
+              {b.blockType === 'guia' && (
+                <>
+                  {b.options.map((option, n) => {
+                    const change = (patch: Partial<typeof option>) =>
+                      update(i, {
+                        ...b,
+                        options: b.options.map((item, k) =>
+                          k === n ? { ...item, ...patch } : item,
+                        ),
+                      });
+                    return (
+                      <fieldset key={n}>
+                        <legend>Opción {n + 1}</legend>
+                        <label>
+                          Título de la opción
+                          <Input
+                            value={option.title}
+                            onChange={(e) => change({ title: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Dato destacado (opcional)
+                          <Input
+                            value={option.fact ?? ''}
+                            onChange={(e) => change({ fact: e.target.value })}
+                          />
+                        </label>
+                        <label>
+                          Descripción
+                          <Textarea
+                            value={option.body}
+                            onChange={(e) => change({ body: e.target.value })}
+                          />
+                        </label>
+                        <Destinations items={option.items} change={(items) => change({ items })} />
+                        <Button
+                          variant="ghost"
+                          disabled={b.options.length === 1}
+                          onClick={() =>
+                            update(i, { ...b, options: b.options.filter((_, k) => k !== n) })
+                          }
+                        >
+                          Quitar opción
+                        </Button>
+                      </fieldset>
+                    );
+                  })}
+                  <Button
+                    variant="outline"
+                    onClick={() => update(i, { ...b, options: [...b.options, emptyOption()] })}
+                  >
+                    Añadir opción
+                  </Button>
+                </>
+              )}
               {b.blockType === 'listado' && (
                 <Kind value={b.category} change={(category) => update(i, { ...b, category })} />
               )}
               {b.blockType === 'enlaces' && (
-                <Destinations items={b.items} change={(items) => update(i, { ...b, items })} />
+                <>
+                  <label>
+                    Presentación
+                    <select
+                      value={b.featured ? 'fotos' : 'lista'}
+                      onChange={(e) => update(i, { ...b, featured: e.target.value === 'fotos' })}
+                    >
+                      <option value="lista">Lista de enlaces</option>
+                      <option value="fotos">Foto y entradilla de las páginas enlazadas</option>
+                    </select>
+                  </label>
+                  <Destinations items={b.items} change={(items) => update(i, { ...b, items })} />
+                </>
               )}
               {b.blockType === 'archivo' && (
                 <label>
@@ -347,6 +417,12 @@ export default function Editor({
           ))}
           <h2>Añadir bloque</h2>
           <nav>
+            <Button
+              variant="outline"
+              onClick={() => append({ blockType: 'guia', heading: '', options: [emptyOption()] })}
+            >
+              Guía de opciones
+            </Button>
             <Button variant="outline" onClick={() => append({ blockType: 'texto', body: '' })}>
               Texto
             </Button>
@@ -362,7 +438,7 @@ export default function Editor({
                 append({ blockType: 'enlaces', heading: '', items: [{ label: '', href: '' }] })
               }
             >
-              Accesos rápidos
+              Enlaces
             </Button>
             <Button
               variant="outline"

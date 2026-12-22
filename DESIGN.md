@@ -126,4 +126,4 @@ Las entrevistas (`/elecciones/entrevistas`) usan las piezas de los informes de E
 
 ## Municipios
 
-El [catálogo visual municipal](docs/municipios/componentes.md) documenta portada, bloques, estados y navegación adaptable. La entrada `@reforma-digital/design/municipios.css` importa los tokens de Sol. Cada instalación personaliza los colores institucionales en su propio `theme.css`.
+El [catálogo visual municipal](docs/municipios/componentes.md) documenta portada, bloques, estados y navegación adaptable. La entrada `@reforma-digital/design/municipios.css` importa los tokens de Sol. El portal usa Geist Serif Regular en los títulos de página, los grandes encabezados de sección y el nombre del Ayuntamiento en el pie. La navegación, los controles y el texto de lectura usan Geist Sans. El portal usa Phosphor Duotone en los accesos a servicios y Phosphor Regular en los controles. Cada instalación personaliza los colores institucionales en su propio `theme.css`.

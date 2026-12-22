@@ -1,6 +1,6 @@
 # Reforma Digital Municipios
 
-[Arquitectura y flujos](arquitectura.md) · [Componentes y capturas](componentes.md) · [Higuera de Albalat](../../municipalities/higuera-de-albalat)
+[Arquitectura y flujos](arquitectura.md) | [Componentes y capturas](componentes.md) | [Higuera de Albalat](../../municipalities/higuera-de-albalat)
 
 Propuesta independiente. Para identificarse, firmar o registrar solicitudes se sale a la [sede electrónica](https://higuera.sedelectronica.es/). Ni el Ayuntamiento ni la sede dependen de esta instalación.
 
@@ -54,9 +54,11 @@ python3 -m http.server 4321 --bind 127.0.0.1 --directory apps/municipios-cms/.ca
 1. En **Usuarios**, un administrador crea cuentas de edición o administración. Puede desactivarlas. El personal editor puede publicar y retirar contenido. El acceso al CMS es independiente de la sede.
 2. En **Imágenes y documentos**, sube imágenes o PDF con descripción, autor, licencia y fuente. Comprueba los datos visibles y los metadatos de los PDF. Para sustituir un archivo, sube otro y cámbialo en la ficha. Las revisiones anteriores mantienen su referencia.
 3. En **Contenidos**, abre la portada para editar menú, fotografía, contacto y horarios. Para crear una ficha, elige **Nueva página**, usa una dirección estable como `noticias/pleno` y añade bloques. Crea antes la sección `noticias`. El título y la entradilla se usan también en buscadores.
-4. Comprueba la fuente, fecha y vigencia. Guarda un borrador y revisa **Vista previa**. Si otro usuario guardó cambios, vuelve a abrir la versión más reciente antes de editar. En el historial puedes recuperar una versión anterior como nuevo borrador.
-5. Pulsa **Publicar**. El proceso comprueba los cambios cada tres segundos. Tras compilar comprueba HTML, Markdown, enlaces e índice. Revisa la página y `llms.txt`. En caso de fallo consulta los registros de `publicar` y corrige el contenido. La versión anterior permanece disponible.
-6. Antes de **Retirar**, elimina enlaces manuales a la página y retira o mueve sus páginas hijas. Los listados se actualizan automáticamente. Una vigencia da contexto al lector. Para retirar una ficha caducada hay que usar la acción editorial.
+4. En un bloque **Enlaces**, elige **Lista de enlaces** o **Foto y entradilla de las páginas enlazadas**. Los destacados toman los textos y fotos de las fichas del portal. Al actualizar la ficha, la siguiente generación actualiza también sus destacados. Los PDF se conservan como documentos.
+5. Elige **Guía de opciones** para explicar varias gestiones o comparar itinerarios. Añade un título y una descripción a cada opción. El dato destacado es opcional, por ejemplo «3,15 km». El primer enlace aparece como acción principal. Puedes abrir varias opciones a la vez. Si cambian las instrucciones de la sede, comprueba los textos de las guías además de las fichas.
+6. Comprueba la fuente, fecha y vigencia. Guarda un borrador y revisa **Vista previa**. Si otro usuario guardó cambios, vuelve a abrir la versión más reciente antes de editar. En el historial puedes recuperar una versión anterior como nuevo borrador.
+7. Pulsa **Publicar**. El proceso comprueba los cambios cada tres segundos. Tras compilar comprueba HTML, Markdown, enlaces e índice. Revisa la página y `llms.txt`. En caso de fallo consulta los registros de `publicar` y corrige el contenido. La versión anterior permanece disponible.
+8. Antes de **Retirar**, elimina enlaces manuales a la página y retira o mueve sus páginas hijas. Los listados se actualizan automáticamente. Una vigencia da contexto al lector. Para retirar una ficha caducada hay que usar la acción editorial.
 
 ## Comprobar el editor
 
@@ -180,9 +182,21 @@ Comprueba una ficha, una descarga y el acceso al editor de cada portal antes de 
 
 ## Fuentes de Higuera y licencias
 
-Selección editorial contrastada el 21 de diciembre de 2026 con la [web municipal](https://higueradealbalat.es/), su [relación de cargos](https://higueradealbalat.es/ayuntamiento/cargos-electos-y-personal/), la [sede](https://higuera.sedelectronica.es/) y [Bandomóvil](https://www.bandomovil.com/higueradealbalat). Cada ficha enlaza el original. Las noticias de archivo conservan sus fechas. Pendientes de validación municipal quedan el horario de atención y la vigencia de las delegaciones y de los modelos descargables. Los formularios se enlazan en origen.
+La [tabla de migración](../../municipalities/higuera-de-albalat/migracion.csv) recoge las 142 direcciones del [mapa municipal](https://higueradealbalat.es/sitemap.xml) del 22 de diciembre de 2026. Cien direcciones se asignaron a fichas, 38 a índices agrupados y dos a referencias legales del sitio original. Una crónica tenía dos direcciones y se conservó una sola ficha. La plantilla de error se excluyó. La columna de destino permite comprobar cada decisión.
+
+La semilla de Higuera reúne 115 páginas editables, incluidas las 40 noticias de WordPress, los 25 eventos de su calendario y contenidos de la [sede](https://higuera.sedelectronica.es/) y [Bandomóvil](https://www.bandomovil.com/higueradealbalat). Los artículos y las actividades del archivo tienen redacción propia, fecha original y enlace a la fuente. Las fechas de agenda son las anunciadas. En Semana Santa de 2018 y San Sebastián de 2019 se explican discrepancias entre el texto y el calendario original.
+
+El [aviso legal municipal](https://higueradealbalat.es/aviso-legal/) establece condiciones para reutilizar materiales y enlazar páginas interiores. Antes de abrir el portal al público, revisa esas condiciones con el Ayuntamiento y confirma las autorizaciones. No se han importado artículos íntegros, fotos sin licencia comprobada, el formulario de contacto, sus mensajes ni suscripciones. Los 81 PDF, un documento de Word y los 11 vídeos se enlazan en origen. El editor guarda catorce fotografías y un grabado con crédito y licencia. La galería solo carga el reproductor externo cuando el visitante lo solicita. Antes de presentar horarios como vigentes, confirma los datos del consultorio, la piscina, el centro de visitantes y el CASAB. Confirma igualmente la [corporación municipal](https://higueradealbalat.es/ayuntamiento/cargos-electos-y-personal/) y los modelos de solicitud.
 
 Los recursos gráficos tienen sus propias licencias, independientes de la licencia del código.
 
 - [Panorámica de Bluesharp](https://commons.wikimedia.org/wiki/File:Panoramica_de_Higuera.jpg) y [escudo de Ivanics](https://commons.wikimedia.org/wiki/File:Escudo_de_Higuera_%28C%C3%A1ceres%29.svg), originales bajo [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/).
 - [Plaza de 19Tarrestnom65](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_20.jpg) y [garganta de Sammy pompon](https://commons.wikimedia.org/wiki/File:Garganta_de_Descuernacabras.JPG), redimensionadas y convertidas a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Entrada al pueblo](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_01.jpg), [calle](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_03.jpg), [consultorio](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_04.jpg), [centro social](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_07.jpg) y [casa consistorial](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_16.jpg) de 19Tarrestnom65, redimensionadas y convertidas a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Carretera de entrada](https://commons.wikimedia.org/wiki/File:Higuera_de_Albalat_MMXIX_02.jpg) de 19Tarrestnom65. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [El Tajo desde la antigua N-V](https://commons.wikimedia.org/wiki/File:Antigua_NV_en_la_zona_de_Romangordo_y_Almaraz,_C%C3%A1ceres_07.jpg) de 19Tarrestnom65. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Abeja melífera](https://commons.wikimedia.org/wiki/File:Abeja_mel%C3%ADfera.jpg) de Rjcastillo. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Buitre en Monfragüe](https://commons.wikimedia.org/wiki/File:Buitre_en_Monfrag%C3%BCe.jpg) de Rsalaya. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Salto del Gitano](https://commons.wikimedia.org/wiki/File:Salto_del_Gitano._Parque_Nacional_de_Monfrag%C3%BCe.JPG) de Rescobarpa. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Río Ruecas, sierra de las Villuercas](https://commons.wikimedia.org/wiki/File:Disfrutando_del_paisaje._R%C3%ADo_Ruecas._Sierra_de_las_Villuercas.jpg) de JEREBEQUE TRAILS-horse riding holidays. Adaptación a WebP bajo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+- [Puente de Almaraz, Las Glorias Nacionales (1852)](<https://commons.wikimedia.org/wiki/File:Las_Glorias_Nacionales,_1852_%22Puente_de_Almaraz%22._(4013966976).jpg>) de Biblioteca de la Universidad de Sevilla. Adaptación a WebP bajo [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/).

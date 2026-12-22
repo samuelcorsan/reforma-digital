@@ -1,14 +1,17 @@
 ---
 import { readFileSync } from 'node:fs';
-import { ArrowUpRight, Menu, Phone, Mail, MapPin, Search as Magnifier } from 'lucide-react';
+import { ArrowUpRightIcon } from '@phosphor-icons/react/dist/ssr/ArrowUpRight';
+import { ListIcon } from '@phosphor-icons/react/dist/ssr/List';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import { ButtonLink } from '@reforma-digital/design/ui/button-link';
-import { fecha, kinds, mdPath, pathOf, type Page, type Portal } from '@reforma-digital/municipios';
+import { entries, fecha, files, highlight, kinds, mdPath, mediaCredit, pathOf, type Page, type Portal } from '@reforma-digital/municipios';
 import { Blocks } from '@reforma-digital/municipios/blocks';
 import { cache } from '../../paths';
 import Search from '../Search';
+import Archive from '../Archive.astro';
+import Contact from '../Contact.astro';
 import '@fontsource-variable/geist';
-import '@fontsource-variable/host-grotesk';
-import '@fontsource-variable/geist-mono';
+import '@fontsource/geist-serif';
 import '@reforma-digital/design/municipios.css';
 import '/municipal-theme.css';
 
@@ -26,12 +29,38 @@ interface Props {
 const { page, data } = Astro.props;
 const { pages, site, settings: s } = data;
 const home = page.slug === 'inicio';
-const photo = s.image;
+const first = page.blocks?.[0];
+const lead = !home && first?.blockType === 'archivo' && !first.media.filename.toLowerCase().endsWith('.pdf')
+  ? first.media
+  : null;
+const photo = lead ?? s.image;
+const credits = new Map(
+  files(page).filter((file) => !file.filename.toLowerCase().endsWith('.pdf')).map((file) => [file.filename, file]),
+);
+for (const block of page.blocks ?? []) {
+  if (block.blockType !== 'enlaces' || !block.featured) continue;
+  for (const item of block.items) {
+    const image = highlight(pages, item.href)?.image;
+    if (image) credits.set(image.filename, image);
+  }
+}
+const related = ['noticia', 'evento', 'bando'].includes(page.kind)
+  ? entries(pages, page.kind, page).slice(0, 3)
+  : [];
 const url = site.origin + pathOf(page);
-const title = home ? site.name + ' · Ayuntamiento' : page.title + ' · ' + site.name;
+const title = home ? 'Ayuntamiento de ' + site.name : page.title + ' | ' + site.name;
 const parents = pages
   .filter((p) => page.slug.startsWith(p.slug + '/'))
   .sort((a, b) => a.slug.length - b.slug.length);
+const article = lead ? { ...page, blocks: page.blocks?.slice(1) } : page;
+const sections = article.blocks?.flatMap((block, i) =>
+  'heading' in block && block.heading && block.blockType !== 'aviso'
+    ? [{ label: block.heading, id: 'seccion-' + i }]
+    : []
+) ?? [];
+const index = !home && sections.length >= 3 && !article.blocks?.some(b =>
+  b.blockType === 'guia' || (b.blockType === 'enlaces' && b.featured) || ('heading' in b && b.heading && /^\d{4}$/.test(b.heading))
+);
 const graph = {
   '@context': 'https://schema.org',
   '@type': page.kind === 'noticia' ? 'NewsArticle' : 'WebPage',
@@ -64,15 +93,15 @@ const graph = {
       set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')}
     />
   </head>
-  <body data-portal>
+  <body data-portal data-home={home || undefined}>
     <a href="#principal" class="skip">
       Saltar al contenido
     </a>
     <div class="proposal">
       <div data-wrap>
-        Propuesta independiente de Reforma Digital{' '}
+        <span>Propuesta independiente</span>
         <a href={site.official}>
-          Web oficial <ArrowUpRight size={14} aria-hidden />
+          Web oficial <ArrowUpRightIcon size={14} aria-hidden />
         </a>
       </div>
     </div>
@@ -92,110 +121,137 @@ const graph = {
       </nav>
       {!home && (
         <a aria-label="Buscar" href="/#buscar" class="find">
-          <Magnifier size={21} />
+          <MagnifyingGlassIcon size={21} aria-hidden />
         </a>
       )}
-      <ButtonLink href={site.office} size="xl">
-        Sede electrónica <ArrowUpRight aria-hidden />
+      <ButtonLink href={site.office} size="xl" aria-label="Sede electrónica">
+        <span>Sede<span class="office-long"> electrónica</span></span>
+        <ArrowUpRightIcon aria-hidden />
       </ButtonLink>
       <details>
         <summary aria-label="Menú">
-          <Menu aria-hidden />
+          <ListIcon size={24} aria-hidden />
         </summary>
         <nav aria-label="Menú móvil">
           {s.menu.map((l) => (
             <a href={l.href}>{l.label}</a>
           ))}
-          <a href={site.office}>Sede electrónica ↗</a>
+          <a href={site.office}>Sede electrónica <ArrowUpRightIcon size={18} aria-hidden /></a>
         </nav>
       </details>
     </header>
     <main id="principal" data-pagefind-body>
       {home ? (
         <div class="cover">
+          {photo && (
+            <img src={'/media/' + photo.filename} alt={photo.alt} fetchpriority="high" />
+          )}
           <div data-wrap>
+            <h1 data-pagefind-meta="title">{page.title}</h1>
+            <p>{page.summary}</p>
+            <div id="buscar" data-pagefind-ignore>
+              <Search client:load />
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div class="page-intro">
+          <div data-wrap data-lead={lead ? true : undefined}>
             <div>
-              <p class="eyebrow">{site.province} · España</p>
+              <nav aria-label="Migas de pan">
+                <a href="/">Inicio</a>
+                {parents.map((p) => (
+                  <>
+                    <span aria-hidden="true">/</span>
+                    <a href={pathOf(p)}>{p.title}</a>
+                  </>
+                ))}
+              </nav>
               <h1 data-pagefind-meta="title">{page.title}</h1>
               <p>{page.summary}</p>
-              <div id="buscar" data-pagefind-ignore>
-                <Search client:load />
-              </div>
+              {page.slug === 'contacto' && <Contact settings={s} />}
+              {page.kind !== 'pagina' && (
+                <p class="publication">
+                  {kinds[page.kind]}, <time datetime={page.date}>{fecha(page.date)}</time>
+                </p>
+              )}
+              {page.until && <p>Vigencia hasta el {fecha(page.until)}</p>}
             </div>
-            {photo && (
+            {lead && (
               <figure>
-                <img src={'/media/' + photo.filename} alt={photo.alt} fetchpriority="high" />
+                <img src={'/media/' + lead.filename} alt={lead.alt} fetchpriority="high" />
               </figure>
             )}
           </div>
         </div>
-      ) : (
-        <div data-wrap data-article>
-          <nav aria-label="Migas de pan">
-            <a href="/">Inicio</a>
-            {parents.map((p) => (
-              <a href={pathOf(p)}>{p.title}</a>
-            ))}
-            <span>{page.title}</span>
-          </nav>
-          {page.kind !== 'pagina' && (
-            <p class="eyebrow">
-              {kinds[page.kind]} · {fecha(page.date)}
-            </p>
-          )}
-          <h1 data-pagefind-meta="title">{page.title}</h1>
-          <p>{page.summary}</p>
-          {page.until && <p>Vigencia hasta el {fecha(page.until)}</p>}
-        </div>
       )}
-      <div data-wrap data-article={!home || undefined}>
-        <Blocks page={page} pages={pages} />
+      <div data-wrap data-article={!home || undefined} data-index={index || undefined}>
+        {index && (
+          <nav aria-label="En esta página" class="contents-list" data-pagefind-ignore>
+            <strong>En esta página</strong>
+            {sections.map((section) => <a href={'#' + section.id}>{section.label}</a>)}
+          </nav>
+        )}
+        {!home && <Archive />}
+        <Blocks page={article} pages={pages} />
         <p class="source" data-pagefind-ignore>
-          Actualización del {fecha(page.updated ?? page.date)} ·{' '}
-          <a href={page.source}>Fuente oficial</a> · <a href={mdPath(page)}>Markdown</a>
+          <span>Actualizado el {fecha(page.updated ?? page.date)}</span>
+          <a href={page.source}>Fuente oficial</a>
         </p>
+        {related.length > 0 && (
+          <nav class="related" aria-label="Otras publicaciones" data-pagefind-ignore>
+            <h2>Otras publicaciones</h2>
+            {related.map((item) => (
+              <a href={pathOf(item)}>
+                <time datetime={item.date}>{fecha(item.date)}</time>
+                {item.title}
+              </a>
+            ))}
+          </nav>
+        )}
       </div>
     </main>
     <footer>
-      <div data-wrap>
-        <h2>Ayuntamiento de {site.name}</h2>
-        <address data-pagefind-body={page.slug === 'contacto'}>
-          {s.address && (
-            <span>
-              <MapPin size={19} aria-hidden />
-              {s.address}
-            </span>
-          )}
-          {s.phone && (
-            <a href={'tel:' + s.phone.replaceAll(' ', '')}>
-              <Phone size={19} aria-hidden />
-              {s.phone}
-            </a>
-          )}
-          {s.email && (
-            <a href={'mailto:' + s.email}>
-              <Mail size={19} aria-hidden />
-              {s.email}
-            </a>
-          )}
-          {s.hours && <span>{s.hours}</span>}
-        </address>
-        <div class="credits">
-          Propuesta independiente de <a href="https://reforma-digital.es">Reforma Digital</a>
-          {site.crest && (
-            <>
-              {' '}
-              · <a href={site.crest.href}>Escudo de {site.crest.label}</a>
-            </>
-          )}
-          {home && photo && (
-            <>
-              {' '}
-              · <a href={photo.source}>Foto de {photo.credit}</a>
-            </>
-          )}
-        </div>
-      </div>
+      <h2>{site.name}</h2>
+      {(s.address || s.phone || s.email || s.hours) && <Contact settings={s} />}
+      <nav aria-label="Pie de página">
+        {s.menu.map((l) => <a href={l.href}>{l.label}</a>)}
+        <a href={site.office}>Sede electrónica <ArrowUpRightIcon size={17} aria-hidden /></a>
+        {(site.crest || credits.size > 0) && (
+          <>
+            <button type="button" popovertarget="creditos">Créditos</button>
+            <div class="credits" id="creditos" popover="auto" role="region" aria-label="Créditos">
+              <div>
+                <strong>Créditos</strong>
+                <button type="button" popovertarget="creditos" popovertargetaction="hide">Cerrar</button>
+              </div>
+              <ul>
+                {site.crest && <li><a href={site.crest.href}>Escudo de {site.crest.label}</a></li>}
+                {Array.from(credits.values(), (image) => (
+                  <li><a href={image.source}>{image.alt} ({mediaCredit(image)})</a></li>
+                ))}
+              </ul>
+            </div>
+          </>
+        )}
+      </nav>
     </footer>
+    <script>
+      for (const video of document.querySelectorAll<HTMLDetailsElement>('[data-video]')) {
+        const button = video.querySelector('button')!;
+        button.hidden = false;
+        button.addEventListener('click', () => {
+          const frame = document.createElement('iframe');
+          frame.title = video.querySelector('summary')!.textContent;
+          frame.allowFullscreen = true;
+          frame.src = 'https://www.youtube-nocookie.com/embed/' + video.dataset.video;
+          button.replaceWith(frame);
+          frame.focus();
+        });
+        video.addEventListener('toggle', () => {
+          if (!video.open) video.querySelector('iframe')?.replaceWith(button);
+        });
+      }
+    </script>
   </body>
 </html>

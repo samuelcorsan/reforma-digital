@@ -37,8 +37,13 @@ export default async function Edit({
                 key={row.version}
                 href={'/editar?slug=' + row.slug + '&version=' + row.version}
               >
-                Versión {row.version} · {row.action} · {row.author} ·{' '}
-                {row.created.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}
+                <strong>
+                  Versión {row.version} ({row.action})
+                </strong>
+                <span>{row.author}</span>
+                <time dateTime={row.created.toISOString()}>
+                  {row.created.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}
+                </time>
               </a>
             ))}
           </details>

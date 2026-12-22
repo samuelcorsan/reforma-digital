@@ -53,3 +53,63 @@ it('impide publicar borradores o material pendiente de contraste desde la semill
   expect(() => portal(config, [{ ...home, _status: 'draft' }])).toThrow();
   expect(() => portal(config, [{ ...home, validation: 'pending' }])).toThrow();
 });
+
+it('los destacados leen la entradilla y la primera foto de la ficha enlazada', () => {
+  const links = [{ label: 'Visita la plaza', href: '/plaza' }];
+  const media = {
+    filename: 'plaza.webp',
+    alt: 'Vista de la plaza',
+    source: official,
+    credit: 'Villa',
+  };
+  const data = portal(config, [
+    {
+      ...home,
+      blocks: [{ blockType: 'enlaces', heading: 'Turismo', items: links, featured: true }],
+    },
+    {
+      ...home,
+      slug: 'plaza',
+      settings: null,
+      title: 'Plaza',
+      summary: 'Junto al mercado.',
+      blocks: [
+        { blockType: 'archivo', media: { ...media, filename: 'plano.pdf' } },
+        { blockType: 'archivo', media },
+      ],
+    },
+  ]);
+  const [page] = data.pages;
+  if (!page) throw Error('Falta la portada');
+  const source = markdown(data, page);
+  expect(source).toContain('Junto al mercado.');
+  expect(source).toContain(official + '/media/plaza.webp');
+  expect(source).not.toContain('plano.pdf');
+});
+
+it('publica las opciones de la guía con sus datos y valida los destinos internos', () => {
+  const guide = (href: string) => ({
+    ...home,
+    blocks: [
+      {
+        blockType: 'guia',
+        heading: 'Recorridos',
+        options: [
+          {
+            title: 'La ruta',
+            fact: '3 km',
+            body: 'Parte de la plaza.',
+            items: [{ label: 'Mapa', href }],
+          },
+        ],
+      },
+    ],
+  });
+  expect(() => portal(config, [guide('/inexistente')])).toThrow('Enlace roto');
+  const data = portal(config, [guide('/')]);
+  const [page] = data.pages;
+  if (!page) throw Error('Falta la portada');
+  const source = markdown(data, page);
+  expect(source).toContain('### La ruta\n\n3 km\n\nParte de la plaza.');
+  expect(source).toContain('[Mapa](<' + official + '/>)');
+});

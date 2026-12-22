@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { AxeBuilder } from '@axe-core/playwright';
 import { mdPath, pathOf } from '@reforma-digital/municipios';
-import { loadPortal } from '@reforma-digital/municipios/project';
+import { id, loadPortal } from '@reforma-digital/municipios/project';
 
 const { site, pages } = loadPortal();
 test('cada página comparte contenido y enlaces con los índices públicos', async ({ request }) => {
@@ -58,3 +58,25 @@ test('Pagefind encuentra una ficha desde la portada', async ({ page }) => {
   await result.click();
   await expect(page.locator('h1')).toHaveText(target.title);
 });
+
+if (id === 'higuera-de-albalat') {
+  test('el archivo filtra tanto anuncios en HTML como documentos', async ({ page }) => {
+    await page.goto('/comunicados');
+    const year = page.getByRole('combobox', { name: 'Año', exact: true });
+    const query = page.getByRole('searchbox');
+    const announcement = page.getByRole('link', {
+      name: /Aprobación inicial cambio Nombre Municipio/i,
+    });
+    await query.fill('aprobacion nombre');
+    await expect(announcement).toBeVisible();
+    await year.selectOption('2025');
+    await expect(announcement).not.toBeVisible();
+    await expect(page.getByRole('status')).toContainText('Sin resultados');
+    await query.clear();
+    await expect(
+      page.getByRole('link', { name: /Subvención de la Diputación a entidades locales/i }),
+    ).toBeVisible();
+    await page.getByRole('button', { name: 'Limpiar filtros' }).click();
+    await expect(announcement).toBeVisible();
+  });
+}

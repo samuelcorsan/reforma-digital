@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Search as Magnifier } from 'lucide-react';
+import { MagnifyingGlassIcon } from '@phosphor-icons/react/dist/ssr/MagnifyingGlass';
 import { Input } from '@reforma-digital/design/ui/input';
 import { Button } from '@reforma-digital/design/ui/button';
 
@@ -30,7 +30,7 @@ export default function Search() {
       );
     } catch (error) {
       if (!(error instanceof Error)) throw error;
-      if (n === current.current) setStatus('No se pudo consultar el índice. Vuelve a intentarlo.');
+      if (n === current.current) setStatus('La búsqueda ha fallado. Vuelve a intentarlo.');
     }
   }
   return (
@@ -56,7 +56,7 @@ export default function Search() {
           }}
         />
         <Button type="submit" size="icon-lg" aria-label="Buscar">
-          <Magnifier aria-hidden />
+          <MagnifyingGlassIcon aria-hidden />
         </Button>
       </div>
       <div role="status">{status}</div>

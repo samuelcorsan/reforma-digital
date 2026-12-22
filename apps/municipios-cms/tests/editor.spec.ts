@@ -49,7 +49,7 @@ test('la vista previa conserva los bloques y detecta una edición concurrente', 
   await expect(other.getByRole('main').getByRole('alert')).toContainText('hay otra versión');
   await page.goto(url);
   await page.getByText('Historial de versiones').click();
-  await page.getByText(/Versión 1 · borrador/).click();
+  await page.getByRole('link', { name: /Versión 1 \(borrador\)/ }).click();
   await expect(page.getByRole('textbox', { name: 'Contenido', exact: true })).toHaveValue(
     'Primera revisión',
   );

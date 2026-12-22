@@ -54,13 +54,29 @@ const listKind = z.custom<keyof typeof kinds>(
 );
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((v) => (v === '' ? null : v), schema.nullish());
+const destination = link.extend({ icon: z.enum(icons).nullish() });
 const blocks = z.discriminatedUnion('blockType', [
   z.object({ blockType: z.literal('texto'), heading: optional(text), body: text }),
   z.object({ blockType: z.literal('aviso'), heading: text, body: text }),
   z.object({
     blockType: z.literal('enlaces'),
     heading: text,
-    items: z.array(link.extend({ icon: z.enum(icons).nullish() })).min(1),
+    featured: z.boolean().optional(),
+    items: z.array(destination).min(1),
+  }),
+  z.object({
+    blockType: z.literal('guia'),
+    heading: text,
+    options: z
+      .array(
+        z.object({
+          title: text,
+          fact: optional(text),
+          body: text,
+          items: z.array(destination),
+        }),
+      )
+      .min(1),
   }),
   z.object({ blockType: z.literal('listado'), heading: text, category: listKind }),
   z.object({ blockType: z.literal('archivo'), media: mediaSchema }),
@@ -109,7 +125,11 @@ export function portal(config: unknown, input: unknown) {
   const routes = new Set(pages.map(pathOf));
   if (routes.size !== pages.length) throw Error('Hay rutas repetidas');
   for (const p of pages) {
-    const links = p.blocks?.flatMap((b) => (b.blockType === 'enlaces' ? b.items : [])) ?? [];
+    const links =
+      p.blocks?.flatMap((b) => {
+        if (b.blockType === 'guia') return b.options.flatMap((o) => o.items);
+        return b.blockType === 'enlaces' ? b.items : [];
+      }) ?? [];
     for (const l of [...links, ...(p.settings?.menu ?? [])]) {
       if (l.href.startsWith('/') && !routes.has(l.href))
         throw Error(`Enlace roto en ${p.slug}: ${l.href}`);
@@ -133,19 +153,28 @@ export function files(p: Page) {
     ...(p.blocks ?? []).flatMap((b) => (b.blockType === 'archivo' ? [b.media] : [])),
   ];
 }
+export function highlight(pages: Page[], href: string) {
+  const page = pages.find((candidate) => pathOf(candidate) === href);
+  if (!page) return;
+  const image = files(page).find((file) => !file.filename.toLowerCase().endsWith('.pdf'));
+  return { summary: page.summary, image };
+}
+// Los créditos importados se conservan intactos en la biblioteca y en el historial.
+export const mediaCredit = (m: Media) => m.credit.replaceAll(' · ', ', ');
 export const contactLines = (s: Portal['settings']) =>
-  [s.address, s.phone, s.email, s.hours].filter(Boolean).join(' · ');
+  [s.address, s.phone, s.email, s.hours].filter(Boolean).join('\n\n');
 export function markdown({ pages, site, settings }: Portal, page: Page) {
   const absolute = (href: string) => new URL(href, site.origin).href;
   const clean = (s: string) => s.replace(/[\\[\]<>*_`]/g, '\\$&');
   const anchor = (label: string, href: string) => `[${clean(label)}](<${absolute(href)}>)`;
   const media = (m: Media) =>
-    anchor(m.alt, '/media/' + m.filename) + ' · ' + anchor(m.credit, m.source);
+    anchor(m.alt, '/media/' + m.filename) + ' (' + anchor(mediaCredit(m), m.source) + ')';
   const lines = [
     '# ' + clean(page.title),
-    site.name + ' · Propuesta independiente de Reforma Digital',
+    site.name + ' (propuesta independiente)',
     clean(page.summary),
-    'Fecha: ' + page.date + (page.until ? ' · Vigencia hasta ' + page.until : ''),
+    'Fecha: ' + page.date,
+    ...(page.until ? ['Vigencia hasta ' + page.until] : []),
     'Actualización: ' + (page.updated ?? page.date),
     anchor('Fuente oficial', page.source),
   ];
@@ -160,15 +189,44 @@ export function markdown({ pages, site, settings }: Portal, page: Page) {
       case 'archivo':
         lines.push(media(b.media));
         break;
+      case 'guia':
+        for (const o of b.options) {
+          lines.push('### ' + clean(o.title), ...(o.fact ? [clean(o.fact)] : []), clean(o.body));
+          if (o.items.length)
+            lines.push(o.items.map((l) => '- ' + anchor(l.label, l.href)).join('\n'));
+        }
+        break;
       case 'listado':
         lines.push(
           entries(pages, b.category, page)
-            .map((item) => '- ' + item.date + ' · ' + anchor(item.title, pathOf(item)))
+            .map(
+              (item) =>
+                '- ' +
+                item.date +
+                ' – ' +
+                anchor(item.title, pathOf(item)) +
+                '  \n  ' +
+                clean(item.summary),
+            )
             .join('\n') || 'Sin entradas publicadas.',
         );
         break;
       case 'enlaces':
-        lines.push(b.items.map((i) => '- ' + anchor(i.label, i.href)).join('\n'));
+        lines.push(
+          b.items
+            .map((i) => {
+              const feature = b.featured && highlight(pages, i.href);
+              const line = '- ' + anchor(i.label, i.href);
+              if (!feature) return line;
+              return (
+                line +
+                '  \n  ' +
+                clean(feature.summary) +
+                (feature.image ? '  \n  ' + media(feature.image) : '')
+              );
+            })
+            .join('\n'),
+        );
         break;
     }
   }

@@ -17,12 +17,7 @@ copyFileSync(directory + '/theme.css', cache + '/theme.css');
 writeFileSync(cache + '/site.json', JSON.stringify(data));
 if (data.site.crest) copyFileSync(assets + '/escudo.svg', pub + '/escudo.svg');
 const urls = [];
-const index = [
-  '# ' + data.site.name,
-  '> Propuesta independiente de Reforma Digital.',
-  '',
-  '## Páginas',
-];
+const index = ['# ' + data.site.name, '> Propuesta independiente.', '', '## Páginas'];
 for (const p of data.pages) {
   for (const f of files(p)) copyFileSync(resolve(media, f.filename), pub + '/media/' + f.filename);
   const md = mdPath(p);

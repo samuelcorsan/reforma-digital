@@ -22,7 +22,7 @@ export async function save(input: unknown) {
       if (!result.success)
         return (
           'Revisa los datos de la página. ' +
-          result.error.issues.map((i) => i.path.join(' · ')).join(', ')
+          result.error.issues.map((i) => i.path.join(' / ')).join(', ')
         );
       const { page, version, action } = result.data;
       if (

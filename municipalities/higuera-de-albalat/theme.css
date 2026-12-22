@@ -2,5 +2,9 @@
   --brand: #15533d;
   --primary: var(--brand);
   --ring: #126545;
-  --municipal-paper: #f3f5ef;
+  --municipal-ink: #102e27;
+  --municipal-paper: #f0f5f2;
+  --municipal-sky: #dcedfb;
+  --municipal-wordmark: 13.2cqi;
+  --municipal-horizon: 46%;
 }
