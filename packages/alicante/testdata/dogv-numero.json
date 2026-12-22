@@ -1,0 +1,130 @@
+{
+  "cabecera": {
+    "numeroDogv": 10511,
+    "fecha": "Dijous, 10 de desembre de 2026",
+    "any": "XLIX"
+  },
+  "disposiciones": [
+    {
+      "id": 499353,
+      "titulo": "RESOLUCIÓN de 30 de noviembre de 2026, de la Dirección General de Función Pública, por la que se convoca la provisión, por el sistema de libre designación, de un puesto de trabajo vacante de naturaleza funcionarial en la Conselleria de Emergencias e Interior, convocatoria número 174/2026.",
+      "seccion": {
+        "id": 13,
+        "descripcion": "II. AUTORIDADES Y PERSONAL"
+      },
+      "subseccion": {
+        "id": 28,
+        "descripcion": "A) OFERTAS DE EMPLEO PÚBLICO, OPOSICIONES Y CONCURSOS"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Conselleria de Economía, Hacienda y Administración Pública",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/38026",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_38026_es.pdf",
+      "borrador": false
+    },
+    {
+      "id": 499611,
+      "titulo": "RESOLUCIÓN de 23 de noviembre de 2026,  por la que se provee el puesto de trabajo 37648, anunciado por la convocatoria 147/26.",
+      "seccion": {
+        "id": 13,
+        "descripcion": "II. AUTORIDADES Y PERSONAL"
+      },
+      "subseccion": {
+        "id": 30,
+        "descripcion": "B) NOMBRAMIENTOS Y CESES"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Vicepresidencia Segunda y Conselleria de Presidencia",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/38284",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_38284_es.pdf",
+      "borrador": false
+    },
+    {
+      "id": 497808,
+      "titulo": "ANUNCIO por el que se somete a información pública la propuesta de modificación puntual del Plan general de ordenación urbana número 36, de implantación del uso de aparcamiento público en las equipaciones de infraestructuras servicios (ID) del municipio.",
+      "seccion": {
+        "id": 26,
+        "descripcion": "V. ANUNCIOS"
+      },
+      "subseccion": {
+        "id": 60,
+        "descripcion": "A) ORDENACIÓN DEL TERRITORIO Y URBANISMO"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Ayuntamiento de Ibi",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/36481",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_36481_es.pdf",
+      "borrador": false
+    },
+    {
+      "id": 497832,
+      "titulo": "ANUNCIO del nombramiento como personal funcionario en prácticas en la categoría de personal auxiliar administrativo. Código de convocatoria: 1809582J.",
+      "seccion": {
+        "id": 13,
+        "descripcion": "II. AUTORIDADES Y PERSONAL"
+      },
+      "subseccion": {
+        "id": 30,
+        "descripcion": "B) NOMBRAMIENTOS Y CESES"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Ayuntamiento de Catarroja",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/36505",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_36505_es.pdf",
+      "borrador": false
+    },
+    {
+      "id": 499928,
+      "titulo": "EXTRACTO de la Resolución de 26 de noviembre de 2026, del Rectorado, por la que se convoca el programa propio «Ayudas para el pago de las tasas de la matrícula de doctorado de las personas beneficiarias de ayudas Grisolía y ACIF de la Generalitat Valenciana», para el fomento de la investigación y transferencia de conocimiento en la Universidad de Alicante 2026.",
+      "seccion": {
+        "id": 14,
+        "descripcion": "III. ACTOS ADMINISTRATIVOS"
+      },
+      "subseccion": {
+        "id": 44,
+        "descripcion": "B) SUBVENCIONES Y BECAS"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Universidad de Alicante",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/38601",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_38601_es.pdf",
+      "borrador": false
+    },
+    {
+      "id": 497851,
+      "titulo": "ANUNCIO de la convocatoria del proceso selectivo para la provisión en propiedad de una plaza de cocinero o cocinera, del turno de promoción interna, y sistema concurso-oposición, de la oferta pública de empleo del año 2025.",
+      "seccion": {
+        "id": 13,
+        "descripcion": "II. AUTORIDADES Y PERSONAL"
+      },
+      "subseccion": {
+        "id": 28,
+        "descripcion": "A) OFERTAS DE EMPLEO PÚBLICO, OPOSICIONES Y CONCURSOS"
+      },
+      "paginaInicial": "5024",
+      "organismo": "Ayuntamiento de Alicante",
+      "consolidacion": false,
+      "fechaPublicacion": "10/12/2026",
+      "codigoInsercion": "2026/36524",
+      "numOrden": 0,
+      "urlPdf": "/2026/12/10/pdf/2026_36524_es.pdf",
+      "borrador": false
+    }
+  ],
+  "fechaSumario": "10-12-2026"
+}

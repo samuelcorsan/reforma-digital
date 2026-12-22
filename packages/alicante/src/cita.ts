@@ -4,6 +4,7 @@
 // commit d94f25c). Solo lectura: reservar y anular quedan fuera del servidor.
 import { get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { crearCache, type Descarga as DescargaBase } from './cache';
+import { hoyMadrid, sumarDias } from './fechas';
 import { cleanHTMLPointer } from './html';
 import { parseFecha, validarLimite } from './validacion';
 import type {
@@ -217,35 +218,6 @@ function parseServicio(raw: string): { area: string; queue: string } {
 function cortar<T>(lista: T[], limite: number): T[] {
   if (limite <= 0 || lista.length <= limite) return lista;
   return lista.slice(0, limite);
-}
-
-function sumarDias(fecha: string, dias: number): string {
-  const [anio, mes, dia] = fecha.split('-').map(Number);
-  if (anio === undefined || mes === undefined || dia === undefined) throw cambiado();
-  const instante = new Date(0);
-  instante.setUTCFullYear(anio, mes - 1, dia + dias);
-  const y = String(instante.getUTCFullYear()).padStart(4, '0');
-  const m = String(instante.getUTCMonth() + 1).padStart(2, '0');
-  const d = String(instante.getUTCDate()).padStart(2, '0');
-  return `${y}-${m}-${d}`;
-}
-
-const FORMATO_MADRID = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Europe/Madrid',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-});
-
-function parteMadrid(tipo: 'year' | 'month' | 'day', ahoraMs: number): string {
-  for (const parte of FORMATO_MADRID.formatToParts(new Date(ahoraMs))) {
-    if (parte.type === tipo) return parte.value;
-  }
-  throw new Error(`no se pudo leer la parte ${tipo} de la fecha de Madrid`);
-}
-
-function hoyMadrid(ahoraMs: number): string {
-  return `${parteMadrid('year', ahoraMs)}-${parteMadrid('month', ahoraMs)}-${parteMadrid('day', ahoraMs)}`;
 }
 
 function iso(ms: number): string {

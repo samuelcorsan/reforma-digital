@@ -3,6 +3,7 @@
 // servidor.
 import type { Atribucion, Meta } from './cita-tipos';
 
+const FUENTE_PORTAL = 'Ayuntamiento de Alicante';
 const LICENCIA =
   'Reproducción libre para fines no lucrativos citando la fuente (aviso legal del portal y Ley 37/2007)';
 
@@ -31,11 +32,15 @@ export function crearMeta(
   return meta;
 }
 
+export function atribucionDe(
+  fuente: string,
+  licencia: string,
+  url: string,
+  consultadoMs: number,
+): Atribucion {
+  return { fuente, licencia, url, consultado: iso(consultadoMs) };
+}
+
 export function atribucion(url: string, consultadoMs: number): Atribucion {
-  return {
-    fuente: 'Ayuntamiento de Alicante',
-    licencia: LICENCIA,
-    url,
-    consultado: iso(consultadoMs),
-  };
+  return atribucionDe(FUENTE_PORTAL, LICENCIA, url, consultadoMs);
 }

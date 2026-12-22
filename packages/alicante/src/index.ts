@@ -5,6 +5,7 @@
 import { READ_ONLY_EXTERNAL, run, server, type Fetch } from '@reforma-digital/mcp/comun';
 import { z } from 'zod';
 import { crearClienteActualidad, SOURCE_AGENDA, SOURCE_NOTICIAS } from './actualidad';
+import { crearClienteBoletines, SOURCE_BOLETINES } from './boletines';
 import { crearClienteCita, SOURCE } from './cita';
 import { crearClienteTablon, SOURCE_TABLON } from './tablon';
 import type {
@@ -18,6 +19,7 @@ import type {
 import { crearClienteNormativa, SOURCE_NORMATIVA, SOURCE_PROYECTOS } from './normativa';
 import type { Evento, Noticia, RespuestaEventos, RespuestaNoticias } from './actualidad-tipos';
 import type { Aviso, CategoriaAviso, RespuestaAvisos } from './tablon-tipos';
+import type { AnuncioBoletin, Boletin, BoletinPedido, RespuestaBoletines } from './boletines-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
 import type {
   FaseProyecto,
@@ -41,14 +43,18 @@ import type {
 } from './tramites-tipos';
 
 export type {
+  AnuncioBoletin,
   Atribucion,
   Aviso,
+  Boletin,
+  BoletinPedido,
   CategoriaAviso,
   Evento,
   FaseProyecto,
   Norma,
   Noticia,
   RespuestaAvisos,
+  RespuestaBoletines,
   RespuestaEventos,
   RespuestaNoticias,
   Proyecto,
@@ -85,6 +91,7 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - news lista las noticias del Ayuntamiento con su entradilla y su fecha de publicación; los filtros since, until, grep y limit se aplican sobre el listado.
 - events lista la agenda municipal: un evento de varios días entra en la ventana si se solapa con ella; los filtros since, until, grep y limit se aplican sobre la agenda.
 - notices_list lista el tablón de anuncios y edictos del Ayuntamiento con su categoría (municipal u otros organismos), fecha de publicación, expediente y enlace; los filtros municipal, others, since, until, grep y limit se aplican sobre el tablón. Los edictos llevan datos de terceros: se muestran al vuelo y no se guardan.
+- bulletin_list lista los anuncios del Ayuntamiento en los boletines oficiales: el sumario diario del BOE (boe) por defecto o el número diario del DOGV (dogv), con los filtros since, grep y limit; solo es la referencia de cada anuncio en el boletín, donde se lee el texto completo. El BOP (bop) depende del índice local que rellena «alicante regs sync» y este servidor no lo construye.
 - Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
@@ -94,7 +101,8 @@ ${SOURCE_NORMATIVA}
 ${SOURCE_PROYECTOS}
 ${SOURCE_NOTICIAS}
 ${SOURCE_AGENDA}
-${SOURCE_TABLON}`;
+${SOURCE_TABLON}
+${SOURCE_BOLETINES}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
@@ -102,6 +110,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const normativa = crearClienteNormativa(fetchImpl);
   const actualidad = crearClienteActualidad(fetchImpl);
   const tablon = crearClienteTablon(fetchImpl);
+  const boletines = crearClienteBoletines(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -450,6 +459,42 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
         ({ municipal, others, since, until, grep, limit, refresh, offline }) =>
           run(SOURCE_TABLON, () =>
             tablon.noticesList({ municipal, others, since, until, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'bulletin_list',
+        {
+          title: 'Anuncios del Ayuntamiento en los boletines oficiales',
+          description:
+            'Anuncios del Ayuntamiento de Alicante en los boletines oficiales: el sumario diario del BOE o el número diario del DOGV, filtrados por fecha y texto. El texto de cada anuncio se lee en el boletín, no aquí.',
+          inputSchema: z.strictObject({
+            bulletin: z
+              .enum(['boe', 'dogv', 'bop'])
+              .default('boe')
+              .describe(
+                'el boletín a consultar: el BOP sirve las referencias que el Ayuntamiento publica en su normativa',
+              ),
+            since: z
+              .string()
+              .optional()
+              .describe('primer día del recorrido, AAAA-MM-DD; el recorrido acaba hoy'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de anuncios a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ bulletin, since, grep, limit, refresh, offline }) =>
+          run(SOURCE_BOLETINES, () =>
+            boletines.bulletinList({ bulletin, since, grep, limit, refresh, offline }),
           ),
       );
     },

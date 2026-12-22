@@ -1,0 +1,120 @@
+{
+  "status": {
+    "code": "200",
+    "text": "ok"
+  },
+  "data": {
+    "sumario": {
+      "metadatos": {
+        "publicacion": "BOE",
+        "fecha_publicacion": "20261014"
+      },
+      "diario": [
+        {
+          "numero": "255",
+          "seccion": [
+            {
+              "codigo": "2A",
+              "nombre": "II. Autoridades y personal. - A. Nombramientos, situaciones e incidencias",
+              "departamento": [
+                {
+                  "codigo": "5140",
+                  "nombre": "MINISTERIO DE HACIENDA",
+                  "epigrafe": {
+                    "nombre": "Destinos",
+                    "item": {
+                      "identificador": "BOE-A-2026-21322",
+                      "control": "2026/15644",
+                      "titulo": "Resolución de 7 de octubre de 2026, de la Subsecretaría, por la que se resuelve la convocatoria de libre designación, efectuada por Resolución de 30 de julio de 2026.",
+                      "url_pdf": {
+                        "szBytes": "213911",
+                        "szKBytes": "209",
+                        "pagina_inicial": "136679",
+                        "pagina_final": "136680",
+                        "texto": "https://www.boe.es/boe/dias/2026/10/14/pdfs/BOE-A-2026-21322.pdf"
+                      },
+                      "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21322",
+                      "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-21322"
+                    }
+                  }
+                },
+                {
+                  "codigo": "4510",
+                  "nombre": "MINISTERIO FISCAL",
+                  "epigrafe": [
+                    {
+                      "nombre": "Nombramientos",
+                      "item": [
+                        {
+                          "identificador": "BOE-A-2026-21331",
+                          "control": "2026/15707",
+                          "titulo": "Decreto de 30 de septiembre de 2026, de la Fiscal General del Estado, por el que se nombra Fiscal Delegado de Trata de Personas y Extranjería de la Fiscalía Provincial de Alicante a [[NOMBRE_OCULTAS]].",
+                          "url_pdf": {
+                            "szBytes": "198276",
+                            "szKBytes": "194",
+                            "pagina_inicial": "136697",
+                            "pagina_final": "136698",
+                            "texto": "https://www.boe.es/boe/dias/2026/10/14/pdfs/BOE-A-2026-21331.pdf"
+                          },
+                          "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21331",
+                          "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-21331"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "codigo": "2B",
+              "nombre": "II. Autoridades y personal. - B. Oposiciones y concursos",
+              "departamento": {
+                "codigo": "9525",
+                "nombre": "ADMINISTRACIÓN LOCAL",
+                "epigrafe": [
+                  {
+                    "nombre": "Personal funcionario y laboral",
+                    "item": [
+                      {
+                        "identificador": "BOE-A-2026-21368",
+                        "control": "2026/105610",
+                        "titulo": "Resolución de 8 de octubre de 2026, del Ayuntamiento de Alicante/Alacant, referente a la convocatoria para proveer varias plazas.",
+                        "url_pdf": {
+                          "szBytes": "192140",
+                          "szKBytes": "188",
+                          "pagina_inicial": "136753",
+                          "pagina_final": "136753",
+                          "texto": "https://www.boe.es/boe/dias/2026/10/14/pdfs/BOE-A-2026-21368.pdf"
+                        },
+                        "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21368",
+                        "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-21368"
+                      },
+                      {
+                        "identificador": "BOE-A-2026-21373",
+                        "control": "2026/105616",
+                        "titulo": "Resolución de 8 de octubre de 2026, del Ayuntamiento de Rafal (Alicante/Alacant), referente a la convocatoria para proveer una plaza.",
+                        "url_pdf": {
+                          "szBytes": "190363",
+                          "szKBytes": "186",
+                          "pagina_inicial": "136758",
+                          "pagina_final": "136758",
+                          "texto": "https://www.boe.es/boe/dias/2026/10/14/pdfs/BOE-A-2026-21373.pdf"
+                        },
+                        "url_html": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21373",
+                        "url_xml": "https://www.boe.es/diario_boe/xml.php?id=BOE-A-2026-21373"
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "codigo": "5B",
+              "nombre": "V. Anuncios. - B. Otros anuncios oficiales"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

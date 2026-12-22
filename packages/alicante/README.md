@@ -2,7 +2,7 @@
 
 Servidor MCP de solo lectura del Ayuntamiento de Alicante: cita previa, catálogo de trámites,
 fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias,
-agenda y tablón de anuncios y edictos, publicado por la web en
+agenda, tablón de anuncios y edictos y boletines oficiales, publicado por la web en
 `https://reforma-digital.es/mcp/alicante`. No es oficial: usa las webs públicas del Ayuntamiento
 como las usan sus propias páginas.
 
@@ -11,20 +11,21 @@ Es un port a TypeScript de la parte de lectura de
 partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un comando de
 `alicante`:
 
-| Herramienta         | Comando de alicante-cli          | Qué hace                                                                          |
-| ------------------- | -------------------------------- | --------------------------------------------------------------------------------- |
-| `servicios_cita`    | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea                  |
-| `huecos_cita`       | `alicante appointments slots`    | Horas libres de un día para una gestión                                           |
-| `proximo_hueco`     | `alicante appointments next`     | Próximo hueco libre desde mañana                                                  |
-| `buscar_tramites`   | `alicante procedures search`     | Catálogo de trámites: busca por texto y área, con su ficha o su trámite online    |
-| `ver_tramite`       | `alicante procedures show`       | Ficha de un trámite: descripción, documentos, lugares y enlace online con handoff |
-| `enlace_carpeta`    | `alicante access`                | Enlace de entrada a la carpeta ciudadana para una sección, con su handoff         |
-| `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles          |
-| `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace             |
-| `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos      |
-| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación             |
-| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción          |
-| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha     |
+| Herramienta         | Comando de alicante-cli          | Qué hace                                                                                 |
+| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `servicios_cita`    | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea                         |
+| `huecos_cita`       | `alicante appointments slots`    | Horas libres de un día para una gestión                                                  |
+| `proximo_hueco`     | `alicante appointments next`     | Próximo hueco libre desde mañana                                                         |
+| `buscar_tramites`   | `alicante procedures search`     | Catálogo de trámites: busca por texto y área, con su ficha o su trámite online           |
+| `ver_tramite`       | `alicante procedures show`       | Ficha de un trámite: descripción, documentos, lugares y enlace online con handoff        |
+| `enlace_carpeta`    | `alicante access`                | Enlace de entrada a la carpeta ciudadana para una sección, con su handoff                |
+| `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles                 |
+| `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace                    |
+| `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos             |
+| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación                    |
+| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción                 |
+| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha            |
+| `bulletin_list`     | `alicante bulletin boe` / `dogv` | Anuncios del Ayuntamiento en el BOE o el DOGV: sumario o número diario con su referencia |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -102,11 +103,33 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   Ayuntamiento ha cambiado. `municipal` y `others` son excluyentes y `grep` es texto plano sobre
   el título, sin expresiones regulares; `offline` sirve solo la caché del proceso (falla si está
   vacía, sin tocar la red) y `refresh` la ignora.
+- `bulletin_list` conserva el nombre y los parámetros de `alicante-cli` (`bulletin`, `since`,
+  `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del contrato de
+  origen. `bulletin` vale `boe` (por defecto), `dogv` o `bop`; `since` es el primer día del
+  recorrido, que acaba hoy en Madrid, y se acota a los 7 días más recientes (la API sirve un día
+  por petición) con el tope dicho en `meta.aviso`. `grep` es texto plano sobre el título, sin
+  expresiones regulares, y `limit` 0 no limita. Cada anuncio lleva `id`, `boletin` (`BOE`,
+  `DOGV` o `BOP`), `numero`, `fecha`, `emisor`, `titulo`, `tipo`, `url`, `pdf_url` y
+  `fuente_url` (el endpoint del día consultado). El BOE filtra por su catálogo de departamentos
+  (`Administración Local` o `Ayuntamiento de Alicante`) y por el título anclado a «del
+  Ayuntamiento de Alicante/Alacant»; el DOGV sirve la edición en castellano (`lang=es`) y solo
+  el organismo «Ayuntamiento de Alicante» del catálogo de la API; un día sin número del DOGV es
+  una lista vacía que el aviso cuenta, no un error. Solo viaja la referencia de cada anuncio:
+  el texto se lee en el boletín, y los anuncios se muestran al vuelo sin guardarse más allá de
+  la caché en memoria del proceso (6 h por día del BOE, 6 h por número del DOGV y 24 h el
+  catálogo del BOE); `offline` sirve solo la caché y falla si está vacía, y `refresh` la ignora.
+  `meta.aviso` dice el rango consultado, el tope cuando se aplicó, la cita de la fuente y la
+  regla de mostrar los anuncios al vuelo, y `atribucion` nombra al BOE o al DOGV con su licencia. Una respuesta con otra forma o
+  un documento truncado es «la web del Ayuntamiento ha cambiado», y si falla un día del
+  recorrido falla la respuesta entera, nunca una lista parcial. El BOP no se implementa: sus
+  referencias solo están en el índice local que rellena `alicante regs sync`, que este servidor no
+  ejecuta, igual que `regs_search` y `reg_show`; `bulletin` acepta `bop` pero responde ese motivo
+  sin tocar la red.
 
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: boletines, transporte, vivienda,
-deportes y dinero.
+Quedan las demás herramientas de lectura de alicante-cli: transporte, vivienda, deportes y
+dinero.
 
 ## Mantenerlo al día
 
