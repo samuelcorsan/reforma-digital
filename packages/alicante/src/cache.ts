@@ -11,19 +11,26 @@ export type Descarga = {
 
 type Traer = () => Promise<string>;
 
+export class SinCache extends Error {}
+
 export type Descargar = (
   url: string,
   ttl: number,
   refrescar: boolean,
   traer: Traer,
+  offline?: boolean,
 ) => Promise<Descarga>;
 
 export function crearCache(): Descargar {
   const cache = new Map<string, { at: number; body: string; ttl: number }>();
 
-  return async (url, ttl, refrescar, traer) => {
+  return async (url, ttl, refrescar, traer, offline = false) => {
     const ahora = Date.now();
     const guardada = cache.get(url);
+    if (offline) {
+      if (guardada === undefined) throw new SinCache();
+      return { body: guardada.body, consultado: guardada.at, fromCache: true };
+    }
     if (!refrescar && guardada !== undefined && ahora - guardada.at < ttl) {
       return { body: guardada.body, consultado: guardada.at, fromCache: true };
     }

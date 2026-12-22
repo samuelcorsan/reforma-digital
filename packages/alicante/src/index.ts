@@ -13,7 +13,17 @@ import type {
   RespuestaServicios,
   ServicioCita,
 } from './cita-tipos';
+import { crearClienteNormativa, SOURCE_NORMATIVA, SOURCE_PROYECTOS } from './normativa';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
+import type {
+  FaseProyecto,
+  Norma,
+  Proyecto,
+  RespuestaNormas,
+  RespuestaProyectos,
+  RespuestaUrbanismo,
+  TipoNorma,
+} from './normativa-tipos';
 import type {
   AuthTramite,
   DocumentoRef,
@@ -28,6 +38,13 @@ import type {
 
 export type {
   Atribucion,
+  FaseProyecto,
+  Norma,
+  Proyecto,
+  RespuestaNormas,
+  RespuestaProyectos,
+  RespuestaUrbanismo,
+  TipoNorma,
   AuthTramite,
   DocumentoRef,
   EnlaceCarpeta,
@@ -51,15 +68,21 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - buscar_tramites busca en el catálogo de trámites por texto y área; cada fila trae su ficha o su trámite online con el handoff de identificación.
 - ver_tramite da la ficha de un trámite: descripción, documentos, lugares y el enlace del trámite online con su handoff. El identificador sale de buscar_tramites.
 - enlace_carpeta da el enlace de entrada a la carpeta ciudadana para una sección (tributos, empadronamiento, multas, expedientes): devuelve el handoff; la identificación la hace la persona.
+- regs_list lista las ordenanzas, reglamentos y ordenanzas fiscales del portal con su tipo en dos niveles; los filtros area, kind, year y grep se aplican sobre el listado.
+- regs_drafts lista los proyectos de reglamentos en tramitación con su fase, plazo y enlace.
+- urban_regs_search lista la normativa urbanística municipal (ordenanzas, instrucciones y criterios interpretativos).
 - Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
 ${SOURCE_TRAMITES}
-${SOURCE_CARPETA}`;
+${SOURCE_CARPETA}
+${SOURCE_NORMATIVA}
+${SOURCE_PROYECTOS}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
   const tramites = crearClienteTramites(fetchImpl);
+  const normativa = crearClienteNormativa(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -200,6 +223,89 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           annotations: READ_ONLY_EXTERNAL,
         },
         ({ id, refrescar }) => run(SOURCE_TRAMITES, () => tramites.ver({ id, refrescar })),
+      );
+
+      s.registerTool(
+        'regs_list',
+        {
+          title: 'Listar la normativa municipal',
+          description:
+            'Ordenanzas, reglamentos y ordenanzas fiscales del Ayuntamiento: el listado del portal con su tipo en dos niveles. Las referencias del boletín llegan con `regs sync`, no con el listado.',
+          inputSchema: z.strictObject({
+            area: z
+              .string()
+              .optional()
+              .describe('solo las normas de esta área del portal (el slug, por ejemplo hacienda)'),
+            kind: z
+              .string()
+              .optional()
+              .describe(
+                'filtra por tipo: ordenanza_fiscal, ordenanza, reglamento, estatutos, instruccion, criterio_urbanistico, decreto, otra',
+              ),
+            year: z.number().int().default(0).describe('solo normas de este año'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de normas a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ area, kind, year, grep, limit, refresh, offline }) =>
+          run(SOURCE_NORMATIVA, () =>
+            normativa.regsList({ area, kind, year, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'regs_drafts',
+        {
+          title: 'Proyectos de reglamentos en tramitación',
+          description:
+            'Proyectos de reglamentos del Ayuntamiento y su fase de tramitación (consulta previa, exposición pública, aprobación inicial o definitiva), con el plazo y el enlace de cada fase.',
+          inputSchema: z.strictObject({
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ refresh, offline }) =>
+          run(SOURCE_PROYECTOS, () => normativa.regsDrafts({ refresh, offline })),
+      );
+
+      s.registerTool(
+        'urban_regs_search',
+        {
+          title: 'Buscar normativa urbanística municipal',
+          description:
+            'Normativa urbanística del Ayuntamiento: ordenanzas urbanísticas, instrucciones y criterios interpretativos de la página de contenidos del portal. La referencia del BOP no sale del listado: la versión oficial es la publicada.',
+          inputSchema: z.strictObject({
+            kind: z
+              .string()
+              .optional()
+              .describe('filtra por tipo: ordenanza, instruccion, criterio_urbanistico'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de normas a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ kind, grep, limit, refresh }) =>
+          run(SOURCE_NORMATIVA, () => normativa.urbanRegsSearch({ kind, grep, limit, refresh })),
       );
 
       s.registerTool(
