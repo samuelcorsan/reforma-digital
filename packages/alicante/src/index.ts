@@ -4,6 +4,7 @@
 // ciudadana, y reutiliza sus capturas anonimizadas en testdata/.
 import { READ_ONLY_EXTERNAL, run, server, type Fetch } from '@reforma-digital/mcp/comun';
 import { z } from 'zod';
+import { crearClienteActualidad, SOURCE_AGENDA, SOURCE_NOTICIAS } from './actualidad';
 import { crearClienteCita, SOURCE } from './cita';
 import type {
   Atribucion,
@@ -14,6 +15,7 @@ import type {
   ServicioCita,
 } from './cita-tipos';
 import { crearClienteNormativa, SOURCE_NORMATIVA, SOURCE_PROYECTOS } from './normativa';
+import type { Evento, Noticia, RespuestaEventos, RespuestaNoticias } from './actualidad-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
 import type {
   FaseProyecto,
@@ -38,8 +40,12 @@ import type {
 
 export type {
   Atribucion,
+  Evento,
   FaseProyecto,
   Norma,
+  Noticia,
+  RespuestaEventos,
+  RespuestaNoticias,
   Proyecto,
   RespuestaNormas,
   RespuestaProyectos,
@@ -71,18 +77,23 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - regs_list lista las ordenanzas, reglamentos y ordenanzas fiscales del portal con su tipo en dos niveles; los filtros area, kind, year y grep se aplican sobre el listado.
 - regs_drafts lista los proyectos de reglamentos en tramitación con su fase, plazo y enlace.
 - urban_regs_search lista la normativa urbanística municipal (ordenanzas, instrucciones y criterios interpretativos).
+- news lista las noticias del Ayuntamiento con su entradilla y su fecha de publicación; los filtros since, until, grep y limit se aplican sobre el listado.
+- events lista la agenda municipal: un evento de varios días entra en la ventana si se solapa con ella; los filtros since, until, grep y limit se aplican sobre la agenda.
 - Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
 ${SOURCE_TRAMITES}
 ${SOURCE_CARPETA}
 ${SOURCE_NORMATIVA}
-${SOURCE_PROYECTOS}`;
+${SOURCE_PROYECTOS}
+${SOURCE_NOTICIAS}
+${SOURCE_AGENDA}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
   const tramites = crearClienteTramites(fetchImpl);
   const normativa = crearClienteNormativa(fetchImpl);
+  const actualidad = crearClienteActualidad(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -329,6 +340,73 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
         },
         ({ seccion, refrescar }) =>
           run(SOURCE_CARPETA, () => tramites.enlaceCarpeta({ seccion, refrescar })),
+      );
+
+      s.registerTool(
+        'news',
+        {
+          title: 'Noticias del Ayuntamiento',
+          description:
+            'Noticias del Ayuntamiento con su entradilla y su fecha de publicación, con filtros de fecha, texto y límite.',
+          inputSchema: z.strictObject({
+            since: z
+              .string()
+              .optional()
+              .describe('solo noticias publicadas desde esta fecha, AAAA-MM-DD'),
+            until: z
+              .string()
+              .optional()
+              .describe('solo noticias publicadas hasta esta fecha, AAAA-MM-DD'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título y la entradilla, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de noticias a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ since, until, grep, limit, refresh, offline }) =>
+          run(SOURCE_NOTICIAS, () =>
+            actualidad.news({ since, until, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'events',
+        {
+          title: 'Agenda municipal',
+          description:
+            'Agenda municipal: qué pasa y cuándo, con filtros de ventana (un evento de varios días entra si se solapa), texto y límite.',
+          inputSchema: z.strictObject({
+            since: z
+              .string()
+              .optional()
+              .describe('desde esta fecha, AAAA-MM-DD (un evento entra si su ventana se solapa)'),
+            until: z.string().optional().describe('hasta esta fecha, AAAA-MM-DD'),
+            grep: z
+              .string()
+              .optional()
+              .describe(
+                'filtra por texto en el título y la descripción, sin expresiones regulares',
+              ),
+            limit: z.number().int().default(0).describe('máximo de eventos a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ since, until, grep, limit, refresh, offline }) =>
+          run(SOURCE_AGENDA, () =>
+            actualidad.events({ since, until, grep, limit, refresh, offline }),
+          ),
       );
     },
   );

@@ -1,9 +1,9 @@
 # @reforma-digital/alicante
 
 Servidor MCP de solo lectura del Ayuntamiento de Alicante: cita previa, catálogo de trámites,
-fichas de trámites, carpeta ciudadana, normativa municipal y normativa urbanística, publicado por
-la web en `https://reforma-digital.es/mcp/alicante`. No es oficial: usa las webs públicas del
-Ayuntamiento como las usan sus propias páginas.
+fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias y
+agenda, publicado por la web en `https://reforma-digital.es/mcp/alicante`. No es oficial: usa las
+webs públicas del Ayuntamiento como las usan sus propias páginas.
 
 Es un port a TypeScript de la parte de lectura de
 [alicante-cli](https://github.com/aam9063/alicante-cli) (MIT, ver `data/LICENSE-alicante-cli`), a
@@ -21,6 +21,8 @@ partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un 
 | `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles          |
 | `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace             |
 | `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos      |
+| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación             |
+| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción          |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -61,7 +63,8 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   catálogo y las fichas de trámites caducan a las 24 horas y la carpeta ciudadana a los 7 días;
   `refrescar` en las tres herramientas ignora la caché y vuelve a consultar la fuente. El listado
   de normativa y la página de urbanismo caducan a las 24 horas, y las iniciativas normativas a 1
-  hora; `refresh` (el nombre que conservan del contrato de origen) ignora la caché.
+  hora; `refresh` (el nombre que conservan del contrato de origen) ignora la caché. El listado de
+  noticias caduca a los 15 minutos y la agenda a las 6 horas.
 - Las tres herramientas de normativa conservan el nombre y los parámetros de `alicante-cli`
   (`regs_list`, `regs_drafts`, `urban_regs_search`, y `area`, `kind`, `year`, `grep`, `limit`,
   `refresh`, `offline`), con las descripciones en español del contrato de origen. El listado de
@@ -69,11 +72,26 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   lleva `publicacion_sin_verificar: true`; `year` filtra sin inventar fechas y lo advierte en
   `meta.aviso`. `regs_search` y `reg_show` no están: leen el índice local que rellena
   `alicante regs sync`, un comando de escritura que este servidor no ejecuta.
+- `news` y `events` conservan el nombre y los parámetros de `alicante-cli` (`since`, `until`,
+  `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del contrato de origen.
+  `news` recorre el listado una página por petición (32 filas por página, tope de 10 páginas) solo
+  hasta la profundidad que pide `limit`; `meta.aviso` dice cuántas páginas se leyeron de las que
+  anuncia el paginador y, cuando una página posterior no se puede leer, el recorrido se corta con
+  lo que ya había y lo advierte en lugar de dar el listado por terminado. El aviso nombra el
+  argumento `limit` de la herramienta, no la opción `--limit` de la CLI. `events` ordena por
+  fecha de inicio y deja al final los eventos que la página no fecha; un evento de varios días
+  entra en la ventana si se solapa con ella. Los campos de salida van en español: una noticia
+  lleva `id`, `titulo`, `entradilla`, `publicada_en` y `url`; un evento lleva `id`, `titulo`,
+  `categoria`, `empieza_en`, `termina_en`, `hora_inicio`, `hora_fin`, `descripcion` y `url`. La
+  fecha de publicación es el día que publica el portal a medianoche en Madrid y las horas de la
+  agenda se reproducen tal cual las escribe la fuente. El recorrido de páginas no espera los 10 s
+  de `Crawl-delay` que la CLI respeta entre página y página: el servidor lee páginas consecutivas
+  dentro del tiempo límite de una petición HTTP, una por petición y con el mismo tope de 10.
 
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: noticias, agenda, edictos y boletines,
-transporte, vivienda, deportes y dinero.
+Quedan las demás herramientas de lectura de alicante-cli: edictos y boletines, transporte,
+vivienda, deportes y dinero.
 
 ## Mantenerlo al día
 

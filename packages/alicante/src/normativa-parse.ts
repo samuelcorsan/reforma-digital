@@ -5,6 +5,7 @@
 // devuelve una lista más corta que parezca un dato.
 import { SourceError } from '@reforma-digital/mcp/comun';
 import { desescaparHTML } from './html';
+import { absoluta, coincidencias, quitarEtiquetas, texto } from './parseo';
 
 export const MENSAJE_CAMBIADO_NORMATIVA =
   'La web del Ayuntamiento ha cambiado: el listado de normativa ya no responde como antes.';
@@ -45,8 +46,6 @@ export type EntradaUrbanismo = {
   url: string;
 };
 
-type Coincidencia = { inicio: number; fin: number; capturas: (string | undefined)[] };
-
 const TIPOS_CONOCIDOS = new Set([
   'Ordenanzas fiscales',
   'Ordenanzas reguladoras',
@@ -76,38 +75,6 @@ const DIA_BARRA = /(?:^|[^0-9])([0-9]{1,2})\/([0-9]{1,2})\/([0-9]{4})(?:[^0-9]|$
 const UL_URBANISMO = /<ul[^>]*>([\s\S]*?)<\/ul>/g;
 const ANCLA_URBANISMO = /<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g;
 
-function coincidencias(texto: string, re: RegExp): Coincidencia[] {
-  const global = new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
-  const salida: Coincidencia[] = [];
-  let match: RegExpExecArray | null;
-  while ((match = global.exec(texto)) !== null) {
-    salida.push({
-      inicio: match.index,
-      fin: match.index + match[0].length,
-      capturas: match.slice(1),
-    });
-    if (match[0].length === 0) global.lastIndex++;
-  }
-  return salida;
-}
-
-function quitarEtiquetas(valor: string): string {
-  if (!valor.includes('<')) return valor;
-  let salida = '';
-  let profundidad = 0;
-  for (const caracter of valor) {
-    if (caracter === '<') profundidad++;
-    else if (caracter === '>') {
-      if (profundidad > 0) profundidad--;
-    } else if (profundidad === 0) salida += caracter;
-  }
-  return salida;
-}
-
-function texto(valor: string): string {
-  return desescaparHTML(quitarEtiquetas(valor)).trim();
-}
-
 function colapsar(valor: string): string {
   return quitarEtiquetas(desescaparHTML(valor)).replace(/\s+/g, ' ').trim();
 }
@@ -117,11 +84,6 @@ function plegarEspacios(valor: string): string {
     .split(/\s+/)
     .filter((trozo) => trozo !== '')
     .join(' ');
-}
-
-function absoluta(href: string): string {
-  if (href.startsWith('http://') || href.startsWith('https://')) return href;
-  return `https://www.alicante.es${href}`;
 }
 
 function slugDeNorma(href: string): string | null {

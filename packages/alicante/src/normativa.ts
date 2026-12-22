@@ -5,8 +5,9 @@
 // servidor, igual que regs_search y reg_show.
 import { SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { crearCache, SinCache, type Descarga } from './cache';
+import { atribucion, crearMeta } from './meta';
 import { pedirHtml, type MensajesPortal } from './portal';
-import type { Atribucion, Meta } from './cita-tipos';
+import { validarLimite } from './validacion';
 import {
   MENSAJE_CAMBIADO_DRAFTS,
   MENSAJE_CAMBIADO_NORMATIVA,
@@ -44,8 +45,6 @@ const DRAFTS_URL = 'https://w3.alicante.es/ayuntamiento/iniciativas-normativas/'
 const HOST_PORTAL = ['www.alicante.es'];
 const HOST_PROYECTOS = ['w3.alicante.es'];
 
-const LICENCIA =
-  'Reproducción libre para fines no lucrativos citando la fuente (aviso legal del portal y Ley 37/2007)';
 const TTL_LISTADO = 24 * 60 * 60 * 1000;
 const TTL_URBANISMO = 24 * 60 * 60 * 1000;
 const TTL_DRAFTS = 60 * 60 * 1000;
@@ -165,34 +164,6 @@ const MENSAJES_DRAFTS: MensajesNormativa = {
   cambiado: MENSAJE_CAMBIADO_DRAFTS,
 };
 
-function iso(ms: number): string {
-  return new Date(ms).toISOString();
-}
-
-function edadSegundos(consultado: number, ahora: number): number {
-  const edad = Math.floor((ahora - consultado) / 1000);
-  return edad < 0 ? 0 : edad;
-}
-
-function crearMeta(consultadoMs: number, desdeCache: boolean, total: number, aviso: string): Meta {
-  return {
-    consultado: iso(consultadoMs),
-    edad_segundos: edadSegundos(consultadoMs, Date.now()),
-    desde_cache: desdeCache,
-    total,
-    aviso,
-  };
-}
-
-function atribucion(url: string, consultadoMs: number): Atribucion {
-  return {
-    fuente: 'Ayuntamiento de Alicante',
-    licencia: LICENCIA,
-    url,
-    consultado: iso(consultadoMs),
-  };
-}
-
 function validarArea(area: string): void {
   if (area !== '' && !AREAS_SET.has(area)) {
     throw new SourceError(
@@ -221,14 +192,6 @@ function validarAnio(year: number): void {
   if (year < 0) {
     throw new SourceError(
       'El argumento «year» no admite números negativos: usa un año (por ejemplo 2025) o no filtres por año.',
-    );
-  }
-}
-
-function validarLimite(limit: number): void {
-  if (limit < 0) {
-    throw new SourceError(
-      'El argumento «limit» no admite números negativos: usa un número de resultados positivo, o cero para no limitar.',
     );
   }
 }
@@ -375,7 +338,7 @@ export function crearClienteNormativa(fetchImpl: Fetch): ClienteNormativa {
     validarArea(area);
     validarTipoListado(kind);
     validarAnio(opciones.year);
-    validarLimite(opciones.limit);
+    validarLimite(opciones.limit, 'limit');
     const url = area === '' ? LISTADO_URL : `${LISTADO_URL}/${area}`;
     const res = await descargar(
       url,
@@ -450,7 +413,7 @@ export function crearClienteNormativa(fetchImpl: Fetch): ClienteNormativa {
     const kind = opciones.kind ?? '';
     const grep = opciones.grep ?? '';
     validarTipoUrbanismo(kind);
-    validarLimite(opciones.limit);
+    validarLimite(opciones.limit, 'limit');
     const res = await descargar(
       URBANISMO_URL,
       TTL_URBANISMO,

@@ -6,7 +6,8 @@
 import { SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { crearCache, type Descarga } from './cache';
 import { esHostPermitido, pedirHtml, type MensajesPortal } from './portal';
-import type { Atribucion, Meta } from './cita-tipos';
+import { atribucion, crearMeta } from './meta';
+import { validarLimite } from './validacion';
 import { desescaparHTML } from './html';
 import type {
   AuthTramite,
@@ -33,8 +34,6 @@ export const SOURCE_TRAMITES =
 export const SOURCE_CARPETA =
   'Fuente: Ayuntamiento de Alicante, Sede Electrónica (sedeelectronica.alicante.es), carpeta ciudadana, reproducción libre para fines no lucrativos citando la fuente (aviso legal del portal y Ley 37/2007). Cítala al usar los datos.';
 
-const LICENCIA =
-  'Reproducción libre para fines no lucrativos citando la fuente (aviso legal del portal y Ley 37/2007)';
 const TTL_TRAMITES = 24 * 60 * 60 * 1000;
 const TTL_CARPETA = 7 * 24 * 60 * 60 * 1000;
 const HOSTS_TRAMITES = ['www.alicante.es', 'sedeelectronica.alicante.es'];
@@ -389,35 +388,6 @@ function parsearCarpeta(body: string): { acceso: string; contenidos: string[] } 
   return { acceso, contenidos };
 }
 
-function iso(ms: number): string {
-  return new Date(ms).toISOString();
-}
-
-function edadSegundos(consultado: number, ahora: number): number {
-  const edad = Math.floor((ahora - consultado) / 1000);
-  return edad < 0 ? 0 : edad;
-}
-
-function crearMeta(consultadoMs: number, desdeCache: boolean, total: number, aviso?: string): Meta {
-  const meta: Meta = {
-    consultado: iso(consultadoMs),
-    edad_segundos: edadSegundos(consultadoMs, Date.now()),
-    desde_cache: desdeCache,
-    total,
-  };
-  if (aviso !== undefined) meta.aviso = aviso;
-  return meta;
-}
-
-function atribucion(url: string, consultadoMs: number): Atribucion {
-  return {
-    fuente: 'Ayuntamiento de Alicante',
-    licencia: LICENCIA,
-    url,
-    consultado: iso(consultadoMs),
-  };
-}
-
 function autenticacion(
   enlace: string | null,
   tramitador: boolean,
@@ -479,14 +449,6 @@ function tramiteDeFicha(entrada: EntradaCatalogo, ficha: Ficha): Tramite {
 
 function contieneFold(pajar: string, aguja: string): boolean {
   return pajar.toLowerCase().includes(aguja.toLowerCase());
-}
-
-function validarLimite(limite: number): void {
-  if (limite < 0) {
-    throw new SourceError(
-      'El argumento «limite» no admite números negativos: usa un número de resultados positivo, o cero para no limitar.',
-    );
-  }
 }
 
 type FichaResuelta = {
@@ -564,7 +526,7 @@ export function crearClienteTramites(fetchImpl: Fetch): ClienteTramites {
   }
 
   async function buscar(opciones: OpcionesBusqueda): Promise<RespuestaTramites> {
-    validarLimite(opciones.limite);
+    validarLimite(opciones.limite, 'limite');
     const texto = opciones.texto === undefined ? '' : opciones.texto;
     const area = opciones.area === undefined ? '' : opciones.area;
     const grep = opciones.grep === undefined ? '' : opciones.grep;
