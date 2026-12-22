@@ -2,12 +2,12 @@
 
 ## Una instalación para varios ayuntamientos
 
-Una VPS ejecuta cuatro servicios compartidos. El CMS atiende en un origen privado, PostgreSQL guarda los datos, el publicador procesa la cola y Nginx sirve cada portal por su dominio. El identificador estable de `municipalities/<id>/` selecciona la identidad y el tema. El registro `portales` vincula cada identificador a un único nombre de host, incluso si cambia el puerto. El operador registra dominios y prepara la base. El personal municipal solo gestiona su propio contenido y sus cuentas.
+Una VPS ejecuta cuatro servicios compartidos. El CMS atiende en un subdominio privado de cada ayuntamiento, PostgreSQL guarda los datos, el publicador procesa la cola y Nginx sirve cada portal por su dominio. El identificador estable de `municipalities/<id>/` selecciona la identidad y el tema. El registro `portales` vincula cada identificador a un único nombre de host, incluso si cambia el puerto. El operador registra dominios y prepara la base. El personal municipal solo gestiona su propio contenido y sus cuentas.
 
 ```mermaid
 flowchart LR
-  A["/m/higuera-de-albalat"] --> CMS[Editor propio]
-  B["/m/otro-municipio"] --> CMS
+  A["cms.higuera.example.org"] --> CMS[Editor propio]
+  B["cms.villa.example.org"] --> CMS
   CMS -->|Transacción por municipio| PG[(PostgreSQL con RLS)]
   PG -->|Cola por municipio| W[Publicador Astro y Pagefind]
   M[Carpeta municipal y diseño compartido] --> W
@@ -22,7 +22,7 @@ flowchart LR
 
 ## Cuentas y aislamiento
 
-Una cuenta pertenece a un municipio. Una persona puede usar el mismo correo con distintas contraseñas y funciones. Cada URL `/m/<id>` tiene su propia cookie de sesión y su propio contador de intentos. El servidor comprueba el identificador, la sesión, la vigencia de la cuenta y el permiso para la operación antes de usar los datos. Suspender una cuenta invalida sus sesiones en ese ayuntamiento.
+Una cuenta pertenece a un municipio. Una persona puede usar el mismo correo con distintas contraseñas y funciones. Cada editor tiene una cookie de sesión restringida a su host y su propio contador de intentos. El servidor resuelve el host exacto `cms.<dominio>` en el registro, fija el origen de autenticación y rechaza los hosts desconocidos. Las acciones no aceptan un municipio enviado por el formulario. El proxy sustituye las cabeceras reenviadas, también en instalaciones con un solo portal. El servidor comprueba el identificador, la sesión, la vigencia de la cuenta y el permiso para la operación antes de usar los datos. Suspender una cuenta invalida sus sesiones en ese ayuntamiento.
 
 Se eligieron tablas compartidas con [seguridad por filas](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) para aplicar una sola migración. Cada transacción establece el municipio con [set_config local](https://www.postgresql.org/docs/17/functions-admin.html#FUNCTIONS-ADMIN-SET). Kysely permite a Better Auth y al editor compartir la conexión hasta el commit o el rollback. El rol de aplicación carece de privilegios de propietario y de `BYPASSRLS`. Sin contexto no ve filas de identidad, revisiones ni archivos. Las claves de correo, límite de intentos, versión y archivo incluyen el municipio. El registro y la cola son comunes, accesibles al servidor. El servidor, el operador y las configuraciones en disco son de confianza. Una credencial del servidor permitiría elegir cualquier contexto.
 
@@ -64,6 +64,24 @@ flowchart TD
 ```
 
 La semilla se usa para la demostración y la primera importación. Un error del CMS nunca recurre a la semilla. Una página retirada desaparece de los listados automáticos, Markdown y búsqueda. Si un enlace editorial impide retirarla, hay que corregirlo antes de publicar. Se conserva la última versión correcta. HTML, Markdown, JSON-LD y búsqueda se derivan de la misma instantánea. Los enlaces absolutos permiten consultar las fuentes fuera del navegador. Un futuro MCP de lectura podría consumir el índice y las páginas Markdown sin acceso al CMS.
+
+## Traslado entre instalaciones
+
+El nombre, el dominio y los datos pertenecen al ayuntamiento. Una instalación puede atender a un municipio o a varios sin cambiar de aplicación. El traslado es una operación del operador, fuera del CMS. Se usa una instantánea de PostgreSQL con lectura repetible y un cursor para limitar la memoria al tamaño de una fila más los búferes del cifrado [age](https://age-encryption.org/). La identidad en disco debe permanecer estable hasta terminar la copia.
+
+```mermaid
+flowchart LR
+  A[Municipio en origen] -->|Lectura por filas| E[Cifrado]
+  I[Configuración, tema y escudo] --> E
+  E --> C[Copia confidencial]
+  C --> R[Restaurar en transacción]
+  R --> V{¿Identidad, contenido y administrador válidos?}
+  V -->|Sí| P[Registrar y regenerar portal]
+  V -->|No| X[Revertir la importación]
+  P --> D[Verificar y cambiar DNS]
+```
+
+El archivo versionado conserva cuentas con sus identificadores, roles, estado y credenciales locales, además de todas las revisiones y medios. La restauración exige un registro libre y compara la identidad si ya existe en disco. La carpeta se instala antes de confirmar la transacción. Si falla el commit, una carpeta idéntica permite reintentar. No se transfieren sesiones ni secretos de la instalación. El destino genera su propia publicación con el origen configurado. El [procedimiento operativo](README.md#trasladar-un-ayuntamiento) también sirve para pasar de una instalación provincial a una VPS exclusiva.
 
 ## Distribución y diseño
 

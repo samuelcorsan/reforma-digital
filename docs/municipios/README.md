@@ -19,18 +19,17 @@ Abre [localhost:4321](http://localhost:4321). El desarrollo local utiliza la sem
 
 ## Editor propio en local
 
-La instalación comparte un PostgreSQL 17 y un CMS. Guarda las claves fuera del repositorio y genéralas una sola vez. Un cambio en Compose no modifica las contraseñas de un volumen existente. Cada ayuntamiento tiene un dominio público y una ruta de administración. Incluso con el mismo correo, cada cuenta tiene sus propias credenciales y permisos.
+La instalación comparte un PostgreSQL 17 y un CMS. Guarda las claves fuera del repositorio y genéralas una sola vez. Un cambio en Compose no modifica las contraseñas de un volumen existente. Cada ayuntamiento tiene un dominio público y un subdominio de administración. Incluso con el mismo correo, cada cuenta tiene sus propias credenciales y permisos.
 
 ```sh
 export PGPASS=$(openssl rand -hex 24)
 export CMS_DB_PASSWORD=$(openssl rand -hex 24)
 export BETTER_AUTH_SECRET=$(openssl rand -hex 32)
-export BETTER_AUTH_URL=http://127.0.0.1:3100
 export MUNICIPIOS_DATABASE_URL="postgres://municipios_app:${CMS_DB_PASSWORD}@127.0.0.1:5448/municipios"
 docker compose -f apps/municipios-cms/compose.yaml up -d --wait db
 ```
 
-Carga `CMS_ADMIN_EMAIL` y `CMS_ADMIN_PASSWORD` desde el gestor de secretos para crear el primer administrador municipal. Usa de 12 a 128 caracteres. El registro público está cerrado. Solo `setup` recibe una conexión de propietario. La comprobación de esquema de Better Auth se ejecuta en este paso, antes de usar las transacciones por municipio.
+Carga `CMS_ADMIN_EMAIL` y `CMS_ADMIN_PASSWORD` desde el gestor de secretos para crear el primer administrador municipal. Usa de 12 a 128 caracteres. El registro público está cerrado. Solo `setup` y `restore` reciben una conexión de propietario. La comprobación de esquema de Better Auth se ejecuta en este paso, antes de usar las transacciones por municipio.
 
 ```sh
 export MUNICIPIO=higuera-de-albalat
@@ -42,7 +41,7 @@ unset PGPASS CMS_DB_PASSWORD MUNICIPIO MUNICIPIOS_ORIGIN
 pnpm municipios:cms
 ```
 
-Entra en [el editor de Higuera](http://127.0.0.1:3100/m/higuera-de-albalat/acceso). Arranca `pnpm municipios:publish --watch` en otra terminal con `MUNICIPIOS_DATABASE_URL`. Procesa todos los portales pendientes. Para regenerar por cambios de código o de tema usa `pnpm municipios:publish --all` o `MUNICIPIO=higuera-de-albalat pnpm municipios:publish` con el publicador detenido. La semilla solo se importa en un catálogo y una biblioteca municipales vacíos.
+Entra en [el editor de Higuera](http://cms.higuera.localhost:3100/acceso). Arranca `pnpm municipios:publish --watch` en otra terminal con `MUNICIPIOS_DATABASE_URL`. Procesa todos los portales pendientes. Para regenerar por cambios de código o de tema usa `pnpm municipios:publish --all` o `MUNICIPIO=higuera-de-albalat pnpm municipios:publish` con el publicador detenido. La semilla solo se importa en un catálogo y una biblioteca municipales vacíos.
 
 Para previsualizar un único dominio, detén `municipios:dev` y abre [Higuera](http://higuera.localhost:4321) tras iniciar este servidor. Para varios dominios usa el Nginx de Compose.
 
@@ -63,7 +62,7 @@ python3 -m http.server 4321 --bind 127.0.0.1 --directory apps/municipios-cms/.ca
 
 En una instalación local de prueba con el CMS en el puerto 3100, proporciona `CMS_TEST_EMAIL` y `CMS_TEST_PASSWORD` de una cuenta de esa instalación. Ejecuta `pnpm --dir apps/municipios-cms exec playwright test tests/editor.spec.ts`. Esta prueba crea un borrador sintético, comprueba el historial y simula dos editores concurrentes. Para comprobar también la generación, publica una ficha de prueba, comprueba su Markdown, guarda otro borrador y retírala. Espera la confirmación del publicador entre pasos y recarga el panel. Nunca uses una base municipal real para estas pruebas.
 
-Para la prueba de aislamiento, crea también `villa-de-prueba` con el nombre `Villa de Prueba` y un origen distinto, por ejemplo `http://villa.localhost:4321`. En una copia de prueba añade a su portada `settings.image` con la misma estructura y nombre `panoramica.jpg` que Higuera y una imagen de prueba diferente en `assets`. Registra el mismo correo de administrador con otra contraseña y carga la semilla. Pasa esa contraseña en `CMS_TEST_SECOND_PASSWORD`. Ejecuta `pnpm --dir apps/municipios-cms exec playwright test tests/municipios.spec.ts`. Comprueba cuentas independientes, navegación, archivos privados y revocación en dos pestañas.
+Para la prueba de aislamiento, crea también `villa-de-prueba` con el nombre `Villa de Prueba` y un origen distinto, por ejemplo `http://villa.localhost:4321`. En una copia de prueba añade a su portada `settings.image` con la misma estructura y nombre `panoramica.jpg` que Higuera y una imagen de prueba diferente en `assets`. Registra el mismo correo de administrador con otra contraseña y carga la semilla. Pasa esa contraseña en `CMS_TEST_SECOND_PASSWORD`. Ejecuta `pnpm --dir apps/municipios-cms exec playwright test tests/municipios.spec.ts`. Abre `http://cms.villa.localhost:3100`. Comprueba cuentas independientes, navegación, archivos privados y revocación en dos pestañas. Después ejecuta `pnpm --dir apps/municipios-cms exec playwright test tests/backup.spec.ts` con ambas conexiones locales en el entorno. Usa una base temporal, comprueba controles de acceso al fichero, contraseña incorrecta, restauración y rechazo de duplicados. Requiere un propietario local con permiso para crear bases.
 
 ## Incorporar otro ayuntamiento
 
@@ -76,9 +75,21 @@ pnpm municipios:check
 
 El ejemplo es sintético. Reemplaza los datos de `municipalities/villa-ejemplo/config.json` por los verificados. Configura el origen sin ruta ni barra final. Añade el escudo con crédito y archivo `assets/escudo.svg` si tienes permiso. Personaliza únicamente los tokens en `theme.css`. La semilla define las secciones y el menú inicial. Conserva fuera de ella cualquier dato por confirmar. Usa las seis [skills municipales](../../.agents/skills) para inventario, migración, identidad, creación de bloques y revisión.
 
+## Elegir alojamiento y dominios
+
+El ayuntamiento conserva el dominio y el control del DNS. Un ejemplo, solo tras autorización municipal, sería `https://higueradealbalat.es` para el portal y `https://cms.higueradealbalat.es` para el personal. El editor siempre añade `cms.` al host registrado, incluido `www.` si se utiliza. No hay un dominio común de acceso ni que registrar cuentas en Reforma Digital. La sede electrónica sigue separada.
+
+| Modalidad  | Quién opera el servicio                  | Aislamiento y responsabilidades                                                                                                             |
+| ---------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Municipal  | El propio ayuntamiento                   | Instalación exclusiva. Gestiona actualizaciones, disponibilidad y copias.                                                                   |
+| Gestionada | Un proveedor elegido por el ayuntamiento | Puede ser exclusiva o compartida. Acordar acceso del operador, entrega de copias, salida y borrado.                                         |
+| Provincial | Diputación u otra entidad compartida     | Una instalación para varios portales. Cada municipio administra sus cuentas. La operación y las incidencias de infraestructura son comunes. |
+
+Las tres usan el mismo código. Si hace falta separar también operadores, base y claves, usa instalaciones distintas. Antes de activar el servicio hay que validar con el ayuntamiento las condiciones de alojamiento, seguridad, protección de datos y continuidad. Esta propuesta no acredita cumplimiento ni cambia el DNS real.
+
 ## Desplegar en una VPS
 
-Carga `PGPASS`, `CMS_DB_PASSWORD`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `MUNICIPIOS_VERSION` en el entorno de operación. En producción usa HTTPS sin barra final. El proxy inverso debe terminar TLS, conservar el host, sustituir las cabeceras de IP por valores de confianza y permitir hasta 12 MB en el editor. Restringe el dominio del CMS al personal. Todos los puertos publicados están ligados a la interfaz local.
+Carga `PGPASS`, `CMS_DB_PASSWORD`, `BETTER_AUTH_SECRET` y `MUNICIPIOS_VERSION` en el entorno de operación. Usa claves propias de cada instalación. En producción registra orígenes HTTPS sin barra final. Todos los puertos publicados están ligados a la interfaz local.
 
 ```sh
 municipios_compose() {
@@ -93,7 +104,7 @@ municipios_compose build cms
 municipios_compose up -d --wait db
 ```
 
-Para cada alta, instala la carpeta en `municipalities/`, define `MUNICIPIO` y `MUNICIPIOS_ORIGIN` con un dominio público exclusivo, y proporciona las dos variables del primer administrador. Usa un dominio distinto al del editor. La carpeta se monta en modo de solo lectura. Las altas posteriores reutilizan los cuatro servicios.
+Para cada alta, instala la carpeta en `municipalities/`, define `MUNICIPIO` y `MUNICIPIOS_ORIGIN` con un dominio público exclusivo, y proporciona las dos variables del primer administrador. La carpeta se monta en modo de solo lectura. Las altas posteriores reutilizan los cuatro servicios.
 
 ```sh
 municipios_preparar
@@ -103,7 +114,19 @@ municipios_compose up -d cms publicar web
 municipios_compose logs --tail 20 publicar
 ```
 
-Dirige todos los dominios públicos al puerto 4321 y el privado al 3100. Comprueba `/index.md`, `/llms.txt` y `/pagefind/pagefind.js` por dominio. El registro rechaza reutilizar un dominio o cambiar el nombre de host de un portal existente. Los cambios de DNS y de dominio requieren una transición explícita del operador.
+En el proxy inverso, configura DNS y certificados para cada par de dominios. Admite solo los nombres registrados y rechaza el resto antes de reenviar. Termina TLS en el puerto 443. Dirige los portales a `127.0.0.1:4321` y los subdominios privados a `127.0.0.1:3100`. Limita el acceso a estos últimos al personal. Con Nginx en el perímetro, aplica estas directivas en el `location /` de cada editor con `server_name` exacto.
+
+```nginx
+client_max_body_size 12m;
+proxy_set_header Host $server_name;
+proxy_set_header X-Forwarded-Host $server_name;
+proxy_set_header X-Forwarded-Proto https;
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_pass http://127.0.0.1:3100;
+```
+
+En cada portal conserva también `Host`. Comprueba el acceso en `/acceso` de cada editor y actualiza los marcadores antiguos. Elimina la antigua variable de URL común del CMS. Comprueba `/index.md`, `/llms.txt` y `/pagefind/pagefind.js` por dominio. El registro rechaza reutilizar un dominio o cambiar el nombre de host de un portal existente. Los cambios de DNS y de dominio requieren una transición explícita del operador.
 
 ### Actualizar una instalación
 
@@ -111,7 +134,34 @@ Ensaya primero sobre una restauración. Si vienes del CMS de un solo municipio, 
 
 Respalda la instalación, cambia la versión y ejecuta `municipios_compose build cms`. Detén `cms` y `publicar`, ejecuta `municipios_preparar` con un portal registrado y omite la semilla. Regenera los sitios con `municipios_compose run --rm publicar pnpm publish:site --all`. Verifica las salidas antes de recrear los servicios con `municipios_compose up -d --force-recreate cms publicar web`. Guarda la imagen y la copia anteriores para revertir. Cada publicación cambia únicamente el enlace `sitios/<dominio>/current`.
 
-## Copias y recuperación
+## Trasladar un ayuntamiento
+
+Ejecuta los comandos desde la raíz en el host, con las dependencias de la misma versión en ambos extremos. Usa la conexión de aplicación local descrita arriba. Cierra la edición en origen durante el traslado, sin apagar el portal. Carga `MUNICIPIOS_BACKUP_PASSWORD` desde el gestor de secretos con una clave aleatoria de al menos 32 caracteres, exclusiva de la copia. Usa una carpeta privada fuera del repositorio y de la raíz pública.
+
+```sh
+umask 077
+export MUNICIPIO=higuera-de-albalat
+export MUNICIPIOS_BACKUP_FILE="$HOME/higuera-$(date +%Y%m%d-%H%M%S).age"
+pnpm municipios:export
+unset MUNICIPIOS_BACKUP_PASSWORD
+```
+
+La copia cifrada con [age](https://age-encryption.org/) contiene configuración, tema, escudo, biblioteca, revisiones, borradores, retiradas, cuentas, hashes de contraseña, bloqueos y permisos. Es confidencial. Transfiere el archivo y la clave por canales independientes y verifica su procedencia. No incluye sesiones, tokens, secretos de infraestructura, semillas de demostración ni otros ayuntamientos. Descarta archivos incompletos si el comando falla.
+
+En destino prepara la imagen, PostgreSQL y las variables de la instalación, con sus propias claves. Carga la clave de la copia, `MUNICIPIOS_BACKUP_FILE` con la ruta absoluta recibida y `MUNICIPIOS_DATABASE_URL` de destino. Detén el publicador durante la comprobación. El identificador y dominio deben estar libres. La carpeta municipal debe faltar o coincidir en identidad. El proceso de restauración necesita escritura en `municipalities/` si falta la carpeta.
+
+```sh
+export MUNICIPIO=higuera-de-albalat
+export MUNICIPIOS_ORIGIN=https://villa.example.org
+MUNICIPIOS_ADMIN_DATABASE_URL="postgres://municipios:${PGPASS}@127.0.0.1:5448/municipios" pnpm municipios:restore
+unset MUNICIPIOS_BACKUP_PASSWORD MUNICIPIOS_BACKUP_FILE
+municipios_compose run --rm -e MUNICIPIO publicar pnpm publish:site
+municipios_compose up -d cms publicar web
+```
+
+Sustituye el origen de ejemplo por el dominio municipal autorizado. La restauración prepara el esquema y requiere un administrador activo. Omite el alta y la semilla. Antes de cambiar el DNS, prueba en destino con resolución local el portal, los medios, una revisión y el acceso al CMS. Cada cuenta debe iniciar sesión de nuevo. Conserva el origen sin escrituras hasta validar el cambio y acuerda la retirada de los datos y las copias con el responsable. En caso de fallo vuelve al origen antes de aceptar ediciones.
+
+## Copia completa de la instalación
 
 ```sh
 umask 077

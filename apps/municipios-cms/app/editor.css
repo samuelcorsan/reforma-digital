@@ -9,6 +9,7 @@
   overflow-wrap: anywhere;
 }
 [data-editor] > header,
+[data-editor] > footer,
 [data-editor] main {
   max-width: 65rem;
   margin: auto;
@@ -18,6 +19,9 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  border-top: 5px solid var(--brand);
   border-bottom: 1px solid var(--border);
 }
 [data-editor] > header span,
@@ -116,4 +120,31 @@
     grid-template-columns: 1fr;
     gap: 0.3rem;
   }
+}
+
+[data-editor] [data-marca] {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: clamp(1.25rem, 3vw, 1.55rem);
+  letter-spacing: -0.03em;
+  color: var(--brand);
+}
+[data-editor] [data-marca] span {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+[data-editor] > footer {
+  border-top: 1px solid var(--border);
+  font-size: 0.9rem;
+  color: var(--muted-foreground);
+}
+[data-editor] :is(header, footer, [data-line]) > a:not([data-marca], [data-slot]) {
+  text-decoration: underline;
+  text-underline-offset: 0.25rem;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

@@ -7,7 +7,6 @@ import { APIError } from 'better-auth/api';
 import sharp from 'sharp';
 import { z } from 'zod';
 import { mediaSchema, pageSchema } from '@reforma-digital/municipios';
-import { auth } from '../auth';
 import { saveRevision, EditorialError } from '../db';
 import { withAccess } from '../session';
 
@@ -16,9 +15,9 @@ const edit = z.object({
   version: z.int().nonnegative(),
   action: z.enum(['publicar', 'retirar', 'borrador']),
 });
-export async function save(municipio: string, input: unknown) {
+export async function save(input: unknown) {
   try {
-    const outcome = await withAccess(municipio, async (client, { user, origen }) => {
+    const outcome = await withAccess(async (client, { user, municipio, origen }) => {
       const result = edit.safeParse(input);
       if (!result.success)
         return (
@@ -43,15 +42,15 @@ export async function save(municipio: string, input: unknown) {
       return { action };
     });
     if (typeof outcome === 'string') return outcome;
-    redirect('/m/' + municipio + '?estado=' + outcome.action);
+    redirect('/?estado=' + outcome.action);
   } catch (error) {
     if (error instanceof EditorialError) return error.message;
     throw error;
   }
 }
-export async function upload(municipio: string, form: FormData) {
-  const path = '/m/' + municipio + '/medios';
-  await withAccess(municipio, async (client) => {
+export async function upload(form: FormData) {
+  const path = '/medios';
+  await withAccess(async (client) => {
     const file = form.get('archivo');
     if (!(file instanceof File) || !file.size || file.size > 10 * 1024 * 1024)
       redirect(path + '?error=tamano');
@@ -91,13 +90,12 @@ export async function upload(municipio: string, form: FormData) {
   });
   redirect(path);
 }
-export async function account(municipio: string, form: FormData) {
-  const path = '/m/' + municipio + '/usuarios';
+export async function account(form: FormData) {
+  const path = '/usuarios';
   try {
-    await withAccess(municipio, async (client, { user, rol }) => {
+    await withAccess(async (_client, { user, rol, api }) => {
       if (rol !== 'admin') notFound();
       const target = form.get('cuenta');
-      const api = auth(client, municipio).api;
       const request = await headers();
       if (typeof target === 'string') {
         if (target === user.id) notFound();

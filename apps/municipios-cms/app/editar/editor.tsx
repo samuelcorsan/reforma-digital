@@ -1,5 +1,5 @@
 'use client';
-import { useState, useTransition } from 'react';
+import { useState, useSyncExternalStore, useTransition } from 'react';
 import { Button } from '@reforma-digital/design/ui/button';
 import { Input } from '@reforma-digital/design/ui/input';
 import { Textarea } from '@reforma-digital/design/ui/textarea';
@@ -12,7 +12,7 @@ import {
   type Media,
 } from '@reforma-digital/municipios';
 import { Blocks } from '@reforma-digital/municipios/blocks';
-import { save } from '../../../actions';
+import { save } from '../actions';
 
 type Block = NonNullable<Page['blocks']>[number];
 type Links = Extract<Block, { blockType: 'enlaces' }>['items'];
@@ -89,25 +89,31 @@ function Destinations({
     </>
   );
 }
+const subscribe = () => () => {};
 export default function Editor({
   initial,
   version,
   pages,
   library,
-  municipio,
   origin,
 }: {
   initial: Page;
   version: number;
   pages: Page[];
   library: Media[];
-  municipio: string;
   origin: string;
 }) {
   const [page, setPage] = useState(initial);
   const [preview, setPreview] = useState(false);
   const [error, setError] = useState('');
   const [pending, start] = useTransition();
+  // Al hidratar, React reemplazaba el texto escrito antes de conectar los controles.
+  const ready = useSyncExternalStore(
+    subscribe,
+    () => true,
+    () => false,
+  );
+  if (!ready) return <p role="status">Cargando editor…</p>;
   const patch = (data: Partial<Page>) => setPage({ ...page, ...data });
   const blocks = page.blocks ?? [];
   const settings = page.settings;
@@ -138,7 +144,7 @@ export default function Editor({
       );
       return;
     }
-    start(async () => setError(await save(municipio, { page: parsed.data, version, action })));
+    start(async () => setError(await save({ page: parsed.data, version, action })));
   }
   return (
     <>
@@ -182,12 +188,9 @@ export default function Editor({
               <h1>{page.title}</h1>
               <p>{page.summary}</p>
               {settings?.image && (
-                <img
-                  src={'/m/' + municipio + '/archivos/' + settings.image.filename}
-                  alt={settings.image.alt}
-                />
+                <img src={'/archivos/' + settings.image.filename} alt={settings.image.alt} />
               )}
-              <Blocks page={page} pages={pages} preview={{ origin, municipio }} />
+              <Blocks page={page} pages={pages} previewOrigin={origin} />
               {settings && <p>{contactLines(settings)}</p>}
             </div>
           </article>

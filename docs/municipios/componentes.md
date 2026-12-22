@@ -25,9 +25,11 @@ La entrada `@reforma-digital/design/municipios.css` comparte tokens con la web p
 
 ## Editor municipal
 
-El acceso muestra el municipio de la cuenta. El panel mantiene su nombre visible en todas las pantallas. La portada reúne los ajustes y el menú. El resto de fichas comparte los controles de bloques. La tabla distingue publicaciones, borradores, cambios pendientes y retiradas. Para reordenar se usan controles de subir y bajar, accesibles sin arrastrar.
+Cada subdominio de gestión muestra el nombre, color y escudo de su municipio. Si no tiene escudo, la cabecera conserva el nombre y el enlace al portal. En móvil se ajusta el tamaño de la marca. El panel mantiene su nombre visible en todas las pantallas. La portada reúne los ajustes y el menú. El resto de fichas comparte los controles de bloques. La tabla distingue publicaciones, borradores, cambios pendientes y retiradas. Para reordenar se usan controles de subir y bajar, accesibles sin arrastrar.
 
 ![Acceso municipal](capturas/acceso.png)
+
+![Acceso municipal en móvil](capturas/acceso-movil.png)
 
 ![Panel de contenidos](capturas/editor.png)
 

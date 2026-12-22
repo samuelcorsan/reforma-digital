@@ -167,6 +167,9 @@ importers:
       '@tailwindcss/postcss':
         specifier: 'catalog:'
         version: 4.3.3
+      age-encryption:
+        specifier: 0.3.1
+        version: 0.3.1
       better-auth:
         specifier: 1.7.30
         version: 1.7.30(next@16.3.8(@playwright/test@1.63.0)(@types/node@26.5.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(pg@8.23.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.0.0(@types/node@26.5.0)(jsdom@30.0.1(@noble/hashes@2.5.0))(vite@8.4.3(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)))
@@ -1987,10 +1990,38 @@ packages:
       }
     engines: { node: '>= 20.19.0' }
 
+  '@noble/curves@2.0.1':
+    resolution:
+      {
+        integrity: sha512-vs1Az2OOTBiP4q0pwjW5aF0xp9n4MxVrmkFBxc6EKZc6ddYx5gaZiAsZoq0uRRXWbi3AT/sBqn05eRPtn1JCPw==,
+      }
+    engines: { node: '>= 20.19.0' }
+
+  '@noble/curves@2.5.0':
+    resolution:
+      {
+        integrity: sha512-5PmvPl+TYtKIANX9oGbLxmwjRI2LDwO4jtu5KdHZxm+jVKpRcs8BGlBj3kZjIPkYnVMyEzEzdSXHtsuhcMuidQ==,
+      }
+    engines: { node: '>= 20.19.0' }
+
+  '@noble/hashes@2.0.1':
+    resolution:
+      {
+        integrity: sha512-XlOlEbQcE9fmuXxrVTXCTlG2nlRXa9Rj3rr5Ue/+tX+nmkgbX720YHh0VR3hBF9xDvwnb8D2shVGOwNx+ulArw==,
+      }
+    engines: { node: '>= 20.19.0' }
+
   '@noble/hashes@2.5.0':
     resolution:
       {
         integrity: sha512-SJV8dKyHXdSX3YveupF9LGoP5fzCZVsB0uC9m30zc0b3/K6yElQq4VKAaCnw06yr2/sznoE7FrBBFRVtiUi7nA==,
+      }
+    engines: { node: '>= 20.19.0' }
+
+  '@noble/post-quantum@0.5.4':
+    resolution:
+      {
+        integrity: sha512-leww0zzIirrvwaYMPI9fj6aRIlA/c6Y0/lifQQ1YOOyHEr0MNH3yYpjXeiVG+tWdPps4XxGclFWX2INPO3Yo5w==,
       }
     engines: { node: '>= 20.19.0' }
 
@@ -3015,6 +3046,12 @@ packages:
         integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==,
       }
 
+  '@scure/base@2.5.1':
+    resolution:
+      {
+        integrity: sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==,
+      }
+
   '@sec-ant/readable-stream@0.4.1':
     resolution:
       {
@@ -3804,6 +3841,12 @@ packages:
       }
     engines: { node: '>=0.4.0' }
     hasBin: true
+
+  age-encryption@0.3.1:
+    resolution:
+      {
+        integrity: sha512-bYgd7lxM7tEANmb9bXf7xTFB3Qpq+JGKinVSdFh5MV+t2fJJZSTdKhWkvXTFJQGysZd+K9Dt3F+n+4DKazXlnQ==,
+      }
 
   ai@7.0.137:
     resolution:
@@ -9193,7 +9236,22 @@ snapshots:
 
   '@noble/ciphers@2.5.0': {}
 
+  '@noble/curves@2.0.1':
+    dependencies:
+      '@noble/hashes': 2.0.1
+
+  '@noble/curves@2.5.0':
+    dependencies:
+      '@noble/hashes': 2.5.0
+
+  '@noble/hashes@2.0.1': {}
+
   '@noble/hashes@2.5.0': {}
+
+  '@noble/post-quantum@0.5.4':
+    dependencies:
+      '@noble/curves': 2.0.1
+      '@noble/hashes': 2.0.1
 
   '@nodable/entities@3.1.0': {}
 
@@ -9546,6 +9604,8 @@ snapshots:
   '@rolldown/pluginutils@1.0.1': {}
 
   '@rolldown/pluginutils@1.1.2': {}
+
+  '@scure/base@2.5.1': {}
 
   '@sec-ant/readable-stream@0.4.1': {}
 
@@ -9968,6 +10028,14 @@ snapshots:
       negotiator: 1.1.0
 
   acorn@8.18.0: {}
+
+  age-encryption@0.3.1:
+    dependencies:
+      '@noble/ciphers': 2.5.0
+      '@noble/curves': 2.5.0
+      '@noble/hashes': 2.5.0
+      '@noble/post-quantum': 0.5.4
+      '@scure/base': 2.5.1
 
   ai@7.0.137(zod@4.6.5):
     dependencies:

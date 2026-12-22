@@ -17,3 +17,7 @@ Cada ayuntamiento mantiene la información de su municipio y dirige a los vecino
 **Cuenta municipal**. Identidad de una persona en un solo ayuntamiento. El mismo correo puede tener cuentas con contraseñas, sesiones y permisos independientes en varios ayuntamientos.
 
 **Dominio del portal**. Nombre por el que los vecinos llegan a la publicación de un ayuntamiento. Cada dominio sirve un único portal.
+
+**Dominio del editor**. Dirección bajo control municipal donde el personal gestiona un único ayuntamiento.
+
+**Copia municipal**. Copia confidencial de un ayuntamiento que permite trasladar su identidad, contenido, historial, archivos, cuentas y permisos. Las sesiones no se transfieren.

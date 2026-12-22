@@ -9,6 +9,8 @@
     "typecheck": "tsc -p tsconfig.json",
     "seed": "tsx scripts/seed.ts",
     "publish:site": "tsx scripts/publish.ts",
+    "export:site": "tsx scripts/export.ts",
+    "restore": "tsx scripts/setup.ts --restore",
     "setup": "tsx scripts/setup.ts"
   },
   "dependencies": {
@@ -19,6 +21,7 @@
     "next": "catalog:",
     "sharp": "0.35.5",
     "@tailwindcss/postcss": "catalog:",
+    "age-encryption": "0.3.1",
     "better-auth": "1.7.30",
     "kysely": "0.29.9",
     "pg": "8.23.1",

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 
-const origin = 'http://127.0.0.1:3100/m/higuera-de-albalat';
+const origin = 'http://cms.higuera.localhost:3100';
 
 test('el editor y su biblioteca requieren sesión', async ({ request }) => {
   for (const path of ['', '/editar', '/medios', '/usuarios', '/archivos/ejemplo.pdf']) {

@@ -1,39 +1,47 @@
+import { cache } from 'react';
 import { headers } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { sql } from 'kysely';
-import { slug } from '@reforma-digital/municipios';
-import { auth } from './auth';
-import { transaction, type Client } from './db';
+import { auth, cmsOrigin } from './auth';
+import { db, transaction, type Client } from './db';
 
-export type PortalParams = { params: Promise<{ municipio: string }> };
+type Portal = { municipio: string; origen: string };
 
-export async function inPortal<T>(
-  municipio: string,
-  work: (client: Client, origin: string) => Promise<T>,
-) {
-  if (!slug.safeParse(municipio).success) notFound();
-  return transaction(municipio, async (client) => {
-    const { rows } = await sql<{
-      origen: string;
-    }>`SELECT origen FROM portales WHERE municipio=${municipio}`.execute(client);
-    const portal = rows[0];
-    if (!portal) notFound();
-    return work(client, portal.origen);
-  });
-}
+export const currentPortal = cache(async () => {
+  const request = await headers();
+  const direct = request.get('host')?.toLowerCase();
+  const forwarded = request.get('x-forwarded-host')?.toLowerCase();
+  // Next vuelve a pedir la página por el puerto local tras una redirección de Server Actions.
+  const internal =
+    direct && ['127.0.0.1:3100', 'localhost:3100', '0.0.0.0:3100', '[::1]:3100'].includes(direct);
+  if (!internal && forwarded && forwarded !== direct) notFound();
+  const host = internal ? forwarded : direct;
+  if (!host?.startsWith('cms.')) notFound();
+  const domain = host.slice(4).split(':')[0];
+  const { rows } = await db().query<Portal>(
+    'SELECT municipio,origen FROM portales WHERE dominio=$1',
+    [domain],
+  );
+  const portal = rows[0];
+  if (!portal || new URL(cmsOrigin(portal.origen)).host !== host) notFound();
+  return portal;
+});
 
-type Access = {
-  origen: string;
+type Access = Portal & {
   user: { id: string; name: string };
   rol: string;
+  api: ReturnType<typeof auth>['api'];
 };
-export function withAccess<T>(
-  municipio: string,
-  work: (client: Client, access: Access) => Promise<T>,
-) {
-  return inPortal(municipio, async (client, origen) => {
-    const session = await auth(client, municipio).api.getSession({ headers: await headers() });
-    if (!session) redirect('/m/' + municipio + '/acceso');
+
+export async function withAccess<T>(work: (client: Client, access: Access) => Promise<T>) {
+  const portal = await currentPortal();
+  const request = await headers();
+  const origin = request.get('origin');
+  if (origin && origin !== cmsOrigin(portal.origen)) notFound();
+  return transaction(portal.municipio, async (client) => {
+    const { api } = auth(client, portal);
+    const session = await api.getSession({ headers: request });
+    if (!session) redirect('/acceso');
     const { user } = session;
     const { rows } = await sql<{
       role: string;
@@ -41,7 +49,7 @@ export function withAccess<T>(
       client,
     );
     const account = rows[0];
-    if (!account) redirect('/m/' + municipio + '/acceso');
-    return work(client, { user, rol: account.role, origen });
+    if (!account) redirect('/acceso');
+    return work(client, { ...portal, user, rol: account.role, api });
   });
 }

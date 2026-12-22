@@ -1,14 +1,13 @@
 'use client';
 import { Button } from '@reforma-digital/design/ui/button';
-export function Exit({ municipio }: { municipio: string }) {
-  const base = '/m/' + municipio;
+export function Exit() {
   async function logout() {
-    const response = await fetch(base + '/api/auth/sign-out', {
+    const response = await fetch('/api/auth/sign-out', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: '{}',
     });
-    if (response.ok) location.assign(base + '/acceso');
+    if (response.ok) location.assign('/acceso');
   }
   return (
     <form action={logout}>

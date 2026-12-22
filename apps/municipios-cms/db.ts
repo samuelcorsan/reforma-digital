@@ -13,12 +13,19 @@ export function db() {
 }
 let database: Kysely<unknown> | undefined;
 export type Client = Transaction<unknown>;
-export async function transaction<T>(municipio: string, work: (client: Client) => Promise<T>) {
+export async function transaction<T>(
+  municipio: string,
+  work: (client: Client) => Promise<T>,
+  isolation: 'read committed' | 'repeatable read' = 'read committed',
+) {
   database ??= new Kysely<unknown>({ dialect: new PostgresDialect({ pool: db() }) });
-  return database.transaction().execute(async (client) => {
-    await sql`SELECT set_config('app.municipio',${municipio},true)`.execute(client);
-    return work(client);
-  });
+  return database
+    .transaction()
+    .setIsolationLevel(isolation)
+    .execute(async (client) => {
+      await sql`SELECT set_config('app.municipio',${municipio},true)`.execute(client);
+      return work(client);
+    });
 }
 
 export type Revision = {

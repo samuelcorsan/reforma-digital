@@ -1,20 +1,17 @@
 import { sql } from 'kysely';
-import { Portal } from '../portal';
+import { Exit } from '../exit';
 import { notFound } from 'next/navigation';
 import { project } from '@reforma-digital/municipios/project';
-import { withAccess, type PortalParams } from '../../../../session';
-import { media, published, type Revision } from '../../../../db';
+import { withAccess } from '../../session';
+import { media, published, type Revision } from '../../db';
 import Editor from './editor';
 
 export default async function Edit({
-  params,
   searchParams,
-}: PortalParams & {
+}: {
   searchParams: Promise<{ slug?: string; version?: string }>;
 }) {
-  const { municipio } = await params;
-  const base = '/m/' + municipio;
-  return withAccess(municipio, async (client, { origen }) => {
+  return withAccess(async (client, { municipio, origen }) => {
     const { slug, version } = await searchParams;
     const { rows } =
       await sql<Revision>`SELECT * FROM revisiones WHERE slug=${slug ?? null} ORDER BY version DESC`.execute(
@@ -26,8 +23,10 @@ export default async function Edit({
     const site = project(municipio, origen);
     return (
       <>
-        <Portal municipio={municipio} origen={origen} />
-        <a href={base}>← Contenidos</a>
+        <div data-line="">
+          <a href="/">← Contenidos</a>
+          <Exit />
+        </div>
         <h1>{revision?.body.title ?? 'Nueva página'}</h1>
         {latest && (
           <details>
@@ -36,7 +35,7 @@ export default async function Edit({
               <a
                 data-item=""
                 key={row.version}
-                href={base + '/editar?slug=' + row.slug + '&version=' + row.version}
+                href={'/editar?slug=' + row.slug + '&version=' + row.version}
               >
                 Versión {row.version} · {row.action} · {row.author} ·{' '}
                 {row.created.toLocaleString('es-ES', { timeZone: 'Europe/Madrid' })}
@@ -50,7 +49,6 @@ export default async function Edit({
           </p>
         )}
         <Editor
-          municipio={municipio}
           key={revision?.version}
           initial={
             revision?.body ?? {

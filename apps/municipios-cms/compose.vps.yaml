@@ -16,7 +16,6 @@ services:
     environment:
       <<: *runtime
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?Falta el secreto del CMS}
-      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?Indica el origen del CMS}
     volumes:
       - ../../municipalities:/repo/municipalities:ro
     build:

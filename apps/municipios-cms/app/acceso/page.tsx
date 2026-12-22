@@ -3,23 +3,22 @@ import { useState } from 'react';
 import { Button } from '@reforma-digital/design/ui/button';
 import { Input } from '@reforma-digital/design/ui/input';
 
-export default function Login({ municipio, name }: { municipio: string; name: string }) {
-  const base = '/m/' + municipio;
+export default function Login() {
   const [error, setError] = useState(false);
   return (
     <form
       data-login=""
       action={async (form) => {
-        const response = await fetch(base + '/api/auth/sign-in/email', {
+        const response = await fetch('/api/auth/sign-in/email', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(Object.fromEntries(form)),
         });
-        if (response.ok) location.assign(base);
+        if (response.ok) location.assign('/');
         else setError(true);
       }}
     >
-      <p>{name}</p>
+      <p>Gestión municipal</p>
       <h1>Iniciar sesión</h1>
       <label>
         Correo electrónico

@@ -4,14 +4,14 @@ import { entries, fecha, pathOf, type Page } from './index';
 export function Blocks({
   page,
   pages,
-  preview,
+  previewOrigin,
 }: {
   page: Page;
   pages: Page[];
-  preview?: { origin: string; municipio: string };
+  previewOrigin?: string;
 }) {
-  const href = (path: string) => (preview ? new URL(path, preview.origin).href : path);
-  const mediaPath = preview ? '/m/' + preview.municipio + '/archivos/' : '/media/';
+  const href = (path: string) => (previewOrigin ? new URL(path, previewOrigin).href : path);
+  const mediaPath = previewOrigin ? '/archivos/' : '/media/';
   return (
     <div data-slot="municipal-blocks">
       {page.blocks?.map((b, i) => {

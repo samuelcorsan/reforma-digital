@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 
-const higuera = 'http://127.0.0.1:3100/m/higuera-de-albalat';
-const villa = 'http://127.0.0.1:3100/m/villa-de-prueba';
+const higuera = 'http://cms.higuera.localhost:3100';
+const villa = 'http://cms.villa.localhost:3100';
 
 async function login(page: Page, base: string, email: string, password: string) {
   await page.goto(base + '/acceso');
@@ -11,6 +11,21 @@ async function login(page: Page, base: string, email: string, password: string) 
   await page.getByRole('button', { name: 'Entrar' }).click();
   await expect(page.getByRole('heading', { name: 'Contenidos' })).toBeVisible();
 }
+
+test('cada editor se identifica por su dominio municipal', async ({ page, request }) => {
+  for (const host of ['higuera.localhost', 'cms.sin-registrar.localhost']) {
+    expect((await request.get('http://' + host + ':3100/acceso')).status()).toBe(404);
+  }
+  await page.goto(higuera + '/acceso');
+  await expect(page.getByRole('banner')).toContainText('Higuera de Albalat');
+  await expect(page.locator('[data-marca]')).toHaveCSS('color', 'rgb(21, 83, 61)');
+  await expect(page.getByRole('banner').locator('img')).toHaveJSProperty('complete', true);
+  expect((await request.get(higuera + '/escudo.svg')).ok()).toBe(true);
+  await page.goto(villa + '/acceso');
+  await expect(page.getByRole('banner')).toContainText('Villa de Prueba');
+  await expect(page.getByRole('banner').locator('img')).toHaveCount(0);
+  expect((await request.get(villa + '/escudo.svg')).status()).toBe(404);
+});
 
 test('mismo correo, cuentas independientes y dos bibliotecas con el mismo nombre de archivo', async ({
   page,
@@ -26,6 +41,14 @@ test('mismo correo, cuentas independientes y dos bibliotecas con el mismo nombre
     throw Error('Indica las dos cuentas locales de prueba con contraseñas distintas');
   await login(page, higuera, email, first);
   const other = await context.newPage();
+  const cookies = await context.cookies(higuera);
+  expect(
+    cookies.some(
+      (cookie) =>
+        cookie.httpOnly && cookie.domain === 'cms.higuera.localhost' && cookie.path === '/',
+    ),
+  ).toBe(true);
+  expect(await context.cookies(villa)).toHaveLength(0);
   for (const path of ['/usuarios', '/editar?slug=inicio', '/archivos/panoramica.jpg']) {
     const response = await context.request.get(villa + path);
     expect(response.url()).toBe(villa + '/acceso');

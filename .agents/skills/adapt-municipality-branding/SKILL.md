@@ -7,7 +7,7 @@ Comprueba autor, permiso y licencia. Coloca el escudo en `assets/escudo.svg` y s
 
 ## Aceptación
 
-Guarda vistas de 390, 768 y 1440 px. Comprueba foco, zoom, contraste AA, textos largos y el recorte de la fotografía. La variante sin escudo debe seguir siendo legible.
+Comprueba nombre, color y escudo en el portal y en `cms.<dominio>/acceso`. Guarda vistas de 390, 768 y 1440 px. Comprueba foco, zoom, contraste AA, textos largos y el recorte de la fotografía. La variante sin escudo debe seguir siendo legible.
 
 ## Verificación
 
