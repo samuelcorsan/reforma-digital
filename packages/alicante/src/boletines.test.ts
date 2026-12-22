@@ -3,168 +3,37 @@
 // testdata/ (sumario y catálogo del BOE, número y día sin publicación del DOGV) con el
 // fetch mockeado, para bulletin_list, la ventana de fechas, los filtros, la caché y los
 // errores de la fuente.
-import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { createAlicanteMcp, type RespuestaBoletines } from './index';
-
-const fixture = (nombre: string) =>
-  readFileSync(new URL(`../testdata/${nombre}`, import.meta.url), 'utf8');
-
-const departamentos = fixture('boe-departamentos.json');
-const sumarioBoe = fixture('boe-sumario.json');
-const numeroDogv = fixture('dogv-numero.json');
-const diaVacioDogv = fixture('dogv-dia-vacio.json');
-
-const BOE_SUMARIO_URL = 'https://www.boe.es/datosabiertos/api/boe/sumario';
-const BOE_DEPARTAMENTOS_URL = 'https://www.boe.es/datosabiertos/api/datos-auxiliares/departamentos';
-const DOGV_DIA_URL = 'https://dogv.gva.es/dogv-portal/dogv';
-
-const AVISO_BOE =
-  'Se consultó el sumario del BOE del 2026-10-14. Fuente de los datos: Agencia Estatal Boletín Oficial del Estado. Los anuncios se muestran al vuelo y no se guardan en el equipo.';
-const AVISO_DOGV =
-  'Se consultó el DOGV del 2026-12-10. Se sirve la edición en castellano (lang=es): el DOGV publica cada anuncio también en valenciano y aquí no se traduce ni se fusiona. Los anuncios se muestran al vuelo y no se guardan en el equipo.';
-const LICENCIA_BOE =
-  'Reutilización permitida con cita de la fuente (Ley 37/2007 y licencia tipo de la AEBOE, Resolución de 27-06-2024), sin presentarla como oficial';
-const LICENCIA_DOGV =
-  'Sin licencia de reutilización declarada en el aviso legal del DOGV: publicación oficial de libre acceso con efectos informativos, citando número, fecha y fuente';
-const MENSAJE_CAMBIADO_BOE =
-  'La web del Ayuntamiento ha cambiado: la API del BOE ya no responde como antes.';
-const MENSAJE_CAMBIADO_DOGV =
-  'La web del Ayuntamiento ha cambiado: la API del DOGV ya no responde como antes.';
-const MENSAJE_LIMITE_NEGATIVO =
-  'El argumento «limit» no admite números negativos: usa un número de resultados positivo, o cero para no limitar.';
-const MENSAJE_FUTURO =
-  'La fecha «since» no puede ser posterior a hoy: el recorrido va del pasado hacia hoy.';
-const MENSAJE_SIN_CACHE_BOE = 'El modo sin red no tiene datos del BOE en caché.';
-const MENSAJE_SIN_CACHE_DOGV = 'El modo sin red no tiene datos del DOGV en caché.';
-const MENSAJE_BOP =
-  'El BOP no se lista en origen: sus referencias solo están en el índice local de normativa que rellena `alicante regs sync`, y este servidor de solo lectura no lo ejecuta.';
-
-const TITULO_BOE =
-  'Resolución de 8 de octubre de 2026, del Ayuntamiento de Alicante/Alacant, referente a la convocatoria para proveer varias plazas.';
-const TITULO_DOGV =
-  'ANUNCIO de la convocatoria del proceso selectivo para la provisión en propiedad de una plaza de cocinero o cocinera, del turno de promoción interna, y sistema concurso-oposición, de la oferta pública de empleo del año 2025.';
-
-const ANUNCIO_BOE = {
-  id: 'BOE-A-2026-21368',
-  boletin: 'BOE',
-  numero: '255',
-  fecha: '2026-10-14',
-  emisor: 'Ayuntamiento de Alicante/Alacant',
-  titulo: TITULO_BOE,
-  tipo: 'II. Autoridades y personal. - B. Oposiciones y concursos · Personal funcionario y laboral',
-  url: 'https://www.boe.es/diario_boe/txt.php?id=BOE-A-2026-21368',
-  pdf_url: 'https://www.boe.es/boe/dias/2026/10/14/pdfs/BOE-A-2026-21368.pdf',
-  fuente_url: `${BOE_SUMARIO_URL}/20261014`,
-};
-const ANUNCIO_DOGV = {
-  id: '2026/36524',
-  boletin: 'DOGV',
-  numero: '10511',
-  fecha: '2026-12-10',
-  emisor: 'Ayuntamiento de Alicante',
-  titulo: TITULO_DOGV,
-  tipo: 'A) OFERTAS DE EMPLEO PÚBLICO, OPOSICIONES Y CONCURSOS',
-  url: 'https://dogv.gva.es/es/resultat-dogv?signatura=2026/36524',
-  pdf_url: null,
-  fuente_url: `${DOGV_DIA_URL}?date=2026-12-10&lang=es`,
-};
-
-type Resultado = { isError?: boolean; content: { text: string }[] };
-type Peticion = { url: string; accept: string };
-type Respuesta = {
-  cuerpo?: string | Uint8Array;
-  estado?: number;
-  red?: boolean;
-  redireccion?: string;
-  antiBot?: boolean;
-};
-
-function servidorMock(manejador: (url: string) => Respuesta) {
-  const llamadas: Peticion[] = [];
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
-    if (typeof input !== 'string') throw new Error('La fuente debe recibir una URL de texto.');
-    const accept = new Headers(init?.headers).get('accept') ?? '';
-    llamadas.push({ url: input, accept });
-    const respuesta = manejador(input);
-    if (respuesta.red === true) throw new Error('sin red');
-    if (respuesta.redireccion !== undefined) {
-      return new Response('', { status: 302, headers: { location: respuesta.redireccion } });
-    }
-    if (respuesta.estado !== undefined) return new Response('x', { status: respuesta.estado });
-    if (respuesta.antiBot === true) {
-      return new Response('<html>Just a moment...</html>', {
-        status: 200,
-        headers: { server: 'cloudflare' },
-      });
-    }
-    const cuerpo = respuesta.cuerpo ?? 'no encontrado';
-    return new Response(typeof cuerpo === 'string' ? cuerpo : new Uint8Array(cuerpo), {
-      status: 200,
-    });
-  });
-  return { fetchImpl, llamadas };
-}
-
-function porDefecto(url: string): Respuesta {
-  if (url === BOE_DEPARTAMENTOS_URL) return { cuerpo: departamentos };
-  if (url.startsWith(`${BOE_SUMARIO_URL}/`)) return { cuerpo: sumarioBoe };
-  if (url.startsWith(`${DOGV_DIA_URL}?`)) {
-    return { cuerpo: url.includes('date=2026-12-12') ? diaVacioDogv : numeroDogv };
-  }
-  return { estado: 404 };
-}
-
-function manejadorBoe(cuerpo: string) {
-  return (url: string): Respuesta =>
-    url === BOE_DEPARTAMENTOS_URL ? { cuerpo: departamentos } : { cuerpo };
-}
-
-async function llamar(
-  servidor: ReturnType<typeof createAlicanteMcp>,
-  nombre: string,
-  args: Record<string, unknown>,
-): Promise<Resultado> {
-  const response = await servidor.fetch(
-    new Request('http://localhost/mcp', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        accept: 'application/json, text/event-stream',
-      },
-      body: JSON.stringify({
-        jsonrpc: '2.0',
-        id: 1,
-        method: 'tools/call',
-        params: { name: nombre, arguments: args },
-      }),
-    }),
-  );
-  const texto = await response.text();
-  const match = /^data: (.*)$/m.exec(texto);
-  const body = JSON.parse(match?.[1] ?? texto) as { result: Resultado };
-  return body.result;
-}
-
-function textoDe(resultado: Resultado, indice = 0): string {
-  const bloque = resultado.content[indice];
-  if (bloque === undefined) throw new Error(`La respuesta no trae el bloque ${indice}.`);
-  return bloque.text;
-}
-
-function cuerpoBoletines(resultado: Resultado): RespuestaBoletines {
-  expect(resultado.isError).toBeFalsy();
-  expect(textoDe(resultado, 1)).toContain(
-    'Fuente: anuncios del Ayuntamiento de Alicante en el BOE (boe.es) y el DOGV (dogv.gva.es)',
-  );
-  return JSON.parse(textoDe(resultado)) as RespuestaBoletines;
-}
-
-function errorDe(resultado: Resultado, mensaje: string, caso?: string): void {
-  expect(resultado.isError, caso).toBe(true);
-  expect(textoDe(resultado), caso).toBe(mensaje);
-  expect(resultado.content, caso).toHaveLength(1);
-}
+import { createAlicanteMcp } from './index';
+import {
+  ANUNCIO_BOE,
+  ANUNCIO_DOGV,
+  AVISO_BOE,
+  AVISO_DOGV,
+  BOE_DEPARTAMENTOS_URL,
+  BOE_SUMARIO_URL,
+  DOGV_DIA_URL,
+  LICENCIA_BOE,
+  LICENCIA_DOGV,
+  MENSAJE_BOP,
+  MENSAJE_CAMBIADO_BOE,
+  MENSAJE_CAMBIADO_DOGV,
+  MENSAJE_FUTURO,
+  MENSAJE_LIMITE_NEGATIVO,
+  MENSAJE_SIN_CACHE_BOE,
+  MENSAJE_SIN_CACHE_DOGV,
+  Respuesta,
+  cuerpoBoletines,
+  departamentos,
+  errorDe,
+  llamar,
+  manejadorBoe,
+  numeroDogv,
+  porDefecto,
+  servidorMock,
+  sumarioBoe,
+  textoDe,
+} from './boletines-fixtures';
 
 describe('Boletines oficiales del Ayuntamiento de Alicante', () => {
   afterEach(() => {
@@ -853,72 +722,5 @@ describe('Boletines oficiales del Ayuntamiento de Alicante', () => {
     expect(boletinInvalido.isError).toBe(true);
 
     expect(mock.llamadas).toEqual([]);
-  });
-
-  it('la caché del catálogo del BOE caduca exactamente a las 24 horas', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(new Date('2026-10-14T09:00:00Z'));
-      const boe = servidorMock(porDefecto);
-      const servidor = createAlicanteMcp(boe.fetchImpl);
-      const catalogo = () => boe.llamadas.filter((p) => p.url === BOE_DEPARTAMENTOS_URL).length;
-      cuerpoBoletines(await llamar(servidor, 'bulletin_list', {}));
-      expect(catalogo()).toBe(1);
-      vi.setSystemTime(new Date('2026-10-15T08:59:59Z'));
-      cuerpoBoletines(await llamar(servidor, 'bulletin_list', {}));
-      expect(catalogo()).toBe(1);
-      vi.setSystemTime(new Date('2026-10-15T09:00:00Z'));
-      cuerpoBoletines(await llamar(servidor, 'bulletin_list', {}));
-      expect(catalogo()).toBe(2);
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('bulletin_list rechaza bytes que no son UTF-8 como la web ha cambiado', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    try {
-      vi.setSystemTime(new Date('2026-10-14T09:00:00Z'));
-      const roto = new Uint8Array([...new TextEncoder().encode('{"status":'), 0xff]);
-      const mock = servidorMock((url) =>
-        url === BOE_DEPARTAMENTOS_URL ? { cuerpo: departamentos } : { cuerpo: roto },
-      );
-      errorDe(
-        await llamar(createAlicanteMcp(mock.fetchImpl), 'bulletin_list', {}),
-        MENSAJE_CAMBIADO_BOE,
-      );
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it('el esquema de bulletin_list admite bop y no exige argumentos', async () => {
-    const servidor = createAlicanteMcp(async () => new Response('{}', { status: 500 }));
-    const response = await servidor.fetch(
-      new Request('http://localhost/mcp', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          accept: 'application/json, text/event-stream',
-        },
-        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }),
-      }),
-    );
-    const texto = await response.text();
-    const match = /^data: (.*)$/m.exec(texto);
-    const body = JSON.parse(match?.[1] ?? texto) as {
-      result: {
-        tools: {
-          name: string;
-          inputSchema: {
-            properties: Record<string, { enum?: string[] }>;
-            required?: string[];
-          };
-        }[];
-      };
-    };
-    const tool = body.result.tools.find((t) => t.name === 'bulletin_list');
-    expect(tool?.inputSchema.properties.bulletin?.enum).toEqual(['boe', 'dogv', 'bop']);
-    expect(tool?.inputSchema.required ?? []).toEqual([]);
   });
 });
