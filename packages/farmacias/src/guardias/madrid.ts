@@ -2,6 +2,7 @@
 // de Madrid, CC BY 4.0): el CSV trae todo el año, solo de la capital, y la farmacia viene como número, sin nombre. El
 // resto de la Comunidad, con el buscador del Colegio, solo para hoy (y, de madrugada, las de ayer que siguen abiertas).
 
+import { addDays } from '@reforma-digital/renfe/time';
 import {
   type Adaptador,
   cacheado,
@@ -71,6 +72,9 @@ export const madrid: Adaptador = {
   provincias: ['28'],
   async consultar(ctx, prov, dia, municipio) {
     if (municipio && !coincide(municipio, 'Madrid')) {
+      // Las de ayer que siguen abiertas ya vienen en la consulta de hoy (abajo): no hay que añadir nada.
+      if (dia === addDays(ctx.hoy, -1))
+        return { farmacias: [], fuente: { nombre: COFM, url: prov.guardias_url }, avisos: [] };
       if (dia !== ctx.hoy)
         throw new SinCobertura(
           'Fuera de Madrid capital, el Colegio solo publica las guardias de hoy.',
@@ -81,7 +85,7 @@ export const madrid: Adaptador = {
       // municipio no haya ninguna.
       const todas = noVacia(delColegio(datos), COFM);
       const deHoy = todas.some((f) => f.horario.inicio!.startsWith(dia));
-      const [suyas, avisos] = delMunicipio(
+      const suyas = delMunicipio(
         todas.filter(
           ({ horario: h }) =>
             h.inicio!.slice(0, 10) <= dia &&
@@ -92,10 +96,11 @@ export const madrid: Adaptador = {
       );
       if (!deHoy && !suyas.length)
         throw new SinCobertura('El Colegio todavía no ha publicado las guardias que empiezan hoy.');
-      if (!deHoy)
-        avisos.push(
-          'El Colegio todavía no ha publicado las guardias que empiezan hoy: solo salen las que empezaron ayer y siguen abiertas.',
-        );
+      const avisos = deHoy
+        ? []
+        : [
+            'El Colegio todavía no ha publicado las guardias que empiezan hoy: solo salen las que empezaron ayer y siguen abiertas.',
+          ];
       return {
         farmacias: suyas,
         fuente: { nombre: COFM, url: prov.guardias_url },

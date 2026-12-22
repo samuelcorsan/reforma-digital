@@ -177,7 +177,7 @@ export const vcomm: Adaptador = {
       );
       farmacias = parsearAntigua(datos, dia);
     }
-    const [suyas, avisos] = delMunicipio(noVacia(farmacias, fuente), municipio, prov.codigo);
-    return { farmacias: suyas, fuente: { nombre: fuente, url }, avisos };
+    const suyas = delMunicipio(noVacia(farmacias, fuente), municipio, prov.codigo);
+    return { farmacias: suyas, fuente: { nombre: fuente, url }, avisos: [] };
   },
 };

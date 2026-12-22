@@ -69,7 +69,7 @@ export const cantabria: Adaptador = {
     const farmacias = parsear(datos, telefonos, dia);
     if (!farmacias.length)
       throw new SinCobertura(`El calendario de Cantabria no trae guardias para el ${dia}.`);
-    const [suyas, avisos] = delMunicipio(farmacias, municipio, prov.codigo);
-    return { farmacias: suyas, fuente: { nombre: FUENTE, url: URL_CANTABRIA }, avisos };
+    const suyas = delMunicipio(farmacias, municipio, prov.codigo);
+    return { farmacias: suyas, fuente: { nombre: FUENTE, url: URL_CANTABRIA }, avisos: [] };
   },
 };

@@ -2,8 +2,8 @@
 // Ciudad Real, Cuenca, Guadalajara y Toledo, con nombre, teléfono y coordenadas.
 
 import { addDays } from '@reforma-digital/renfe/time';
-import { type Adaptador, bytes, coincide, farmacia, leerJson } from '../comun';
-import { FormatoDesconocido } from '../errores';
+import { type Adaptador, bytes, coincide, delMunicipio, farmacia, leerJson } from '../comun';
+import { FormatoDesconocido, noVacia } from '../errores';
 
 const API = 'https://farmaciasdeguardia.cofcam.es/api.php';
 const FUENTE = 'Colegios de Farmacéuticos de Castilla-La Mancha (COFCAM)';
@@ -48,24 +48,26 @@ export const cofcam: Adaptador = {
         action: 'list',
         fecha: dia,
         provincia: PROVINCIAS[prov.codigo]!,
-        ...(municipio ? { localidad: municipio.toUpperCase() } : {}),
       },
     });
     const data = contenido.length ? leerJson(contenido, FUENTE) : null;
-    // Un día sin guardias llega como "data": []. Si falta "data" (o no es una lista) la API ha cambiado.
+    // Si falta "data" (o no es una lista) la API ha cambiado.
     const lista = data && typeof data === 'object' && !Array.isArray(data) ? data.data : null;
     if (!Array.isArray(lista)) throw new FormatoDesconocido(FUENTE, 'la lista "data" del JSON');
-    // La API filtra por subcadena ("Toledo" trae también sus barrios); quitamos lo que no es del municipio.
-    const filas = (lista as Fila[]).filter(
-      (d) =>
-        !municipio ||
-        coincide(municipio, s(d.localidad) ?? '') ||
-        coincide(municipio, s(d.zona) ?? ''),
+    // Se pide toda la provincia y se filtra aquí: la API filtra `localidad` por subcadena literal, y "El Acebrón" no
+    // encuentra "ACEBRON, EL". "Toledo" incluye sus barrios (TOLEDO-STA Mª BENQUERENCIA). Si no coincide ninguna,
+    // delMunicipio prueba los otros nombres del municipio y, si tampoco, responde «no lo sé». Una provincia entera sin
+    // ninguna guardia no se da por buena.
+    const todas = noVacia(lista as Fila[], FUENTE).map(convertir);
+    const deNombre = todas.filter(
+      (f) =>
+        !municipio || coincide(municipio, f.municipio ?? '') || coincide(municipio, f.zona ?? ''),
     );
+    const suyas = deNombre.length ? deNombre : delMunicipio(todas, municipio, prov.codigo);
     return {
-      farmacias: filas
-        .map(convertir)
-        .sort((a, b) => (a.horario.inicio ?? '').localeCompare(b.horario.inicio ?? '')),
+      farmacias: suyas.sort((a, b) =>
+        (a.horario.inicio ?? '').localeCompare(b.horario.inicio ?? ''),
+      ),
       fuente: { nombre: FUENTE, url: prov.guardias_url },
       avisos: [
         'Incluye los turnos de la noche anterior que acaban esa mañana: mira horario.inicio y horario.fin.',

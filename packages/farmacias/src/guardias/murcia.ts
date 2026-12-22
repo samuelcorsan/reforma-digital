@@ -86,16 +86,11 @@ export const murcia: Adaptador = {
       FUENTE,
     );
     if (dia === ctx.hoy) {
-      const [suyas, avisos] = delMunicipio(
-        noVacia(parsear(datos, dia), FUENTE),
-        municipio,
-        prov.codigo,
-      );
+      const suyas = delMunicipio(noVacia(parsear(datos, dia), FUENTE), municipio, prov.codigo);
       return {
         farmacias: suyas,
         fuente,
         avisos: [
-          ...avisos,
           'tipo «24 horas»: abre siempre, aunque la web no la marca de guardia.',
           'Si el horario acaba a medianoche, la guardia puede seguir hasta la mañana siguiente.',
         ],

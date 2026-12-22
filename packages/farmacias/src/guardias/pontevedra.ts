@@ -46,15 +46,11 @@ export const pontevedra: Adaptador = {
       method: 'POST',
       form: { search_idmunicipio: '', search_fecha: ddmmaaaa(dia) },
     });
-    const [suyas, avisos] = delMunicipio(
-      noVacia(parsear(datos, dia), FUENTE),
-      municipio,
-      prov.codigo,
-    );
+    const suyas = delMunicipio(noVacia(parsear(datos, dia), FUENTE), municipio, prov.codigo);
     return {
       farmacias: suyas,
       fuente: { nombre: FUENTE, url: prov.guardias_url },
-      avisos: [...avisos, 'La fuente no da las horas del turno nocturno.'],
+      avisos: ['La fuente no da las horas del turno nocturno.'],
     };
   },
 };

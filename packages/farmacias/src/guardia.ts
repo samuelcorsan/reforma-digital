@@ -51,6 +51,15 @@ const MOTIVOS: Record<string, string> = {
   '34': 'Palencia publica un PDF por zona que no se puede leer con seguridad.',
 };
 
+// Canarias va una hora por detrás de la península todo el año (las dos cambian de hora el mismo día).
+const CANARIAS = new Set(['35', '38']);
+
+function horaLocal(ctx: Contexto, provincia: string): Contexto {
+  if (!CANARIAS.has(provincia)) return ctx;
+  const ahora = new Date(Date.parse(`${ctx.ahora}Z`) - 3_600_000).toISOString().slice(0, 19);
+  return { ...ctx, hoy: ahora.slice(0, 10), ahora };
+}
+
 // Antes de esta hora siguen abiertas guardias que empezaron ayer (los turnos cambian entre las 9:00 y las 10:00).
 const HORA_CAMBIO_TURNO = '10:00';
 
@@ -81,8 +90,7 @@ async function deAyerAunAbiertas(
   try {
     ({ farmacias } = await adaptador.consultar(ctx, prov, ayer, municipio));
   } catch (error) {
-    if (error instanceof SinCobertura) return [[], null];
-    if (error instanceof FarmaciasError)
+    if (error instanceof SinCobertura || error instanceof FarmaciasError)
       return [
         [],
         `No he podido leer las guardias que empezaron ayer y pueden seguir abiertas ahora (${error.message}). Puede faltar la de esta noche: consulta guardias_url o llama antes.`,
@@ -105,7 +113,7 @@ async function deAyerAunAbiertas(
 
 export async function guardia(
   args: { provincia?: string; municipio?: string; fecha?: string },
-  ctx: Contexto,
+  ctxMadrid: Contexto,
 ) {
   const municipio = (args.municipio ?? '').trim() || null;
   let p;
@@ -118,6 +126,7 @@ export async function guardia(
       : null;
   } else if (municipio) [p, municipioIne] = provinciaDeMunicipio(municipio);
   else throw usage('Indica el municipio, la provincia o los dos.');
+  const ctx = horaLocal(ctxMadrid, p.codigo);
   const dia = args.fecha || ctx.hoy;
   // addDays pasa el 31 de febrero a marzo: la fecha tiene que volver igual.
   if (!/^\d{4}-\d{2}-\d{2}$/.test(dia) || Number.isNaN(Date.parse(dia)) || addDays(dia, 0) !== dia)
@@ -149,7 +158,7 @@ export async function guardia(
       let farmacias = r.farmacias;
       const avisos = [...r.avisos];
       if (
-        !args.fecha &&
+        dia === ctx.hoy &&
         ctx.ahora.slice(11, 16) < HORA_CAMBIO_TURNO &&
         !adaptador.incluyeNocheAnterior
       ) {

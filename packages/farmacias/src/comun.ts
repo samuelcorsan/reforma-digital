@@ -3,7 +3,7 @@
 
 import type { Fetch } from '@reforma-digital/mcp/comun';
 import { addDays } from '@reforma-digital/renfe/time';
-import { upstream, usage } from './errores';
+import { SinCobertura, upstream, usage } from './errores';
 import { buscarMunicipio, norm } from './territorio';
 
 /**
@@ -326,8 +326,8 @@ export function delMunicipio(
   farmacias: Farmacia[],
   municipio: string | null,
   provincia: string,
-): [Farmacia[], string[]] {
-  if (!municipio) return [farmacias, []];
+): Farmacia[] {
+  if (!municipio) return farmacias;
   const vs = variantes(municipio, provincia);
   // Primero el nombre exacto (sin el barrio entre paréntesis): "Cabra" no es "Cabra del Santo Cristo".
   const qs = new Set(vs.map(norm));
@@ -340,14 +340,12 @@ export function delMunicipio(
     suyas = farmacias.filter((f) =>
       vs.some((v) => coincide(v, f.municipio ?? '') || coincide(v, f.zona ?? '')),
     );
-  if (suyas.length || !farmacias.length) return [suyas, []];
+  if (suyas.length || !farmacias.length) return suyas;
+  // Sin coincidencias no se sabe si no tiene guardia o si la fuente escribe el nombre de otra manera: «no lo sé».
   const otros = [...new Set(farmacias.flatMap((f) => (f.municipio ? [f.municipio] : [])))].sort();
-  return [
-    [],
-    [
-      `${municipio} no tiene farmacia de guardia propia en esta fuente para esa fecha. Las hay en: ${otros.join(', ')}.`,
-    ],
-  ];
+  throw new SinCobertura(
+    `No encuentro ${municipio} en la fuente para esa fecha: puede que no tenga farmacia de guardia propia o que la fuente lo escriba de otra manera. Las hay en: ${otros.join(', ')}.`,
+  );
 }
 
 export const HORAS_SUPUESTAS =

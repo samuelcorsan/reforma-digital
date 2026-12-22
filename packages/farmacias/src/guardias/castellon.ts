@@ -90,14 +90,11 @@ export const castellon: Adaptador = {
     const fuente = abiertos.length
       ? { nombre: FUENTE, url: CSV_URL, licencia: 'CC BY' }
       : { nombre: COLEGIO, url: prov.guardias_url };
-    const [suyas, avisos] = delMunicipio(noVacia(farmacias, fuente.nombre), municipio, prov.codigo);
+    const suyas = delMunicipio(noVacia(farmacias, fuente.nombre), municipio, prov.codigo);
     return {
       farmacias: suyas,
       fuente,
-      avisos: [
-        ...avisos,
-        'Los horarios de esta fuente son texto libre; inicio y fin son una interpretación.',
-      ],
+      avisos: ['Los horarios de esta fuente son texto libre; inicio y fin son una interpretación.'],
     };
   },
 };

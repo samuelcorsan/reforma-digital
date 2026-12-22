@@ -215,3 +215,55 @@ it('does not show a Madrid Colegio shift that starts tomorrow as one of today', 
   expect(r.farmacias!.map((f) => f.id_fuente)).not.toContain('99999');
   expect(r).toMatchObject({ total: 1 });
 });
+
+const sevilla = {
+  'farmaceuticosdesevilla.es/buscador': 'vcomm_pagina_sintetica.html',
+  'farmaceuticosdesevilla.es/wp-admin/admin-ajax.php': 'vcomm_sevilla_2026-12-15.json',
+};
+
+it('reads the new vcomm engine and keeps only the shifts of that day', async () => {
+  const { fetch, pedidas } = red(sevilla);
+  const r = await guardia({ municipio: 'Sevilla' }, { fetch, ...tarde });
+  expect(pedidas.at(-1)).toContain('admin-ajax.php');
+  expect(r).toMatchObject({ adaptador: 'vcomm', total: 2 });
+  expect(r.farmacias![0]).toMatchObject({
+    nombre: 'FARMACIA 1',
+    direccion: 'C/ Pagés del Corro, 2. Locales 1 y 2',
+    horario: { inicio: '2026-12-15T09:30', fin: '2026-12-15T22:00' },
+    abierta_ahora: true,
+  });
+});
+
+it('adds last night shifts in the early morning also when the date of today is given', async () => {
+  const { fetch } = red(sevilla);
+  const r = await guardia(
+    { municipio: 'Sevilla', fecha: '2026-12-15' },
+    { fetch, hoy: '2026-12-15', ahora: '2026-12-15T02:00:00' },
+  );
+  expect(r.farmacias!.map((f) => f.direccion)).toContain('Carretera Su Eminencia, 6');
+  expect(r.farmacias!.find((f) => f.direccion === 'Carretera Su Eminencia, 6')).toMatchObject({
+    abierta_ahora: true,
+  });
+});
+
+it('uses the time of the Canary Islands for abierta_ahora in Las Palmas', async () => {
+  const { fetch } = red({
+    'coflaspalmas.es/es/buscador': 'vcomm_pagina_sintetica.html',
+    'coflaspalmas.es/wp-admin/admin-ajax.php': 'vcomm_laspalmas_sintetico.json',
+  });
+  // 22:30 en Madrid son las 21:30 en Canarias: la guardia de 9:30 a 22:00 sigue abierta.
+  const r = await guardia(
+    { provincia: '35', municipio: 'Telde' },
+    { fetch, hoy: '2026-12-15', ahora: '2026-12-15T22:30:00' },
+  );
+  expect(r.farmacias![0]).toMatchObject({ abierta_ahora: true });
+});
+
+it('finds El Acebrón as ACEBRON, EL and answers «no lo sé» for a town the source does not list', async () => {
+  const { fetch } = red({ 'cofcam.es/api.php': 'cofcam_cuenca_sintetico.json' });
+  const r = await guardia({ provincia: '16', municipio: 'El Acebrón' }, { fetch, ...tarde });
+  expect(r).toMatchObject({ cobertura: 'turnos', total: 1 });
+  const otro = await guardia({ provincia: '16', municipio: 'Tarancón' }, { fetch, ...tarde });
+  expect(otro).toMatchObject({ cobertura: 'enlace_oficial', farmacias: null });
+  expect(otro.aviso).toContain('No encuentro Tarancón');
+});

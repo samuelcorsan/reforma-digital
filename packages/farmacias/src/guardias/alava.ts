@@ -74,7 +74,7 @@ export const alava: Adaptador = {
     const farmacias = parsear(turnos(await cacheado(ctx, URL_ALAVA, FUENTE, 6 * 3600)), dia);
     if (!farmacias.length)
       throw new SinCobertura(`El calendario de Álava no trae guardias para el ${dia}.`);
-    const [suyas, avisos] = delMunicipio(farmacias, municipio, prov.codigo);
-    return { farmacias: suyas, fuente: { nombre: FUENTE, url: URL_ALAVA }, avisos };
+    const suyas = delMunicipio(farmacias, municipio, prov.codigo);
+    return { farmacias: suyas, fuente: { nombre: FUENTE, url: URL_ALAVA }, avisos: [] };
   },
 };
