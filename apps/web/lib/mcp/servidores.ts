@@ -8,6 +8,7 @@ import {
   createContratacionMcp,
   createEurostatMcp,
   createEustatMcp,
+  createGencatMcp,
   createIneMcp,
   createMunicipiosMcp,
   createRedElectricaMcp,
@@ -45,6 +46,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   eurostat: createEurostatMcp(),
   bce: createBceMcp(),
   'banco-espana': createBancoEspanaMcp(),
+  gencat: createGencatMcp(),
 };
 
 /**
