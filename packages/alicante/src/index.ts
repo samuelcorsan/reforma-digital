@@ -4,7 +4,7 @@
 // cita) y reutiliza sus capturas anonimizadas en testdata/.
 import { READ_ONLY_EXTERNAL, run, server, type Fetch } from '@reforma-digital/mcp/comun';
 import { z } from 'zod';
-import { crearClienteCita, maskDocument, SOURCE } from './cita';
+import { crearClienteCita, SOURCE } from './cita';
 import {
   TIPOS_DOCUMENTO,
   type Atribucion,
@@ -18,7 +18,6 @@ import {
   type TipoDocumento,
 } from './cita-tipos';
 
-export { maskDocument };
 export type {
   Atribucion,
   Cita,
@@ -53,7 +52,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           title: 'Listar gestiones con cita previa',
           description:
             'Gestiones del Ayuntamiento con cita previa online: listado con su servicio, oficina, teléfono y horizonte de reserva.',
-          inputSchema: z.object({
+          inputSchema: z.strictObject({
             area: z
               .string()
               .optional()
@@ -82,7 +81,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           title: 'Horas libres de un día',
           description:
             'Horas libres de un día para una gestión con cita previa. El servicio se escribe ÁREA-COLA (por ejemplo R-A).',
-          inputSchema: z.object({
+          inputSchema: z.strictObject({
             servicio: z.string().describe('La gestión, en la forma ÁREA-COLA (por ejemplo R-A).'),
             fecha: z.string().describe('El día de las horas libres, AAAA-MM-DD.'),
             limite: z
@@ -107,7 +106,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           title: 'Primer hueco libre',
           description:
             'Primer hueco libre que encaja para una gestión con cita previa: el servicio se escribe ÁREA-COLA, y mañana son las horas anteriores a las 14:00.',
-          inputSchema: z.object({
+          inputSchema: z.strictObject({
             servicio: z.string().describe('La gestión, en la forma ÁREA-COLA (por ejemplo R-A).'),
             antes_de: z.string().optional().describe('No buscar más allá de este día, AAAA-MM-DD.'),
             manana: z
@@ -140,7 +139,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           title: 'Consultar una cita reservada',
           description:
             'Consulta una cita ya reservada con su código y el documento con el que se reservó. Solo consulta: no envía nada.',
-          inputSchema: z.object({
+          inputSchema: z.strictObject({
             codigo: z.string().describe('El código de la cita (lo dio la reserva).'),
             documento: z
               .string()

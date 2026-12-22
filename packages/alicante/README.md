@@ -25,11 +25,17 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
 - No hay `offline` ni `stale`: en la web no hay caché en disco que pueda servir un dato viejo como
   actual. La única caché es la de memoria del proceso y `desde_cache` lo dice.
 - Solo lectura: la reserva y la cancelación (`appointments book`, `appointments cancel`) se quedan
-  fuera, igual que `watch_*` y `tramitar_*`. Cuando un dato exige identificación, la respuesta es
-  un handoff con la instrucción y el enlace oficial.
+  fuera, igual que `watch_*` y `tramitar_*`. Para reservar o anular hay que ir a la web oficial de
+  cita previa; `ver_cita` sí consulta una cita ya reservada con su código y el documento con el que
+  se pidió, que es el mismo trámite que hace `alicante appointments show`.
+- Los mensajes de error nombran los argumentos de la herramienta (`antes_de`, `manana`, `tarde`,
+  `codigo`, `documento`), no las opciones de la CLI (`--before`, `--morning`, `--code`…), que en un
+  servidor MCP no existen.
 - `oficina` no viaja en los huecos porque la fuente solo da la hora, y `ver_cita` devuelve el
   documento enmascarado (`***` + los últimos cuatro caracteres alfanuméricos + `*`), nunca el
   documento completo.
+- La caché en memoria es por URL y tiene tope (500 respuestas): el endpoint es público y la URL
+  lleva la fecha que pida quien llama, así que sin tope crecería sin límite.
 
 ## Qué queda por portar
 

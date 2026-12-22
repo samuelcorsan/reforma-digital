@@ -2,8 +2,9 @@
 // (/citaprevia/api), port de internal/source/cita y internal/app/appointments.go
 // de alicante-cli (https://github.com/aam9063/alicante-cli, MIT, v0.2.0,
 // commit d94f25c). Solo lectura: reservar y anular quedan fuera del servidor.
-import { decode, get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
+import { get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { TIPOS_DOCUMENTO } from './cita-tipos';
+import { cleanHTMLPointer } from './html';
 import type {
   Atribucion,
   Cita,
@@ -37,7 +38,6 @@ const MENSAJE_CAMBIADO =
   'La web del Ayuntamiento ha cambiado: la API de cita previa ya no responde como antes.';
 const TTL_LISTADO = 24 * 60 * 60 * 1000;
 const TTL_HUECOS = 2 * 60 * 1000;
-const MAX_DIAS = 31;
 // El endpoint es público y la URL lleva la fecha que pida quien llama: sin tope, la caché del
 // proceso crecería con cada fecha distinta que se pida.
 const MAX_ENTRADAS_CACHE = 500;
@@ -122,30 +122,6 @@ function areaOffice(objeto: Apoyo): string | null {
   const codigo = postal === null ? '' : postal.trim();
   if (codigo === '' || codigo === '.') return direccion;
   return `${direccion}, ${codigo}`;
-}
-
-const TAGS_SALTO = /<br\s*\/?>|<\/p>|<p[^>]*>/gi;
-const CUALQUIER_TAG = /<\/?[a-zA-Z][^>]*>/g;
-
-function cleanHTML(valor: string): string {
-  const conSaltos = valor.replace(TAGS_SALTO, '\n').replace(CUALQUIER_TAG, '');
-  const decodificado = decode(conSaltos);
-  const lineas = decodificado
-    .split('\n')
-    .map((linea) =>
-      linea
-        .split(/\s+/)
-        .filter((trozo) => trozo !== '')
-        .join(' '),
-    )
-    .filter((linea) => linea !== '');
-  return lineas.join('\n');
-}
-
-function cleanHTMLPointer(valor: string): string | null {
-  const limpio = cleanHTML(valor);
-  if (limpio === '' || limpio === '.') return null;
-  return limpio;
 }
 
 function parsearAreas(body: string): Area[] {
@@ -692,7 +668,7 @@ async function caminar(
       `La gestión ${area}-${queue} no declara su horizonte de cita previa (maxCitas), así que no se puede recorrer día a día sin inventar un límite.`,
     );
   }
-  const horizonte = Math.min(gestion.dias_anticipacion, MAX_DIAS);
+  const horizonte = gestion.dias_anticipacion;
   const ultimoDia = sumarDias(hoyMadrid(Date.now()), horizonte);
   let consultado: number | undefined;
   let desdeCache = areasRes.fromCache && gestionesRes.fromCache;

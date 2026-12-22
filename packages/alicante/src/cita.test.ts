@@ -4,10 +4,9 @@
 // caché en memoria y los errores de la fuente.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { API } from './cita';
+import { API, maskDocument } from './cita';
 import {
   createAlicanteMcp,
-  maskDocument,
   type RespuestaCita,
   type RespuestaHuecos,
   type RespuestaServicios,
@@ -76,6 +75,7 @@ function textoDe(resultado: Resultado, indice = 0): string {
 
 type RutasMock = {
   slots?: (fecha: string) => string;
+  colaR?: string;
   cita?: { status: number; body: string };
 };
 
@@ -90,7 +90,8 @@ function servidorMock(rutas: RutasMock = {}) {
     metodos.push(init?.method ?? 'GET');
     if (url.pathname === `${base}/servicio`) return new Response(servicio, { status: 200 });
     if (url.pathname === `${base}/cola`) {
-      if (url.searchParams.get('idServicio') === 'R') return new Response(colaR, { status: 200 });
+      if (url.searchParams.get('idServicio') === 'R')
+        return new Response(rutas.colaR ?? colaR, { status: 200 });
       if (url.searchParams.get('idServicio') === 'Y') return new Response(colaY, { status: 200 });
       return new Response('[]', { status: 200 });
     }
@@ -406,6 +407,34 @@ describe('Cita previa de Alicante', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('desescapa las entidades HTML de la descripción, no solo las cinco básicas', async () => {
+    const conEntidades = JSON.stringify([
+      {
+        id: 'A',
+        idServicio: 'R',
+        nombre: 'SANCIONES',
+        descripcion: 'Línea1<br>&aacute;rea &nbsp; fin &amp; m&aacute;s &#233; &euro;',
+        maxCitas: 15,
+        motivo: false,
+        colaRestringida: false,
+      },
+    ]);
+    const { fetchImpl } = servidorMock({ colaR: conEntidades });
+    const respuesta = await llamar(createAlicanteMcp(fetchImpl), 'servicios_cita', {});
+    const cuerpo = JSON.parse(textoDe(respuesta)) as RespuestaServicios;
+    expect(cuerpo.servicios[0]?.descripcion).toBe('Línea1\nárea fin & más é €');
+  });
+
+  it('rechaza los argumentos que no conoce en vez de ignorarlos', async () => {
+    const { fetchImpl } = servidorMock();
+    const servidor = createAlicanteMcp(fetchImpl);
+    const sobra = await llamar(servidor, 'servicios_cita', { zona: 'R' });
+    expect(sobra.isError).toBe(true);
+    expect(textoDe(sobra)).toContain('zona');
+    const acentuado = await llamar(servidor, 'proximo_hueco', { servicio: 'R-A', mañana: true });
+    expect(acentuado.isError).toBe(true);
   });
 
   it('consults a booked cita with the masked document and a GET only', async () => {
