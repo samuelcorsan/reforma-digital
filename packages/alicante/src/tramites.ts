@@ -5,6 +5,7 @@
 // tramitador y la identificación los abre la persona, nunca este servidor.
 import { SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { crearCache, type Descarga } from './cache';
+import { esHostPermitido, pedirHtml, type MensajesPortal } from './portal';
 import type { Atribucion, Meta } from './cita-tipos';
 import { desescaparHTML } from './html';
 import type {
@@ -56,16 +57,7 @@ const MENSAJE_CAMBIADO_TRAMITES =
 const MENSAJE_CAMBIADO_CARPETA =
   'La web del Ayuntamiento ha cambiado: la carpeta ciudadana ya no responde como antes.';
 
-type MensajesFuente = {
-  bloqueado: string;
-  demasiadas: string;
-  sinRespuesta: string;
-  sinConexion: string;
-  fuera: string;
-  cambiado: string;
-};
-
-const MENSAJES_TRAMITES: MensajesFuente = {
+const MENSAJES_TRAMITES: MensajesPortal = {
   bloqueado: 'La Sede Electrónica bloqueó la consulta de los trámites.',
   demasiadas:
     'La Sede Electrónica pide esperar: el catálogo de trámites recibió demasiadas peticiones.',
@@ -76,7 +68,7 @@ const MENSAJES_TRAMITES: MensajesFuente = {
   cambiado: MENSAJE_CAMBIADO_TRAMITES,
 };
 
-const MENSAJES_CARPETA: MensajesFuente = {
+const MENSAJES_CARPETA: MensajesPortal = {
   bloqueado: 'La Sede Electrónica bloqueó la consulta de la carpeta ciudadana.',
   demasiadas:
     'La Sede Electrónica pide esperar: la carpeta ciudadana recibió demasiadas peticiones.',
@@ -145,12 +137,6 @@ function quitarEtiquetas(valor: string): string {
 
 function esIdNodo(id: string): boolean {
   return /^[0-9]+$/.test(id);
-}
-
-function esHostPermitido(url: string, hosts: string[]): boolean {
-  if (!URL.canParse(url)) return false;
-  const host = new URL(url).hostname.toLowerCase();
-  return hosts.some((permitido) => host === permitido);
 }
 
 function esTramitador(url: string): boolean {
@@ -403,50 +389,6 @@ function parsearCarpeta(body: string): { acceso: string; contenidos: string[] } 
   return { acceso, contenidos };
 }
 
-async function pedirHtml(
-  fetchImpl: Fetch,
-  url: string,
-  hosts: string[],
-  mensajes: MensajesFuente,
-): Promise<string> {
-  let actual = url;
-  for (let saltos = 0; saltos <= 5; saltos++) {
-    let response: Response;
-    try {
-      response = await fetchImpl(actual, {
-        headers: { Accept: 'text/html' },
-        signal: AbortSignal.timeout(20_000),
-        redirect: 'manual',
-      });
-    } catch {
-      throw new SourceError(mensajes.sinConexion);
-    }
-    if (response.status >= 300 && response.status < 400) {
-      const location = response.headers.get('location');
-      if (location === null) throw new SourceError(mensajes.cambiado);
-      let siguiente: URL;
-      try {
-        siguiente = new URL(location, actual);
-      } catch {
-        throw new SourceError(mensajes.cambiado);
-      }
-      if (!esHostPermitido(siguiente.href, hosts)) throw new SourceError(mensajes.fuera);
-      actual = siguiente.href;
-      continue;
-    }
-    if (response.status === 403) throw new SourceError(mensajes.bloqueado);
-    if (response.status === 429) throw new SourceError(mensajes.demasiadas);
-    if (response.status >= 500) throw new SourceError(mensajes.sinRespuesta);
-    if (!response.ok) throw new SourceError(mensajes.cambiado);
-    try {
-      return await response.text();
-    } catch {
-      throw new SourceError(mensajes.sinConexion);
-    }
-  }
-  throw new SourceError(mensajes.cambiado);
-}
-
 function iso(ms: number): string {
   return new Date(ms).toISOString();
 }
@@ -561,7 +503,7 @@ export function crearClienteTramites(fetchImpl: Fetch): ClienteTramites {
     ttl: number,
     refrescar: boolean,
     hosts: string[],
-    mensajes: MensajesFuente,
+    mensajes: MensajesPortal,
   ): Promise<Descarga> {
     return cache(url, ttl, refrescar, () => pedirHtml(fetchImpl, url, hosts, mensajes));
   }
