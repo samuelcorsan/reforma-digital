@@ -5,7 +5,7 @@
 import { get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
 import { crearCache, type Descarga as DescargaBase } from './cache';
 import { cleanHTMLPointer } from './html';
-import { fechaValida, parseFecha, validarLimite } from './validacion';
+import { parseFecha, validarLimite } from './validacion';
 import type {
   Atribucion,
   ClienteCita,
