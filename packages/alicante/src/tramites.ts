@@ -515,11 +515,13 @@ function tramiteDeCatalogo(entrada: EntradaCatalogo): Tramite {
 }
 
 function tramiteDeFicha(entrada: EntradaCatalogo, ficha: Ficha): Tramite {
-  const { auth, handoff } = autenticacion(
-    ficha.enlaceOnline,
-    ficha.tramitador,
-    ficha.requiereCertificado,
-  );
+  // Una ficha sin enlace online es un trámite presencial: la CLI lo dice con auth «none», que en
+  // este contrato es «ninguna». Las filas del catálogo sin tramitador no tienen ficha y su auth
+  // sigue siendo null (la CLI tampoco llama a authAndHandoff en catalogProcedure).
+  const { auth, handoff } =
+    ficha.enlaceOnline === null
+      ? { auth: 'ninguna' as const, handoff: null }
+      : autenticacion(ficha.enlaceOnline, ficha.tramitador, ficha.requiereCertificado);
   return {
     id: entrada.id,
     titulo: ficha.titulo,
@@ -664,14 +666,10 @@ export function crearClienteTramites(fetchImpl: Fetch): ClienteTramites {
       );
     }
     const resFicha = await hoja(entrada, opciones.refrescar);
-    const consultado =
-      resFicha.consultado === null
-        ? resCatalogo.consultado
-        : Math.max(resCatalogo.consultado, resFicha.consultado);
-    const desdeCache =
-      resFicha.consultado === null
-        ? resCatalogo.fromCache
-        : resCatalogo.fromCache && resFicha.fromCache;
+    // La frescura es la de la ficha servida, no la del catálogo que se haya podido refrescar en
+    // esta misma llamada: presentar una ficha de ayer como recién consultada sería mentir.
+    const consultado = resFicha.consultado === null ? resCatalogo.consultado : resFicha.consultado;
+    const desdeCache = resFicha.consultado === null ? resCatalogo.fromCache : resFicha.fromCache;
     return {
       schema_version: 1,
       consulta: { id: opciones.id },

@@ -34,6 +34,9 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
 - El servidor tampoco abre el tramitador (`bpm.alicante.es`), ni sigue el enlace de identificación de
   la carpeta ciudadana: los dos viajan como datos en el handoff. Una ficha cuyo enlace no está en las
   webs que lee el servidor se responde desde la propia fila del catálogo, sin pedirla.
+- `auth` dice cómo se entra al trámite: `clave` si el enlace es del tramitador, `certificado` si la
+  ficha exige certificado y `ninguna` si la ficha no publica enlace online (presencial). Las filas
+  del catálogo que no son del tramitador salen con `auth: null`, porque no tienen ficha.
 - Los handoff de `ver_tramite` y `enlace_carpeta` omiten los campos de estado local que la CLI
   rellenaba siempre igual (`alternatives` vacío, `clave_status: unknown` y `checked_at: null`): aquí
   el handoff solo lleva `requerido`, `nivel`, `metodos`, `url` e `instrucciones`.

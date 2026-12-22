@@ -4,7 +4,7 @@
 // (alternatives, clave_status, checked_at) no viajan en el contrato del servidor.
 import type { Atribucion, Meta } from './cita-tipos';
 
-export type AuthTramite = 'clave' | 'certificado';
+export type AuthTramite = 'ninguna' | 'clave' | 'certificado';
 export type MetodoHandoff = 'clave' | 'certificado';
 
 export type Handoff = {

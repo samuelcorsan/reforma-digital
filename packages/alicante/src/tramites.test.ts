@@ -463,4 +463,39 @@ describe('Trámites y carpeta ciudadana de Alicante', () => {
     expect(enlace.isError).toBe(true);
     expect(textoDe(enlace)).toContain('offline');
   });
+  it('marca auth ninguna cuando la ficha no publica enlace online', async () => {
+    const sinEnlace = `<!DOCTYPE html><html><head>
+<link rel="canonical" href="https://www.alicante.es/es/tramites/sin-enlace" /></head><body>
+<span property="dc:title" content="Trámite sin enlace"></span>
+<div class="field field-name-field-tramite-descripcion"><div class="field-item">Haz algo.</div></div>
+</body></html>`;
+    const { fetchImpl } = servidorMock({ ficha: sinEnlace });
+    const respuesta = await llamar(createAlicanteMcp(fetchImpl), 'ver_tramite', { id: '1793' });
+    expect(respuesta.isError).toBeFalsy();
+    const tramite = (JSON.parse(textoDe(respuesta)) as RespuestaTramite).tramites[0];
+    expect(tramite?.enlace_online).toBeNull();
+    expect(tramite?.auth).toBe('ninguna');
+    expect(tramite?.handoff).toBeNull();
+  });
+
+  it('fecha la ficha con su propia consulta cuando el catálogo se refresca', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const { fetchImpl, llamadas } = servidorMock();
+      const servidor = createAlicanteMcp(fetchImpl);
+      await llamar(servidor, 'buscar_tramites', {});
+      vi.setSystemTime(new Date('2026-12-10T10:00:00Z'));
+      await llamar(servidor, 'ver_tramite', { id: '1793' });
+      vi.setSystemTime(new Date('2026-12-11T09:01:00Z'));
+      const respuesta = await llamar(servidor, 'ver_tramite', { id: '1793' });
+      const meta = (JSON.parse(textoDe(respuesta)) as RespuestaTramite).meta;
+      expect(meta.consultado).toBe('2026-12-10T10:00:00.000Z');
+      expect(meta.desde_cache).toBe(true);
+      expect(meta.edad_segundos).toBe(23 * 3600 + 60);
+      expect(llamadas.filter((url) => url === FICHA_URL)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
