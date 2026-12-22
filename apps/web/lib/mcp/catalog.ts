@@ -373,11 +373,11 @@ const servidores: Servidor[] = [
     logo: { src: '/mcp/alicante.svg' },
     escena: alicanteEscena,
     summary:
-      'La cita previa del Ayuntamiento de Alicante: las gestiones que se pueden pedir con cita en línea, las horas libres de un día, el próximo hueco y la consulta de una cita ya pedida. Solo lectura: para identificarse o reservar, enlaces oficiales.',
+      'La cita previa del Ayuntamiento de Alicante: las gestiones que se pueden pedir con cita en línea, las horas libres de un día y el próximo hueco. Solo lectura: para reservar, enlaces oficiales.',
     examples: [
       '¿Qué gestiones se pueden pedir con cita previa en el Ayuntamiento de Alicante?',
-      '¿Cuándo es el próximo hueco para el volante de empadronamiento?',
-      '¿Qué horas libres hay el viernes para la cita de matrimonio civil?',
+      '¿Cuándo es el próximo hueco para Altas y modificaciones de padrón?',
+      '¿Qué horas libres hay el viernes para una cita de sanciones de tráfico?',
     ],
   },
 ];

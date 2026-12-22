@@ -1,9 +1,5 @@
-// Tipos del contrato de cita previa: port de internal/model/appointments.go,
-// internal/source/cita/write.go y internal/mcp/tools_cita.go de alicante-cli
-// (commit d94f25c).
-export const TIPOS_DOCUMENTO = ['NIF', 'NIE', 'PASAPORTE', 'CIF'] as const;
-export type TipoDocumento = (typeof TIPOS_DOCUMENTO)[number];
-
+// Tipos del contrato de cita previa: port de internal/model/appointments.go y
+// internal/mcp/tools_cita.go de alicante-cli (commit d94f25c).
 export type ServicioCita = {
   id: string;
   id_area: string;
@@ -25,18 +21,6 @@ export type HuecoCita = {
   id_cola: string;
   fecha: string;
   hora: string;
-};
-
-export type Cita = {
-  id: string;
-  id_area: string | null;
-  id_cola: string | null;
-  codigo: string | null;
-  fecha: string | null;
-  hora: string | null;
-  oficina: string | null;
-  estado: string | null;
-  documento_enmascarado: string | null;
 };
 
 export type Meta = {
@@ -68,20 +52,13 @@ export type RespuestaHuecos = {
     servicio: string;
     fecha?: string;
     antes_de?: string | null;
+    desde?: string | null;
     manana?: boolean;
     tarde?: boolean;
     limite?: number;
   };
   meta: Meta;
   huecos: HuecoCita[];
-  atribucion: Atribucion;
-};
-
-export type RespuestaCita = {
-  schema_version: 1;
-  consulta: { codigo: string; tipo_documento: TipoDocumento };
-  meta: Meta;
-  citas: Cita[];
   atribucion: Atribucion;
 };
 
@@ -95,19 +72,13 @@ export type OpcionesHuecos = {
 export type OpcionesProximo = {
   servicio: string;
   antesDe?: string;
+  desde?: string;
   manana: boolean;
   tarde: boolean;
-  refrescar: boolean;
-};
-export type OpcionesVerCita = {
-  codigo: string;
-  documento: string;
-  tipoDocumento?: string;
 };
 
 export type ClienteCita = {
   servicios: (opciones: OpcionesServicios) => Promise<RespuestaServicios>;
   huecos: (opciones: OpcionesHuecos) => Promise<RespuestaHuecos>;
   proximoHueco: (opciones: OpcionesProximo) => Promise<RespuestaHuecos>;
-  verCita: (opciones: OpcionesVerCita) => Promise<RespuestaCita>;
 };

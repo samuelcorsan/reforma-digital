@@ -1,16 +1,11 @@
 // @vitest-environment node
 // Cita previa del Ayuntamiento de Alicante sin red: las capturas anonimizadas de
-// testdata/ con el fetch mockeado, para las cuatro herramientas de lectura, la
+// testdata/ con el fetch mockeado, para las tres herramientas de lectura, la
 // caché en memoria y los errores de la fuente.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { API, maskDocument } from './cita';
-import {
-  createAlicanteMcp,
-  type RespuestaCita,
-  type RespuestaHuecos,
-  type RespuestaServicios,
-} from './index';
+import { API } from './cita';
+import { createAlicanteMcp, type RespuestaHuecos, type RespuestaServicios } from './index';
 
 const fixture = (nombre: string) =>
   readFileSync(new URL(`../testdata/${nombre}`, import.meta.url), 'utf8');
@@ -29,16 +24,6 @@ const horasDia = JSON.stringify([
   '12:30:00',
   '12:45:00',
 ]);
-const citaEjemplo = JSON.stringify({
-  codCita: '202612120900R1',
-  idServicio: 'R',
-  idCola: 'A',
-  fecha: '2026-12-12',
-  hora: '09:00',
-  estado: 'confirmada',
-  documento: '12345678Z',
-});
-
 type Resultado = { isError?: boolean; content: { text: string }[] };
 
 async function llamar(
@@ -76,18 +61,15 @@ function textoDe(resultado: Resultado, indice = 0): string {
 type RutasMock = {
   slots?: (fecha: string) => string;
   colaR?: string;
-  cita?: { status: number; body: string };
 };
 
 function servidorMock(rutas: RutasMock = {}) {
   const base = new URL(API).pathname;
   const llamadas: string[] = [];
-  const metodos: string[] = [];
-  const fetchImpl = vi.fn<typeof fetch>(async (input, init) => {
+  const fetchImpl = vi.fn<typeof fetch>(async (input) => {
     if (typeof input !== 'string') throw new Error('La fuente debe recibir una URL de texto.');
     const url = new URL(input);
     llamadas.push(`${url.pathname}${url.search}`);
-    metodos.push(init?.method ?? 'GET');
     if (url.pathname === `${base}/servicio`) return new Response(servicio, { status: 200 });
     if (url.pathname === `${base}/cola`) {
       if (url.searchParams.get('idServicio') === 'R')
@@ -100,13 +82,9 @@ function servidorMock(rutas: RutasMock = {}) {
       if (rutas.slots !== undefined) return new Response(rutas.slots(fecha), { status: 200 });
       return new Response(fecha === '2026-12-11' ? diaVacio : horasDia, { status: 200 });
     }
-    if (url.pathname === `${base}/consultar-cita-previa`) {
-      const cita = rutas.cita ?? { status: 200, body: citaEjemplo };
-      return new Response(cita.body, { status: cita.status });
-    }
     return new Response('no encontrado', { status: 404 });
   });
-  return { fetchImpl, llamadas, metodos };
+  return { fetchImpl, llamadas };
 }
 
 describe('Cita previa de Alicante', () => {
@@ -176,55 +154,62 @@ describe('Cita previa de Alicante', () => {
   });
 
   it('answers the slots of a day and an empty day is zero slots and no error', async () => {
-    const { fetchImpl } = servidorMock();
-    const servidor = createAlicanteMcp(fetchImpl);
-    const vacio = await llamar(servidor, 'huecos_cita', {
-      servicio: 'R-A',
-      fecha: '2026-12-11',
-    });
-    expect(vacio.isError).toBeFalsy();
-    const cuerpoVacio = JSON.parse(textoDe(vacio)) as RespuestaHuecos;
-    expect(cuerpoVacio.huecos).toEqual([]);
-    expect(cuerpoVacio.meta.total).toBe(0);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const { fetchImpl } = servidorMock();
+      const servidor = createAlicanteMcp(fetchImpl);
+      const vacio = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '2026-12-11',
+      });
+      expect(vacio.isError).toBeFalsy();
+      const cuerpoVacio = JSON.parse(textoDe(vacio)) as RespuestaHuecos;
+      expect(cuerpoVacio.huecos).toEqual([]);
+      expect(cuerpoVacio.meta.total).toBe(0);
+      expect(cuerpoVacio.meta.aviso).toBeUndefined();
 
-    const lleno = await llamar(servidor, 'huecos_cita', {
-      servicio: ' r-a ',
-      fecha: '2026-12-10',
-    });
-    const cuerpoLleno = JSON.parse(textoDe(lleno)) as RespuestaHuecos;
-    expect(cuerpoLleno.huecos).toHaveLength(8);
-    expect(cuerpoLleno.huecos[0]).toEqual({
-      id: 'cita-hueco-R-A-20261210-0900',
-      id_area: 'R',
-      id_cola: 'A',
-      fecha: '2026-12-10',
-      hora: '09:00',
-    });
-    expect(cuerpoLleno.meta).toMatchObject({ desde_cache: false, total: 8 });
+      const lleno = await llamar(servidor, 'huecos_cita', {
+        servicio: ' r-a ',
+        fecha: '2026-12-10',
+      });
+      const cuerpoLleno = JSON.parse(textoDe(lleno)) as RespuestaHuecos;
+      expect(cuerpoLleno.huecos).toHaveLength(8);
+      expect(cuerpoLleno.huecos[0]).toEqual({
+        id: 'cita-hueco-R-A-20261210-0900',
+        id_area: 'R',
+        id_cola: 'A',
+        fecha: '2026-12-10',
+        hora: '09:00',
+      });
+      expect(cuerpoLleno.meta).toMatchObject({ desde_cache: false, total: 8 });
 
-    const limitado = await llamar(servidor, 'huecos_cita', {
-      servicio: 'R-A',
-      fecha: '2026-12-10',
-      limite: 2,
-    });
-    const cuerpoLimite = JSON.parse(textoDe(limitado)) as RespuestaHuecos;
-    expect(cuerpoLimite.huecos).toHaveLength(2);
-    expect(cuerpoLimite.meta.total).toBe(8);
-    expect(cuerpoLimite.meta.desde_cache).toBe(true);
+      const limitado = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '2026-12-10',
+        limite: 2,
+      });
+      const cuerpoLimite = JSON.parse(textoDe(limitado)) as RespuestaHuecos;
+      expect(cuerpoLimite.huecos).toHaveLength(2);
+      expect(cuerpoLimite.meta.total).toBe(8);
+      expect(cuerpoLimite.meta.desde_cache).toBe(true);
 
-    const fechaMala = await llamar(servidor, 'huecos_cita', {
-      servicio: 'R-A',
-      fecha: '11/12/2026',
-    });
-    expect(fechaMala.isError).toBe(true);
-    expect(textoDe(fechaMala)).toContain('usa el formato AAAA-MM-DD');
+      const fechaMala = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '11/12/2026',
+      });
+      expect(fechaMala.isError).toBe(true);
+      expect(textoDe(fechaMala)).toContain('usa el formato AAAA-MM-DD');
 
-    const areaMala = await llamar(servidor, 'huecos_cita', {
-      servicio: 'Z-Q',
-      fecha: '2026-12-10',
-    });
-    expect(areaMala.isError).toBe(true);
-    expect(textoDe(areaMala)).toContain('El área de cita previa "Z" no existe.');
+      const areaMala = await llamar(servidor, 'huecos_cita', {
+        servicio: 'Z-Q',
+        fecha: '2026-12-10',
+      });
+      expect(areaMala.isError).toBe(true);
+      expect(textoDe(areaMala)).toContain('El área de cita previa "Z" no existe.');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('caches a day for two minutes and refrescar bypasses the cache', async () => {
@@ -390,7 +375,7 @@ describe('Cita previa de Alicante', () => {
       const { fetchImpl, llamadas } = servidorMock();
       const servidor = createAlicanteMcp(fetchImpl);
       const fechaDe = (indice: number) =>
-        new Date(Date.UTC(2026, 0, 1 + indice)).toISOString().slice(0, 10);
+        new Date(Date.UTC(2026, 11, 10 + indice)).toISOString().slice(0, 10);
       const pedir = (indice: number) =>
         llamar(servidor, 'huecos_cita', { servicio: 'R-A', fecha: fechaDe(indice) });
       const deHuecos = () => llamadas.filter((url) => url.includes('/citas-disponibles')).length;
@@ -437,54 +422,157 @@ describe('Cita previa de Alicante', () => {
     expect(acentuado.isError).toBe(true);
   });
 
-  it('consults a booked cita with the masked document and a GET only', async () => {
-    const { fetchImpl, llamadas, metodos } = servidorMock();
-    const servidor = createAlicanteMcp(fetchImpl);
-    const respuesta = await llamar(servidor, 'ver_cita', {
-      codigo: '202612120900R1',
-      documento: '12345678-Z',
-    });
-    expect(respuesta.isError).toBeFalsy();
-    const cuerpo = JSON.parse(textoDe(respuesta)) as RespuestaCita;
-    expect(cuerpo.citas).toHaveLength(1);
-    expect(cuerpo.citas[0]).toMatchObject({
-      id: 'cita-202612120900R1',
-      id_area: 'R',
-      id_cola: 'A',
-      codigo: '202612120900R1',
-      fecha: '2026-12-12',
-      hora: '09:00',
-      estado: 'confirmada',
-      documento_enmascarado: '***678Z*',
-    });
-    expect(textoDe(respuesta)).not.toContain('12345678');
-    expect(llamadas).toContain(
-      '/citaprevia/api/consultar-cita-previa?codigoCita=202612120900R1&tipoDocumento=1&documentoIdentidad=12345678-Z',
-    );
-    expect(metodos).not.toContain('POST');
+  it('huecos_cita valida la cola, rechaza fechas pasadas y avisa si supera el horizonte', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const { fetchImpl, llamadas } = servidorMock();
+      const servidor = createAlicanteMcp(fetchImpl);
+
+      const colaMala = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-Z',
+        fecha: '2026-12-10',
+      });
+      expect(colaMala.isError).toBe(true);
+      expect(textoDe(colaMala)).toBe(
+        'La gestión R-Z de cita previa no existe. Las gestiones del área R son: R-A SANCIONES.',
+      );
+      expect(llamadas.filter((url) => url.includes('/citas-disponibles'))).toHaveLength(0);
+
+      const pasada = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '2020-01-07',
+      });
+      expect(pasada.isError).toBe(true);
+      expect(textoDe(pasada)).toBe(
+        'La fecha 2020-01-07 ya ha pasado: hoy en Madrid es 2026-12-10. Elige un día a partir de hoy.',
+      );
+
+      const enHorizonte = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '2026-12-25',
+      });
+      expect(enHorizonte.isError).toBeFalsy();
+      expect((JSON.parse(textoDe(enHorizonte)) as RespuestaHuecos).meta.aviso).toBeUndefined();
+
+      const fueraHorizonte = await llamar(servidor, 'huecos_cita', {
+        servicio: 'R-A',
+        fecha: '2026-12-26',
+      });
+      expect(fueraHorizonte.isError).toBeFalsy();
+      const cuerpoFuera = JSON.parse(textoDe(fueraHorizonte)) as RespuestaHuecos;
+      expect(cuerpoFuera.huecos).toHaveLength(8);
+      expect(cuerpoFuera.meta.aviso).toBe(
+        'La fecha 2026-12-26 supera el horizonte de la gestión R-A (15 días, hasta el 2026-12-25).',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('turns a refused consultation into a readable source error', async () => {
-    const fetchImpl = vi.fn<typeof fetch>(
-      async () =>
-        new Response(
-          JSON.stringify({ status: 400, error: 'Bad Request', message: 'Código de cita inválido' }),
-          { status: 400 },
-        ),
-    );
-    const respuesta = await llamar(createAlicanteMcp(fetchImpl), 'ver_cita', {
-      codigo: 'NOEXISTE',
-      documento: '12345678Z',
-    });
-    expect(respuesta.isError).toBe(true);
-    expect(textoDe(respuesta)).toBe(
-      'La cita previa no reconoce esos datos: Código de cita inválido.',
-    );
+  it('proximo_hueco limita a 31 días por llamada, continúa con desde y avisa de solo_telefono', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const cola60 = JSON.stringify([
+        {
+          id: 'A',
+          idServicio: 'R',
+          nombre: 'SANCIONES',
+          maxCitas: 60,
+          motivo: false,
+          colaRestringida: false,
+        },
+      ]);
+      const tope = servidorMock({ colaR: cola60, slots: () => diaVacio });
+      const servidorTope = createAlicanteMcp(tope.fetchImpl);
+      const limitado = await llamar(servidorTope, 'proximo_hueco', { servicio: 'R-A' });
+      const cuerpoLimitado = JSON.parse(textoDe(limitado)) as RespuestaHuecos;
+      expect(cuerpoLimitado.huecos).toEqual([]);
+      expect(cuerpoLimitado.meta.aviso).toBe(
+        'No hay hueco hasta el 2027-01-10: se han mirado 31 días por llamada. Para seguir, llama otra vez con «desde»: 2027-01-11.',
+      );
+      expect(tope.llamadas.filter((url) => url.includes('fecha='))).toHaveLength(31);
+
+      const continuacion = servidorMock({
+        colaR: cola60,
+        slots: (fecha) => (fecha === '2027-01-15' ? horasDia : diaVacio),
+      });
+      const sigue = await llamar(createAlicanteMcp(continuacion.fetchImpl), 'proximo_hueco', {
+        servicio: 'R-A',
+        desde: '2027-01-11',
+      });
+      const cuerpoSigue = JSON.parse(textoDe(sigue)) as RespuestaHuecos;
+      expect(cuerpoSigue.huecos[0]).toMatchObject({ fecha: '2027-01-15', hora: '09:00' });
+      expect(
+        continuacion.llamadas
+          .filter((url) => url.includes('fecha='))
+          .map((url) => url.split('fecha=')[1]),
+      ).toEqual(['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15']);
+
+      const desdePasado = await llamar(servidorTope, 'proximo_hueco', {
+        servicio: 'R-A',
+        desde: '2026-12-10',
+      });
+      expect(desdePasado.isError).toBe(true);
+      expect(textoDe(desdePasado)).toBe(
+        'La fecha «desde» 2026-12-10 es anterior al inicio de la búsqueda (el 2026-12-11). El primer día que se consulta es mañana.',
+      );
+
+      const colaTelefono = JSON.stringify([
+        {
+          id: 'A',
+          idServicio: 'R',
+          nombre: 'SANCIONES',
+          maxCitas: 15,
+          motivo: false,
+          colaRestringida: true,
+        },
+      ]);
+      const telefono = servidorMock({
+        colaR: colaTelefono,
+        slots: (fecha) => (fecha === '2026-12-11' ? horasDia : diaVacio),
+      });
+      const conTelefono = await llamar(createAlicanteMcp(telefono.fetchImpl), 'proximo_hueco', {
+        servicio: 'R-A',
+      });
+      const cuerpoTelefono = JSON.parse(textoDe(conTelefono)) as RespuestaHuecos;
+      expect(cuerpoTelefono.huecos[0]).toMatchObject({ fecha: '2026-12-11', hora: '09:00' });
+      expect(cuerpoTelefono.meta.aviso).toBe(
+        'La gestión R-A no se reserva en línea: es solo por teléfono.',
+      );
+
+      const conRefrescar = await llamar(servidorTope, 'proximo_hueco', {
+        servicio: 'R-A',
+        refrescar: true,
+      });
+      expect(conRefrescar.isError).toBe(true);
+      expect(textoDe(conRefrescar)).toContain('refrescar');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
-  it('masks a document keeping the last four alphanumerics', () => {
-    expect(maskDocument('12345678-Z')).toBe('***678Z*');
-    expect(maskDocument('X-1234567-L')).toBe('***567L*');
-    expect(maskDocument('12')).toBe('***12*');
+  it('avisa solo del tramo mirado cuando desde no parte de mañana', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const mock = servidorMock({ slots: () => diaVacio });
+      const servidor = createAlicanteMcp(mock.fetchImpl);
+      const cerca = JSON.parse(
+        textoDe(await llamar(servidor, 'proximo_hueco', { servicio: 'R-A', desde: '2026-12-20' })),
+      ) as RespuestaHuecos;
+      expect(cerca.meta.aviso).toBe(
+        'No hay hueco entre el 2026-12-20 y el 2026-12-25: el horizonte de la gestión llega hasta el 2026-12-25.',
+      );
+      const fuera = await llamar(servidor, 'proximo_hueco', {
+        servicio: 'R-A',
+        desde: '2027-02-01',
+      });
+      expect(fuera.isError).toBe(true);
+      expect(textoDe(fuera)).toContain('más allá del horizonte');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

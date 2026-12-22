@@ -3,23 +3,18 @@
 // de alicante-cli (https://github.com/aam9063/alicante-cli, MIT, v0.2.0,
 // commit d94f25c). Solo lectura: reservar y anular quedan fuera del servidor.
 import { get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
-import { TIPOS_DOCUMENTO } from './cita-tipos';
 import { cleanHTMLPointer } from './html';
 import type {
   Atribucion,
-  Cita,
   ClienteCita,
   HuecoCita,
   Meta,
   OpcionesHuecos,
   OpcionesProximo,
   OpcionesServicios,
-  OpcionesVerCita,
-  RespuestaCita,
   RespuestaHuecos,
   RespuestaServicios,
   ServicioCita,
-  TipoDocumento,
 } from './cita-tipos';
 
 export const API = 'https://citaprevia.alicante.es/citaprevia/api';
@@ -42,13 +37,9 @@ const TTL_HUECOS = 2 * 60 * 1000;
 // proceso crecería con cada fecha distinta que se pida.
 const MAX_ENTRADAS_CACHE = 500;
 const CORTE_TARDE = '14:00';
-
-const ID_TIPO_DOCUMENTO: Record<TipoDocumento, string> = {
-  NIF: '1',
-  NIE: '2',
-  PASAPORTE: '3',
-  CIF: '4',
-};
+// Tope de días que recorre proximo_hueco en una llamada: el horizonte de algunas gestiones
+// supera los 250 días y una web pública no puede lanzar cientos de peticiones seguidas.
+const MAX_DIAS_PROXIMO = 31;
 
 type Area = {
   id: string;
@@ -213,26 +204,6 @@ function parsearHuecos(body: string, areaId: string, queueId: string, fecha: str
   return huecos;
 }
 
-function primerNoVacio(a: string | null, b: string | null): string | null {
-  for (const candidato of [a, b]) {
-    if (candidato !== null) {
-      const limpio = candidato.trim();
-      if (limpio !== '') return limpio;
-    }
-  }
-  return null;
-}
-
-function relojNormalizado(valor: string): string {
-  const match = /^(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(valor);
-  if (match === null) return valor;
-  const hora = Number(match[1]);
-  const minuto = Number(match[2]);
-  const segundo = match[3] === undefined ? 0 : Number(match[3]);
-  if (hora > 23 || minuto > 59 || segundo > 59) return valor;
-  return `${match[1]}:${match[2]}`;
-}
-
 function fechaValida(valor: string): string | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
   if (match === null) return null;
@@ -245,92 +216,6 @@ function fechaValida(valor: string): string | null {
   const cupo = diasMes[mes - 1];
   if (cupo === undefined || dia > cupo) return null;
   return valor;
-}
-
-function parsearCita(body: string): Cita {
-  const recortado = body.trim();
-  if (recortado === '' || recortado === 'null') {
-    return {
-      id: 'cita',
-      id_area: null,
-      id_cola: null,
-      codigo: null,
-      fecha: null,
-      hora: null,
-      oficina: null,
-      estado: null,
-      documento_enmascarado: null,
-    };
-  }
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(recortado);
-  } catch {
-    throw cambiado();
-  }
-  if (!esObjeto(parsed)) throw cambiado();
-  const crudo = parsed;
-  const codigo = primerNoVacio(texto(crudo, 'codCita'), texto(crudo, 'codigoCita'));
-  const idArea = primerNoVacio(texto(crudo, 'idServicio'), null);
-  const idCola = primerNoVacio(texto(crudo, 'idCola'), null);
-  const fechaCruda = texto(crudo, 'fecha');
-  const fecha = fechaCruda === null ? null : fechaValida(fechaCruda.trim());
-  const horaCruda = texto(crudo, 'hora');
-  let hora: string | null = null;
-  if (horaCruda !== null) {
-    const limpia = horaCruda.trim();
-    if (limpia !== '') hora = relojNormalizado(limpia);
-  }
-  const documento = texto(crudo, 'documento');
-  const oficina = texto(crudo, 'oficina');
-  const estado = texto(crudo, 'estado');
-  return {
-    id: codigo === null ? 'cita' : `cita-${codigo}`,
-    id_area: idArea,
-    id_cola: idCola,
-    codigo,
-    fecha,
-    hora,
-    oficina,
-    estado,
-    documento_enmascarado: documento === null ? null : maskDocument(documento),
-  };
-}
-
-/** Enmascara un documento como MaskDocument de alicante-cli: *** + últimos cuatro alfanuméricos + *. */
-export function maskDocument(documento: string): string {
-  const alfanumericos: string[] = [];
-  for (const caracter of documento.trim()) {
-    const esLetra = (caracter >= 'a' && caracter <= 'z') || (caracter >= 'A' && caracter <= 'Z');
-    const esDigito = caracter >= '0' && caracter <= '9';
-    if (esLetra || esDigito) alfanumericos.push(caracter);
-  }
-  const conservar = Math.min(4, alfanumericos.length);
-  return `***${alfanumericos.slice(alfanumericos.length - conservar).join('')}*`;
-}
-
-function parseDocumentType(raw: string): TipoDocumento {
-  const normalizado = raw.trim().toUpperCase();
-  for (const tipo of TIPOS_DOCUMENTO) {
-    if (tipo === normalizado || ID_TIPO_DOCUMENTO[tipo] === normalizado) return tipo;
-  }
-  throw new SourceError(`El tipo de documento «${raw}» no vale: usa NIF, NIE, PASAPORTE o CIF.`);
-}
-
-function documentKind(documento: string, tipo?: string): TipoDocumento {
-  if (tipo !== undefined && tipo.trim() !== '') return parseDocumentType(tipo);
-  const doc = documento.trim().toUpperCase().replaceAll('-', '').replaceAll(' ', '');
-  if (doc === '') {
-    throw new SourceError(
-      'Indica el documento con el que se reservó la cita. El tipo de documento no se puede adivinar sin él.',
-    );
-  }
-  const primero = doc.slice(0, 1);
-  if (primero === 'X' || primero === 'Y' || primero === 'Z') return 'NIE';
-  if (primero >= '0' && primero <= '9') return 'NIF';
-  throw new SourceError(
-    'El documento no tiene la forma de un NIF ni de un NIE: indica tipo_documento (NIF, NIE, PASAPORTE o CIF).',
-  );
 }
 
 function parseServicio(raw: string): { area: string; queue: string } {
@@ -422,38 +307,6 @@ function avisoCortesia(transcurridoMs: number): string {
   return `Cortesía: la consulta de esta gestión se hizo hace ${duracionCortesia(transcurridoMs)}; se sirve esa respuesta y no se repite la petición antes de 2 minutos.`;
 }
 
-function redactarDatosPersonales(textoOriginal: string): string {
-  return textoOriginal.replace(
-    /("(?:documentoIdentidad|documento|telefono|correo)"\s*:\s*")[^"]*(")/g,
-    '$1[[DATO_OCULTO]]$2',
-  );
-}
-
-function mensajeJson(body: string): string {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(body);
-  } catch {
-    parsed = null;
-  }
-  if (!esObjeto(parsed)) return '';
-  const mensaje = parsed.message;
-  if (typeof mensaje !== 'string') return '';
-  return redactarDatosPersonales(mensaje.trim());
-}
-
-function errorDeEstadoShow(status: number, body: string): SourceError {
-  if (status === 400 || status === 404 || status === 409) {
-    const mensaje = mensajeJson(body);
-    const textoError =
-      mensaje === ''
-        ? 'La cita previa no reconoce esos datos.'
-        : `La cita previa no reconoce esos datos: ${mensaje}.`;
-    return new SourceError(textoError, status);
-  }
-  return new SourceError(MENSAJE_CAMBIADO, status);
-}
-
 function errorDeListado(error: unknown): SourceError {
   if (!(error instanceof SourceError)) {
     return new SourceError('La fuente no responde. Prueba más tarde.');
@@ -534,11 +387,6 @@ type Cliente = {
     fromCache: boolean;
     cortesia?: string;
   }>;
-  consulta: (
-    codigo: string,
-    documentoTipo: TipoDocumento,
-    documento: string,
-  ) => Promise<{ body: string; consultado: number }>;
 };
 
 function crearCliente(fetchImpl: Fetch): Cliente {
@@ -606,24 +454,7 @@ function crearCliente(fetchImpl: Fetch): Cliente {
     };
   }
 
-  async function consulta(codigo: string, documentoTipo: TipoDocumento, documento: string) {
-    const url = `${API}/consultar-cita-previa?codigoCita=${encodeURIComponent(codigo)}&tipoDocumento=${encodeURIComponent(ID_TIPO_DOCUMENTO[documentoTipo])}&documentoIdentidad=${encodeURIComponent(documento)}`;
-    const consultado = Date.now();
-    try {
-      const response = await fetchImpl(url, {
-        headers: { Accept: 'application/json' },
-        signal: AbortSignal.timeout(20_000),
-      });
-      const body = await response.text();
-      if (!response.ok) throw errorDeEstadoShow(response.status, body);
-      return { body, consultado };
-    } catch (error) {
-      if (error instanceof SourceError) throw error;
-      throw new SourceError('La fuente no responde. Prueba más tarde.');
-    }
-  }
-
-  return { areas, gestiones, huecos, consulta };
+  return { areas, gestiones, huecos };
 }
 
 function primeroQueEncaja(huecos: HuecoCita[], manana: boolean, tarde: boolean): HuecoCita | null {
@@ -639,10 +470,14 @@ type DiaRecorrido = { fecha: string; huecos: HuecoCita[] };
 
 type ResultadoRecorrido = {
   horizonte: number;
+  ultimoDia: string;
   dias: DiaRecorrido[];
   consultado: number;
   desdeCache: boolean;
   cortesia?: string;
+  soloTelefono: boolean;
+  ultimaFecha: string | null;
+  diasConsultados: number;
 };
 
 async function caminar(
@@ -651,14 +486,14 @@ async function caminar(
   queue: string,
   desde: string,
   hasta: string | null,
-  refrescar: boolean,
+  topeDias: number,
   parar?: (dia: DiaRecorrido) => boolean,
 ): Promise<ResultadoRecorrido> {
   const areasRes = await cliente.areas(false);
   if (!tieneArea(areasRes.areas, area)) {
     throw errorAreaDesconocida(area, areasRes.areas);
   }
-  const gestionesRes = await cliente.gestiones(area, refrescar);
+  const gestionesRes = await cliente.gestiones(area, false);
   const gestion = gestionesRes.gestiones.find((g) => g.id_cola === queue);
   if (gestion === undefined) {
     throw errorGestionDesconocida(area, queue, gestionesRes.gestiones);
@@ -674,15 +509,19 @@ async function caminar(
   let desdeCache = areasRes.fromCache && gestionesRes.fromCache;
   let cortesia: string | undefined;
   const dias: DiaRecorrido[] = [];
+  let ultimaFecha: string | null = null;
+  let diasConsultados = 0;
 
-  for (let i = 0; i < horizonte; i++) {
+  for (let i = 0; i < horizonte && i < topeDias; i++) {
     const fecha = sumarDias(desde, i);
     if (fecha > ultimoDia) break;
     if (hasta !== null && fecha > hasta) break;
-    const res = await cliente.huecos(area, queue, fecha, refrescar);
+    const res = await cliente.huecos(area, queue, fecha, false);
     consultado = consultado === undefined ? res.consultado : Math.max(consultado, res.consultado);
     desdeCache = desdeCache && res.fromCache;
     if (res.cortesia !== undefined) cortesia = res.cortesia;
+    ultimaFecha = fecha;
+    diasConsultados++;
     const dia: DiaRecorrido = { fecha, huecos: res.huecos };
     if (dia.huecos.length > 0) dias.push(dia);
     if (parar !== undefined && parar(dia)) break;
@@ -690,7 +529,17 @@ async function caminar(
 
   const consultadoFinal =
     consultado === undefined ? Math.max(areasRes.consultado, gestionesRes.consultado) : consultado;
-  return { horizonte, dias, consultado: consultadoFinal, desdeCache, cortesia };
+  return {
+    horizonte,
+    ultimoDia,
+    dias,
+    consultado: consultadoFinal,
+    desdeCache,
+    cortesia,
+    soloTelefono: gestion.solo_telefono,
+    ultimaFecha,
+    diasConsultados,
+  };
 }
 
 export function crearClienteCita(fetchImpl: Fetch): ClienteCita {
@@ -743,19 +592,43 @@ export function crearClienteCita(fetchImpl: Fetch): ClienteCita {
     validarLimite(opciones.limite);
     const { area, queue } = parseServicio(opciones.servicio);
     const fecha = parseFecha(opciones.fecha, 'fecha');
+    const hoy = hoyMadrid(Date.now());
+    if (fecha < hoy) {
+      throw new SourceError(
+        `La fecha ${fecha} ya ha pasado: hoy en Madrid es ${hoy}. Elige un día a partir de hoy.`,
+      );
+    }
     const resAreas = await cliente.areas(false);
     if (!tieneArea(resAreas.areas, area)) {
       throw errorAreaDesconocida(area, resAreas.areas);
     }
+    const resGestiones = await cliente.gestiones(area, opciones.refrescar);
+    const gestion = resGestiones.gestiones.find((g) => g.id_cola === queue);
+    if (gestion === undefined) {
+      throw errorGestionDesconocida(area, queue, resGestiones.gestiones);
+    }
+    const avisos: string[] = [];
+    if (gestion.dias_anticipacion !== null) {
+      const ultimoDia = sumarDias(hoy, gestion.dias_anticipacion);
+      if (fecha > ultimoDia) {
+        avisos.push(
+          `La fecha ${fecha} supera el horizonte de la gestión ${area}-${queue} (${gestion.dias_anticipacion} días, hasta el ${ultimoDia}).`,
+        );
+      }
+    }
     const res = await cliente.huecos(area, queue, fecha, opciones.refrescar);
+    if (res.cortesia !== undefined) avisos.push(res.cortesia);
+    const consultado = Math.max(resAreas.consultado, resGestiones.consultado, res.consultado);
+    const desdeCache = resAreas.fromCache && resGestiones.fromCache && res.fromCache;
     const total = res.huecos.length;
     const huecosCortados = cortar(res.huecos, opciones.limite);
+    const aviso = avisos.length === 0 ? undefined : avisos.join(' ');
     return {
       schema_version: 1,
       consulta: { servicio: `${area}-${queue}`, fecha, limite: opciones.limite },
-      meta: crearMeta(res.consultado, res.fromCache, total, res.cortesia),
+      meta: crearMeta(consultado, desdeCache, total, aviso),
       huecos: huecosCortados,
-      atribucion: atribucion(res.consultado),
+      atribucion: atribucion(consultado),
     };
   }
 
@@ -771,20 +644,35 @@ export function crearClienteCita(fetchImpl: Fetch): ClienteCita {
       );
     }
     const manana = sumarDias(hoyMadrid(Date.now()), 1);
-    if (antesDe !== null && antesDe < manana) {
+    const desde =
+      opciones.desde === undefined || opciones.desde === ''
+        ? manana
+        : parseFecha(opciones.desde, 'desde');
+    if (desde < manana) {
       throw new SourceError(
-        `La fecha «antes_de» ${antesDe} es anterior al inicio de la búsqueda (el ${manana}). El primer día que se consulta es mañana.`,
+        `La fecha «desde» ${desde} es anterior al inicio de la búsqueda (el ${manana}). El primer día que se consulta es mañana.`,
+      );
+    }
+    if (antesDe !== null && antesDe < desde) {
+      const inicio = desde === manana ? 'mañana' : `el ${desde}`;
+      throw new SourceError(
+        `La fecha «antes_de» ${antesDe} es anterior al inicio de la búsqueda (el ${desde}). El primer día que se consulta es ${inicio}.`,
       );
     }
     const recorrido = await caminar(
       cliente,
       area,
       queue,
-      manana,
+      desde,
       antesDe,
-      opciones.refrescar,
+      MAX_DIAS_PROXIMO,
       (dia) => primeroQueEncaja(dia.huecos, opciones.manana, opciones.tarde) !== null,
     );
+    if (desde > recorrido.ultimoDia) {
+      throw new SourceError(
+        `La fecha «desde» ${desde} está más allá del horizonte de la gestión ${area}-${queue} (${recorrido.horizonte} días, hasta el ${recorrido.ultimoDia}).`,
+      );
+    }
     let encontrado: HuecoCita | null = null;
     for (const dia of recorrido.dias) {
       const hueco = primeroQueEncaja(dia.huecos, opciones.manana, opciones.tarde);
@@ -793,24 +681,47 @@ export function crearClienteCita(fetchImpl: Fetch): ClienteCita {
         break;
       }
     }
-    let aviso: string | undefined;
+    const avisos: string[] = [];
+    if (recorrido.soloTelefono) {
+      avisos.push(`La gestión ${area}-${queue} no se reserva en línea: es solo por teléfono.`);
+    }
     if (encontrado === null) {
       let que = 'hueco';
       if (opciones.manana) que = 'mañana con hueco';
       else if (opciones.tarde) que = 'tarde con hueco';
-      aviso =
-        antesDe !== null
-          ? `No hay ${que} antes del ${antesDe} (antes_de).`
-          : `No hay ${que} en el horizonte de la gestión (${recorrido.horizonte} días desde el ${manana}).`;
+      const finRango =
+        antesDe !== null && antesDe < recorrido.ultimoDia ? antesDe : recorrido.ultimoDia;
+      const topeAlcanzado =
+        recorrido.diasConsultados === MAX_DIAS_PROXIMO &&
+        recorrido.ultimaFecha !== null &&
+        recorrido.ultimaFecha < finRango;
+      if (topeAlcanzado && recorrido.ultimaFecha !== null) {
+        const siguiente = sumarDias(recorrido.ultimaFecha, 1);
+        avisos.push(
+          `No hay ${que} hasta el ${recorrido.ultimaFecha}: se han mirado ${MAX_DIAS_PROXIMO} días por llamada. Para seguir, llama otra vez con «desde»: ${siguiente}.`,
+        );
+      } else if (antesDe !== null && antesDe <= recorrido.ultimoDia) {
+        avisos.push(`No hay ${que} antes del ${antesDe} (antes_de).`);
+      } else if (desde === manana) {
+        avisos.push(
+          `No hay ${que} en el horizonte de la gestión (${recorrido.horizonte} días desde el ${manana}).`,
+        );
+      } else {
+        avisos.push(
+          `No hay ${que} entre el ${desde} y el ${finRango}: el horizonte de la gestión llega hasta el ${recorrido.ultimoDia}.`,
+        );
+      }
     } else if (recorrido.cortesia !== undefined) {
-      aviso = recorrido.cortesia;
+      avisos.push(recorrido.cortesia);
     }
+    const aviso = avisos.length === 0 ? undefined : avisos.join(' ');
     const lista = encontrado === null ? [] : [encontrado];
     return {
       schema_version: 1,
       consulta: {
         servicio: `${area}-${queue}`,
         antes_de: antesDe,
+        desde,
         manana: opciones.manana,
         tarde: opciones.tarde,
       },
@@ -820,29 +731,5 @@ export function crearClienteCita(fetchImpl: Fetch): ClienteCita {
     };
   }
 
-  async function verCita(opciones: OpcionesVerCita): Promise<RespuestaCita> {
-    const codigo = opciones.codigo.trim();
-    if (codigo === '') {
-      throw new SourceError('Indica el código de la cita (codigo).');
-    }
-    const documento = opciones.documento.trim();
-    if (documento === '') {
-      throw new SourceError('Indica el documento con el que se reservó la cita (documento).');
-    }
-    const tipo = documentKind(documento, opciones.tipoDocumento);
-    const res = await cliente.consulta(codigo, tipo, documento);
-    const cita = parsearCita(res.body);
-    if (cita.documento_enmascarado === null) {
-      cita.documento_enmascarado = maskDocument(documento);
-    }
-    return {
-      schema_version: 1,
-      consulta: { codigo, tipo_documento: tipo },
-      meta: crearMeta(res.consultado, false, 1),
-      citas: [cita],
-      atribucion: atribucion(res.consultado),
-    };
-  }
-
-  return { servicios, huecos, proximoHueco, verCita };
+  return { servicios, huecos, proximoHueco };
 }

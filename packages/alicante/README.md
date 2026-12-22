@@ -13,8 +13,7 @@ herramienta corresponde a un comando de `alicante`:
 | ---------------- | -------------------------------- | ---------------------------------------------------------------- |
 | `servicios_cita` | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea |
 | `huecos_cita`    | `alicante appointments slots`    | Horas libres de un día para una gestión                          |
-| `proximo_hueco`  | `alicante appointments next`     | Próximo hueco libre a partir de ahora                            |
-| `ver_cita`       | `alicante appointments show`     | Consulta de una cita ya pedida                                   |
+| `proximo_hueco`  | `alicante appointments next`     | Próximo hueco libre desde mañana                                 |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -25,15 +24,19 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
 - No hay `offline` ni `stale`: en la web no hay caché en disco que pueda servir un dato viejo como
   actual. La única caché es la de memoria del proceso y `desde_cache` lo dice.
 - Solo lectura: la reserva y la cancelación (`appointments book`, `appointments cancel`) se quedan
-  fuera, igual que `watch_*` y `tramitar_*`. Para reservar o anular hay que ir a la web oficial de
-  cita previa; `ver_cita` sí consulta una cita ya reservada con su código y el documento con el que
-  se pidió, que es el mismo trámite que hace `alicante appointments show`.
-- Los mensajes de error nombran los argumentos de la herramienta (`antes_de`, `manana`, `tarde`,
-  `codigo`, `documento`), no las opciones de la CLI (`--before`, `--morning`, `--code`…), que en un
-  servidor MCP no existen.
-- `oficina` no viaja en los huecos porque la fuente solo da la hora, y `ver_cita` devuelve el
-  documento enmascarado (`***` + los últimos cuatro caracteres alfanuméricos + `*`), nunca el
-  documento completo.
+  fuera, igual que `watch_*`, `tramitar_*` y la consulta de una cita ya reservada
+  (`appointments show`), que pide documento. Para reservar o anular hay que ir a la web oficial de
+  cita previa.
+- Los mensajes de error nombran los argumentos de la herramienta (`antes_de`, `desde`, `manana`,
+  `tarde`, `servicio`, `fecha`), no las opciones de la CLI (`--before`, `--morning`, `--code`…), que
+  en un servidor MCP no existen.
+- `oficina` no viaja en los huecos porque la fuente solo da la hora.
+- `huecos_cita` comprueba que la gestión exista y rechaza fechas anteriores a hoy en Madrid; si la
+  fecha supera el horizonte de la gestión (`dias_anticipacion`), lo avisa en `meta.aviso`.
+- `proximo_hueco` empieza mañana y recorre como máximo 31 días por llamada; si no encuentra hueco,
+  el aviso dice hasta qué fecha ha mirado y con qué `desde` seguir. Si la gestión es
+  `solo_telefono`, avisa de que no se reserva en línea. No admite `refrescar`: los huecos se cachean
+  2 minutos. `servicios_cita` y `huecos_cita` sí conservan `refrescar`.
 - La caché en memoria es por URL y tiene tope (500 respuestas): el endpoint es público y la URL
   lleva la fecha que pida quien llama, así que sin tope crecería sin límite.
 
@@ -45,7 +48,8 @@ y dinero.
 
 ## Mantenerlo al día
 
-alicante-cli se sigue desde el submódulo `clis/alicante/upstream`, que llegará en una PR aparte.
+alicante-cli se sigue desde el submódulo `clis/alicante/upstream` (PR 374), donde vive la CLI con su
+propio README y su servidor MCP; este paquete es el port a TypeScript de su parte de lectura.
 Para traer un cambio de la CLI, compara su diff desde el commit `d94f25c` con el módulo equivalente
 de `src/` y actualiza ese commit aquí.
 
