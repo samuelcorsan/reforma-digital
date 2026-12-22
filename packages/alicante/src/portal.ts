@@ -62,6 +62,7 @@ export async function pedirBytes(
   mensajes: MensajesPortal,
   accept: string,
 ): Promise<Uint8Array> {
+  if (!esHostPermitido(url, hosts)) throw new SourceError(mensajes.fuera);
   let actual = url;
   for (let saltos = 0; saltos <= 5; saltos++) {
     let response: Response;

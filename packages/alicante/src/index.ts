@@ -22,6 +22,21 @@ import type { Aviso, CategoriaAviso, RespuestaAvisos } from './tablon-tipos';
 import type { AnuncioBoletin, Boletin, BoletinPedido, RespuestaBoletines } from './boletines-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
 import { crearClienteDeportes, SOURCE_DEPORTES } from './deportes';
+import {
+  crearClienteDinero,
+  SOURCE_INHABILES,
+  SOURCE_PRESUPUESTO,
+  SOURCE_TRIBUTOS,
+} from './dinero';
+import type {
+  AmbitoInhabil,
+  DiaInhabil,
+  DocumentoPresupuesto,
+  PeriodoTributo,
+  RespuestaInhabiles,
+  RespuestaPresupuesto,
+  RespuestaTributos,
+} from './dinero-tipos';
 import type {
   EntradaCalendario,
   HorasInstalacion,
@@ -89,6 +104,13 @@ export type {
   Instalacion,
   RespuestaCalendario,
   RespuestaInstalaciones,
+  AmbitoInhabil,
+  DiaInhabil,
+  DocumentoPresupuesto,
+  PeriodoTributo,
+  RespuestaInhabiles,
+  RespuestaPresupuesto,
+  RespuestaTributos,
 };
 
 const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trámites, fichas de trámites y enlace a la carpeta ciudadana.
@@ -109,6 +131,9 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - sports_facilities lista las instalaciones deportivas municipales desde la Guía de Instalaciones y sus fichas: dirección, horario publicado, la noticia de horarios de las piscinas con sus fechas de entrada en vigor y los datos de reserva. open_now se acepta y abierto_ahora es null en todas: la fuente no publica el estado de apertura en vivo y no se calcula.
 - sports_calendar da la línea de tiempo de la temporada deportiva: las ventanas de la página de actividades y los plazos de cada trámite del listado, ordenados por fecha; season (AAAA-AAAA) y for (personas, menores o entidades) filtran las entradas leídas.
 - Las herramientas de deportes son de solo lectura: no reservan, matriculan ni compran; la reserva y la matrícula son pasos de la persona en la web oficial.
+- budget_show sirve la documentación del presupuesto municipal y sus modificaciones del portal de transparencia, cada documento con su PDF oficial enlazado; los importes por capítulos se leen en el PDF enlazado y este servidor no los extrae. Sin year sirve el ejercicio más reciente que publica el portal, y un ejercicio no publicado es una lista vacía, no un error.
+- taxes_calendar da los periodos voluntarios de cobro de cada tributo municipal con sus fechas y la fecha de cargo domiciliado; el calendario es recurrente y se sirve con el año pedido sin trasladar fechas por festivos.
+- holidays lista los días inhábiles de la Sede Electrónica de Alicante por año o texto; un año que el calendario no publica es un error que dice los años publicados, nunca una fecha hábil.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
 ${SOURCE_TRAMITES}
@@ -119,7 +144,10 @@ ${SOURCE_NOTICIAS}
 ${SOURCE_AGENDA}
 ${SOURCE_TABLON}
 ${SOURCE_BOLETINES}
-${SOURCE_DEPORTES}`;
+${SOURCE_DEPORTES}
+${SOURCE_PRESUPUESTO}
+${SOURCE_TRIBUTOS}
+${SOURCE_INHABILES}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
@@ -129,6 +157,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const tablon = crearClienteTablon(fetchImpl);
   const boletines = crearClienteBoletines(fetchImpl);
   const deportes = crearClienteDeportes(fetchImpl);
+  const dinero = crearClienteDinero(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -583,6 +612,91 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
         },
         ({ season, for: para, refresh, offline }) =>
           run(SOURCE_DEPORTES, () => deportes.calendario({ season, for: para, refresh, offline })),
+      );
+
+      s.registerTool(
+        'budget_show',
+        {
+          title: 'Presupuesto municipal y modificaciones',
+          description:
+            'Presupuesto municipal y sus modificaciones, del portal de transparencia, con el PDF oficial enlazado de cada documento; los importes se leen en el PDF, no se extraen aquí.',
+          inputSchema: z.strictObject({
+            year: z
+              .number()
+              .int()
+              .default(0)
+              .describe('el ejercicio a servir; sin año, el más nuevo que publica el portal'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de documentos a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ year, grep, limit, refresh, offline }) =>
+          run(SOURCE_PRESUPUESTO, () =>
+            dinero.presupuesto({ year, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'taxes_calendar',
+        {
+          title: 'Calendario del contribuyente',
+          description:
+            'Calendario del contribuyente: los periodos voluntarios de cobro de cada tributo municipal, con su fecha de inicio y de fin.',
+          inputSchema: z.strictObject({
+            year: z
+              .number()
+              .int()
+              .default(0)
+              .describe('el año del calendario; sin año, el año de la consulta'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el nombre del tributo, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de periodos a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ year, grep, limit, refresh, offline }) =>
+          run(SOURCE_TRIBUTOS, () => dinero.tributos({ year, grep, limit, refresh, offline })),
+      );
+
+      s.registerTool(
+        'holidays',
+        {
+          title: 'Días inhábiles de la Sede Electrónica',
+          description:
+            'Días inhábiles de la Sede Electrónica de Alicante: los días que el calendario declara no hábiles, por año o por texto.',
+          inputSchema: z.strictObject({
+            year: z.number().int().default(0).describe('solo los días de ese año'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el nombre del día, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de días a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ year, grep, limit, refresh, offline }) =>
+          run(SOURCE_INHABILES, () => dinero.inhabiles({ year, grep, limit, refresh, offline })),
       );
     },
   );

@@ -28,6 +28,9 @@ partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un 
 | `bulletin_list`     | `alicante bulletin boe` / `dogv` | Anuncios del Ayuntamiento en el BOE o el DOGV: sumario o número diario con su referencia            |
 | `sports_facilities` | `alicante sports facilities`     | Instalaciones deportivas municipales: dirección, horario, noticia de horarios de piscinas y reserva |
 | `sports_calendar`   | `alicante sports calendar`       | Calendario de la temporada deportiva: ventanas de actividades y plazos de trámites                  |
+| `budget_show`       | `alicante budget`                | Presupuesto municipal y modificaciones con el PDF oficial enlazado de cada documento                |
+| `taxes_calendar`    | `alicante taxes calendar`        | Calendario del contribuyente: periodos voluntarios de cobro de cada tributo municipal               |
+| `holidays`          | `alicante holidays`              | Días inhábiles de la Sede Electrónica de Alicante por año o texto                                   |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -161,10 +164,50 @@ antes.`), y los errores de estado, red y anti-bot se clasifican como en la norma
   `limit`), no las opciones de la CLI; el aviso de filtros de instalaciones no fija «27» fichas
   en el texto.
 
+- `budget_show`, `taxes_calendar` y `holidays` conservan el nombre, los parámetros y las
+  descripciones del contrato de origen (`year`, `grep`, `limit`, `refresh`, `offline`), con las
+  claves de salida en español y `meta`/`atribucion` del paquete. `budget_show` devuelve
+  `documentos` con `id`, `tipo` (`presupuesto`, `modificacion` o `liquidacion`), `anio`,
+  `organismo`, `titulo`, `url`, `aprobado_en` y `publicado_en`. Los resúmenes por capítulos de
+  ingresos y gastos viajan como documentos con su título, su enlace y su ejercicio, sin importes
+  ni capítulos: `meta.aviso` dice que los importes por capítulos se leen en el PDF enlazado y
+  que este servidor no los extrae. Es una diferencia deliberada con `alicante-cli` (Go), cuyo
+  `budget show` extrae capítulos y total del PDF: aquí no se hace porque un extractor propio de
+  PDF es riesgo de publicar un número mal parseado y el PDF público ya es la fuente oficial de
+  esos importes; un enlace a un host ajeno responde con el error `fuera` sin pedirlo. Un
+  ejercicio que el portal no publica es una lista vacía con su `meta`, no un error; sin `year`
+  se sirve el más reciente y el aviso lo dice. `meta.publicado_en` lleva la fecha de «Última
+  actualización» del ejercicio. La caché en memoria dura 6 horas por URL y `offline` sirve solo
+  la caché, fallando si está vacía. Los fixtures de dinero en `testdata/` son recortes HTML de
+  las páginas capturadas de Go, sin datos personales; no hay fixtures de PDF porque este
+  servidor no descarga ni lee PDF.
+- `taxes_calendar` devuelve `periodos` con `id`, `tributo`, `desde`, `hasta`, `fecha_cargo` y
+  `nota_regla` (`null`); el calendario se publica recurrente («de cada año»), así que las
+  fechas se construyen con el año pedido (o el de la consulta) y nunca se trasladan por
+  festivos: la regla de traslado que publica la página viaja en `meta.aviso`, que también
+  remite al cómputo de plazos de `deadline_compute`. `meta.publicado_en` lleva la fecha de
+  «Última actualización». La caché dura 7 días; `refresh` la ignora y `offline` sirve solo la
+  caché.
+- `holidays` devuelve `dias` con `id`, `fecha`, `ambito` y `nombre`; `ambito` solo viaja cuando
+  la página marca el día como «Fiesta Comunidad» (autonómico) o «Fiesta Local» (local), y queda
+  `null` en el resto. La página publica los años que cubre y `meta.aviso` los enumera; pedir un
+  año que no publica es un error que dice la cobertura, nunca una lista vacía ni un día hábil.
+  Una entrada con otra forma, una fecha imposible o una página truncada responden que la web
+  del Ayuntamiento ha cambiado. La caché dura 7 días; `refresh` la ignora y `offline` sirve
+  solo la caché.
+
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: transporte, vivienda y dinero. De
-deportes quedan en la siguiente tanda `sports_entities` (necesita también extraer el texto del
+Quedan las demás herramientas de lectura de alicante-cli: transporte y vivienda. De la tanda de
+dinero quedan pendientes `council_next` y `council_show` (el orden del día se lee de un PDF
+firmado), `contracts_list` (sindicación Atom de PLACSP con filtros por DIR3, presupuesto y
+estado) y `deadline_compute` (el motor de cómputo de plazos de la LPAC sobre el mismo calendario
+de días inhábiles que ya usa `holidays`). Las siete herramientas de `internal/mcp/tools_dinero.go`
+son de solo lectura y ninguna pide cuenta ni sesión ni escribe en la fuente, así que S5 no deja
+fuera ninguna; estas cuatro quedan fuera de esta PR solo por el tamaño de la tanda (S6), y los
+ficheros de origen para portarlas son `internal/app/council.go`, `contracts.go`, `deadline.go`,
+`internal/source/pleno/`, `internal/source/placsp/` e `internal/deadline/`. De deportes quedan en
+la siguiente tanda `sports_entities` (necesita también extraer el texto del
 PDF de las bases de reservas de temporada), `sports_account`, `sports_courses` y `sports_swim`
 (los catálogos son PDF), `sports_prices` y `sports_refund` (las normas son PDF) y `sports_track`
 (su protocolo es PDF). Ninguna de ellas pide credenciales ni sesión de la persona ni escribe en
