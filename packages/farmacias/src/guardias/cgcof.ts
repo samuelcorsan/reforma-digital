@@ -147,13 +147,14 @@ export const cgcof: Adaptador = {
   provincias: ['06', '09', '26', '29', '37', '50', '51', '52'],
   async consultar(ctx, prov, dia, municipio) {
     const cod = prov.codigo;
-    const form = await cacheado(
+    const lista = await cacheado(
       ctx,
       `${BASE}/publico/Provincia_pNew.asp?id=${cod}`,
       FUENTE,
       7 * 86400,
+      opciones,
     );
-    const [param, codigo, nombre] = elegir(opciones(form), municipio);
+    const [param, codigo, nombre] = elegir(lista, municipio);
     const [y, m, d] = dia.split('-').map(Number);
     const html = await bytes(ctx, `${BASE}/GuardiasNew.asp`, FUENTE, {
       params: { date: `${d}/${m}/${y}`, [param]: codigo, vmenu: '1', provincia: cod },

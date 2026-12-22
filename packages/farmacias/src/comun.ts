@@ -98,17 +98,24 @@ export const pedirJson = async (
   codificacion?: string,
 ) => leerJson(await bytes(ctx, url, fuente, p), fuente, codificacion);
 
-const cache = new Map<string, { hasta: number; contenido: Promise<Uint8Array> }>();
+const cache = new Map<string, { hasta: number; contenido: Promise<unknown> }>();
 
 /**
- * Ficheros grandes o que cambian poco (CSV anuales, listas de zonas), guardados en memoria. A diferencia de la CLI, si
- * la web falla no se usa una copia caducada: se devuelve el error, nunca un dato viejo como si fuera actual.
+ * Ficheros grandes o que cambian poco (CSV anuales, listas de zonas), ya leídos con `leer` y guardados en memoria. Si
+ * la web falla o `leer` no la entiende no se guarda nada, y a diferencia de la CLI no se usa una copia caducada: se
+ * devuelve el error, nunca un dato viejo como si fuera actual.
  */
-export function cacheado(ctx: Contexto, url: string, fuente: string, ttl: number) {
+export function cacheado<T>(
+  ctx: Contexto,
+  url: string,
+  fuente: string,
+  ttl: number,
+  leer: (contenido: Uint8Array) => T,
+): Promise<T> {
   const ahora = Date.now();
   const previo = cache.get(url);
-  if (previo && previo.hasta > ahora) return previo.contenido;
-  const contenido = bytes(ctx, url, fuente);
+  if (previo && previo.hasta > ahora) return previo.contenido as Promise<T>;
+  const contenido = bytes(ctx, url, fuente).then(leer);
   cache.set(url, { hasta: ahora + ttl * 1000, contenido });
   contenido.catch(() => cache.delete(url));
   return contenido;
