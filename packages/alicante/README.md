@@ -31,6 +31,9 @@ partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un 
 | `budget_show`       | `alicante budget`                | Presupuesto municipal y modificaciones con el PDF oficial enlazado de cada documento                |
 | `taxes_calendar`    | `alicante taxes calendar`        | Calendario del contribuyente: periodos voluntarios de cobro de cada tributo municipal               |
 | `holidays`          | `alicante holidays`              | Días inhábiles de la Sede Electrónica de Alicante por año o texto                                   |
+| `bus_stops`         | `alicante bus stops`             | Paradas del bus urbano con las líneas que pasan por cada una, desde el GTFS del NAP                 |
+| `bus_arrivals`      | `alicante bus arrivals`          | Próximas salidas programadas de una parada para el día de servicio                                  |
+| `bus_route`         | `alicante bus route`             | Paradas de una línea del bus urbano en el orden del horario                                         |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -196,25 +199,85 @@ antes.`), y los errores de estado, red y anti-bot se clasifican como en la norma
   del Ayuntamiento ha cambiado. La caché dura 7 días; `refresh` la ignora y `offline` sirve
   solo la caché.
 
+- `bus_stops`, `bus_arrivals` y `bus_route` conservan el nombre, los parámetros y las
+  descripciones en español de `internal/mcp/tools_ciudad.go` (`bus_stops`: `grep`, `limit`,
+  `refresh`, `offline`; `bus_arrivals`: `stop`, `at`, `limit`; `bus_route`: `route`, `limit`),
+  con las claves de salida en español y `meta`/`atribucion` como el resto del paquete. El GTFS
+  del conjunto 1392 del NAP se descarga en dos pasos: la descarga con la cabecera `ApiKey`
+  leída de `ALICANTE_NAP_TOKEN` al llamar (credencial de servidor, nunca una cuenta ni sesión
+  de la persona; sin la variable responde un error que la nombra sin hacer ninguna petición) y
+  la URL prefirmada que devuelve el primer paso, sin esa cabecera y con el host de la respuesta
+  como única lista blanca; un host ajeno o una URL ilegible se rechazan como cambio de fuente.
+  La credencial no entra en la clave de caché, no se guarda y no aparece en respuestas ni
+  errores. La caché en memoria dura 7 días por URL; `bus_stops` ignora la caché con `refresh`
+  y sirve solo la caché con `offline` (falla si está vacía), igual que sus hermanas de
+  normativa, y `bus_arrivals`/`bus_route` comparten esa caché sin exponer esas opciones, como
+  las herramientas de origen. Los tiempos son los del horario publicado, no llegadas en vivo:
+  el NAP no publica GTFS-Realtime y `meta.aviso` lo dice junto con la atribución «Powered by
+  MITRAMS» y las condiciones no publicadas del operador. Una parada lleva `id`, `nombre`,
+  `latitud`, `longitud`, `zona` y `rutas` (`id`, `nombre_corto`, `nombre_largo`, `color`,
+  `color_texto`); una llegada lleva `id`, `parada_id`, `parada_nombre`, `viaje_id`, `linea`,
+  `destino`, `hora_llegada` y `hora_salida`. Un campo que el horario no publica queda `null`
+  (zona, color, color de texto) y nunca se rellena con un valor inventado; las horas de
+  servicio de 24 o más se conservan tal como las publica el GTFS y el día de servicio y la
+  hora del reloj se calculan en Madrid. Un ZIP truncado o que no es ZIP, un CSV sin columna o
+  con otra forma, una hora ilegible, un calendario ausente o incoherente o una pasada que
+  nombra un viaje o una parada inexistentes responden con el mensaje de cambio de forma del
+  horario del bus urbano (el horario del bus urbano ya no responde como la captura documenta) y
+  el sobre del NAP con el suyo (el conjunto 1392 del NAP ya no responde como la captura
+  documenta); nunca una lista más corta que parezca completa. Los errores de
+  estado, red y anti-bot se clasifican como en la normativa. Los fixtures
+  `bus-gtfs.zip` y `bus-descarga.json` son recortes del ZIP capturado en Go, sin `agency.txt`
+  (sin el teléfono ni el correo del operador) ni datos personales.
+
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: transporte y vivienda. De la tanda de
-dinero quedan pendientes `council_next` y `council_show` (el orden del día se lee de un PDF
-firmado), `contracts_list` (sindicación Atom de PLACSP con filtros por DIR3, presupuesto y
-estado) y `deadline_compute` (el motor de cómputo de plazos de la LPAC sobre el mismo calendario
-de días inhábiles que ya usa `holidays`). Las siete herramientas de `internal/mcp/tools_dinero.go`
-son de solo lectura y ninguna pide cuenta ni sesión ni escribe en la fuente, así que S5 no deja
-fuera ninguna; estas cuatro quedan fuera de esta PR solo por el tamaño de la tanda (S6), y los
-ficheros de origen para portarlas son `internal/app/council.go`, `contracts.go`, `deadline.go`,
-`internal/source/pleno/`, `internal/source/placsp/` e `internal/deadline/`. De deportes quedan en
-la siguiente tanda `sports_entities` (necesita también extraer el texto del
-PDF de las bases de reservas de temporada), `sports_account`, `sports_courses` y `sports_swim`
-(los catálogos son PDF), `sports_prices` y `sports_refund` (las normas son PDF) y `sports_track`
-(su protocolo es PDF). Ninguna de ellas pide credenciales ni sesión de la persona ni escribe en
-la fuente: las nueve herramientas de deportes de origen son de lectura y entregan la reserva, la
-matrícula, la compra o la presentación como paso de la persona. Esta tanda porta el subconjunto
-que cabe en el tamaño de una PR, empezando por los listados públicos de instalaciones y
-calendario.
+De la tanda de ciudad (`internal/mcp/tools_ciudad.go`) esta PR porta el bus urbano
+(`bus_stops`, `bus_arrivals`, `bus_route`); el resto queda pendiente para la siguiente tanda
+(S6): `beaches` (`internal/app/beaches.go`, `internal/source/playas/`, GeoJSON diario de
+idrometeo.es sin credencial), `lost_found` (`internal/app/lostfound.go`,
+`internal/source/perdidos/`, página de contenidos), `water_outages` (`internal/app/water.go`,
+`internal/source/agua/`, handoff de la página de cortes de la concesionaria), `report_issue`
+(`internal/app/reportissue.go`, `internal/source/incidencias/`), `housing_programs`,
+`housing_census`, `housing_requirements` (los tres de `internal/app/housing*.go` y
+`internal/source/pmva/`; requisitos y bases son PDF), `housing_calls`
+(`internal/app/housing_calls.go`, cruce BDNS/DOGV/noticia/bases PDF) y `housing_promotions`
+(`internal/app/housing_promotions.go`, `internal/source/promociones/`, lista curada en el
+repositorio de origen). También quedan `places` y `place_show` (`internal/app/places.go`,
+`internal/source/equip/`, leen el índice local que rellena `places sync`, un comando de
+escritura que este servidor no ejecuta), `street` (`internal/app/street.go`,
+`internal/source/guia/`, con equipamientos cercanos del mismo índice local), `towing`
+(`internal/app/towing.go`, `internal/source/grua/`, con el horario del depósito del índice
+local) y `zbe` (`internal/app/zbe.go`, `internal/source/zbe/`, que cita la ordenanza desde el
+índice local de normativa que rellena `alicante regs sync`).
+
+Sobre S5, `report_issue` es de solo lectura: sirve los canales publicados por la ficha de
+trámite y el handoff del formulario, no envía nada, no rellena ni presenta nada y no pide
+cuenta, sesión ni datos personales; queda fuera de esta PR solo por tamaño y puede entrar en la
+siguiente. `doctor` también es de solo lectura en la herramienta MCP (no expone `--clean`, que
+en la CLI borra sesiones locales), pero diagnostica la instalación local de la CLI (binario,
+rutas, configuración, perfiles de cita, base local, caché y sesiones de tramitar), que no
+existe en este servidor desplegado y no tiene equivalente aquí; por eso queda fuera y no se
+sustituye por datos inventados. Ninguna herramienta de la tanda pide credenciales de la persona
+ni escribe en la fuente; el bus usa la clave de servidor `ALICANTE_NAP_TOKEN`, que no es una
+cuenta ni una sesión de la persona.
+
+De la tanda de dinero quedan pendientes `council_next` y `council_show` (el orden del día se lee
+de un PDF firmado), `contracts_list` (sindicación Atom de PLACSP con filtros por DIR3,
+presupuesto y estado) y `deadline_compute` (el motor de cómputo de plazos de la LPAC sobre el
+mismo calendario de días inhábiles que ya usa `holidays`). Las siete herramientas de
+`internal/mcp/tools_dinero.go` son de solo lectura y ninguna pide cuenta ni sesión ni escribe en
+la fuente, así que S5 no deja fuera ninguna; estas cuatro quedan fuera de esta PR solo por el
+tamaño de la tanda (S6), y los ficheros de origen para portarlas son `internal/app/council.go`,
+`contracts.go`, `deadline.go`, `internal/source/pleno/`, `internal/source/placsp/` e
+`internal/deadline/`. De deportes quedan en la siguiente tanda `sports_entities` (necesita
+también extraer el texto del PDF de las bases de reservas de temporada), `sports_account`,
+`sports_courses` y `sports_swim` (los catálogos son PDF), `sports_prices` y `sports_refund` (las
+normas son PDF) y `sports_track` (su protocolo es PDF). Ninguna de ellas pide credenciales ni
+sesión de la persona ni escribe en la fuente: las nueve herramientas de deportes de origen son
+de lectura y entregan la reserva, la matrícula, la compra o la presentación como paso de la
+persona. Esta tanda porta el subconjunto que cabe en el tamaño de una PR, empezando por los
+listados públicos de instalaciones y calendario.
 
 ## Mantenerlo al día
 

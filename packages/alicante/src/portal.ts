@@ -13,6 +13,11 @@ export type MensajesPortal = {
   cambiado: string;
 };
 
+export type OpcionesPortal = {
+  headers?: Record<string, string>;
+  mensaje401?: string;
+};
+
 export function esHostPermitido(url: string, hosts: string[]): boolean {
   if (!URL.canParse(url)) return false;
   const host = new URL(url).hostname.toLowerCase();
@@ -47,8 +52,9 @@ export async function pedirHtml(
   url: string,
   hosts: string[],
   mensajes: MensajesPortal,
+  opciones?: OpcionesPortal,
 ): Promise<string> {
-  const bytes = await pedirBytes(fetchImpl, url, hosts, mensajes, 'text/html');
+  const bytes = await pedirBytes(fetchImpl, url, hosts, mensajes, 'text/html', opciones);
   return new TextDecoder().decode(bytes);
 }
 
@@ -61,6 +67,7 @@ export async function pedirBytes(
   hosts: string[],
   mensajes: MensajesPortal,
   accept: string,
+  opciones?: OpcionesPortal,
 ): Promise<Uint8Array> {
   if (!esHostPermitido(url, hosts)) throw new SourceError(mensajes.fuera);
   let actual = url;
@@ -68,7 +75,7 @@ export async function pedirBytes(
     let response: Response;
     try {
       response = await fetchImpl(actual, {
-        headers: { Accept: accept },
+        headers: { Accept: accept, ...opciones?.headers },
         signal: AbortSignal.timeout(20_000),
         redirect: 'manual',
       });
@@ -87,6 +94,9 @@ export async function pedirBytes(
       if (!esHostPermitido(siguiente.href, hosts)) throw new SourceError(mensajes.fuera);
       actual = siguiente.href;
       continue;
+    }
+    if (response.status === 401 && opciones?.mensaje401 !== undefined) {
+      throw new SourceError(opciones.mensaje401);
     }
     if (response.status === 403) throw new SourceError(mensajes.bloqueado);
     if (response.status === 429) throw new SourceError(mensajes.demasiadas);

@@ -22,6 +22,15 @@ import type { Aviso, CategoriaAviso, RespuestaAvisos } from './tablon-tipos';
 import type { AnuncioBoletin, Boletin, BoletinPedido, RespuestaBoletines } from './boletines-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
 import { crearClienteDeportes, SOURCE_DEPORTES } from './deportes';
+import { crearClienteBus, SOURCE_BUS } from './ciudad-bus';
+import type {
+  LlegadaBus,
+  ParadaBus,
+  RespuestaParadasBus,
+  RespuestaLlegadasBus,
+  RespuestaRutaBus,
+  RutaBus,
+} from './ciudad-bus-tipos';
 import {
   crearClienteDinero,
   SOURCE_INHABILES,
@@ -111,6 +120,12 @@ export type {
   RespuestaInhabiles,
   RespuestaPresupuesto,
   RespuestaTributos,
+  LlegadaBus,
+  ParadaBus,
+  RespuestaParadasBus,
+  RespuestaLlegadasBus,
+  RespuestaRutaBus,
+  RutaBus,
 };
 
 const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trámites, fichas de trámites y enlace a la carpeta ciudadana.
@@ -134,6 +149,10 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - budget_show sirve la documentación del presupuesto municipal y sus modificaciones del portal de transparencia, cada documento con su PDF oficial enlazado; los importes por capítulos se leen en el PDF enlazado y este servidor no los extrae. Sin year sirve el ejercicio más reciente que publica el portal, y un ejercicio no publicado es una lista vacía, no un error.
 - taxes_calendar da los periodos voluntarios de cobro de cada tributo municipal con sus fechas y la fecha de cargo domiciliado; el calendario es recurrente y se sirve con el año pedido sin trasladar fechas por festivos.
 - holidays lista los días inhábiles de la Sede Electrónica de Alicante por año o texto; un año que el calendario no publica es un error que dice los años publicados, nunca una fecha hábil.
+- bus_stops lista las paradas del bus urbano de Alicante con las líneas que pasan por cada una, desde el GTFS del conjunto 1392 del NAP. Los tiempos son el horario publicado, no llegadas en vivo: no hay GTFS-Realtime.
+- bus_arrivals da las próximas salidas programadas de una parada para el día de servicio, desde la hora de referencia at (HH:MM) o la del reloj, según el horario publicado. La parada sale de bus_stops o de un texto que case con un solo nombre.
+- bus_route da una línea del bus urbano con las paradas que sirve, en el orden del horario; route es el nombre corto de la línea o su route_id.
+- Las herramientas de ciudad son de solo lectura: no consultan cuentas ni sesiones ni envían nada. Las demás de la tanda (playas, lugares, callejero, grúa, objetos perdidos, incidencias, ZBE, cortes de agua y vivienda) quedan pendientes para la siguiente tanda.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
 ${SOURCE_TRAMITES}
@@ -147,7 +166,8 @@ ${SOURCE_BOLETINES}
 ${SOURCE_DEPORTES}
 ${SOURCE_PRESUPUESTO}
 ${SOURCE_TRIBUTOS}
-${SOURCE_INHABILES}`;
+${SOURCE_INHABILES}
+${SOURCE_BUS}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
@@ -158,6 +178,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const boletines = crearClienteBoletines(fetchImpl);
   const deportes = crearClienteDeportes(fetchImpl);
   const dinero = crearClienteDinero(fetchImpl);
+  const bus = crearClienteBus(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -697,6 +718,70 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
         },
         ({ year, grep, limit, refresh, offline }) =>
           run(SOURCE_INHABILES, () => dinero.inhabiles({ year, grep, limit, refresh, offline })),
+      );
+
+      s.registerTool(
+        'bus_stops',
+        {
+          title: 'Paradas del bus urbano de Alicante',
+          description:
+            'Paradas del bus urbano de Alicante con las líneas que pasan por cada una, desde el GTFS del conjunto 1392 del NAP (Vectalia / UTE MIA). El NAP no publica GTFS-Realtime: los tiempos de la fuente son los del horario publicado, no llegadas en vivo, y meta.aviso lo dice.',
+          inputSchema: z.strictObject({
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el nombre de la parada, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de paradas a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ grep, limit, refresh, offline }) =>
+          run(SOURCE_BUS, () => bus.paradas({ grep, limit, refresh, offline })),
+      );
+
+      s.registerTool(
+        'bus_arrivals',
+        {
+          title: 'Próximas salidas de una parada del bus',
+          description:
+            'Próximos horarios de una parada del bus urbano para el día de servicio, desde la hora de referencia, según el horario publicado (conjunto 1392 del NAP). No hay GTFS-Realtime: no se calculan retrasos ni posiciones, y meta.aviso lo dice. El identificador de la parada sale de bus_stops.',
+          inputSchema: z.strictObject({
+            stop: z
+              .string()
+              .describe(
+                'la parada: el identificador que lista bus_stops, o un texto que case con un solo nombre',
+              ),
+            at: z
+              .string()
+              .optional()
+              .describe('hora de referencia HH:MM (por defecto, la del reloj del servidor)'),
+            limit: z.number().int().default(0).describe('máximo de salidas a devolver'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ stop, at, limit }) => run(SOURCE_BUS, () => bus.llegadas({ stop, at, limit })),
+      );
+
+      s.registerTool(
+        'bus_route',
+        {
+          title: 'Paradas de una línea del bus urbano',
+          description:
+            'Una línea del bus urbano con las paradas que sirve, en el orden del horario (conjunto 1392 del NAP). El código es el nombre corto de la línea o el route_id del horario; un nombre corto que case con varias rutas devuelve un error de uso con las candidatas.',
+          inputSchema: z.strictObject({
+            route: z
+              .string()
+              .describe('el nombre corto de la línea (por ejemplo C6) o el route_id del horario'),
+            limit: z.number().int().default(0).describe('máximo de paradas a devolver'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ route, limit }) => run(SOURCE_BUS, () => bus.ruta({ route, limit })),
       );
     },
   );

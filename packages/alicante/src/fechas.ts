@@ -8,6 +8,13 @@ const FORMATO_MADRID = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
 });
 
+const FORMATO_HORA_MADRID = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'Europe/Madrid',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
 function parteMadrid(tipo: 'year' | 'month' | 'day', ahoraMs: number): string {
   for (const parte of FORMATO_MADRID.formatToParts(new Date(ahoraMs))) {
     if (parte.type === tipo) return parte.value;
@@ -17,6 +24,19 @@ function parteMadrid(tipo: 'year' | 'month' | 'day', ahoraMs: number): string {
 
 export function hoyMadrid(ahoraMs: number): string {
   return `${parteMadrid('year', ahoraMs)}-${parteMadrid('month', ahoraMs)}-${parteMadrid('day', ahoraMs)}`;
+}
+
+export function horaMadrid(ahoraMs: number): string {
+  let hora = '';
+  let minuto = '';
+  for (const parte of FORMATO_HORA_MADRID.formatToParts(new Date(ahoraMs))) {
+    if (parte.type === 'hour') hora = parte.value;
+    if (parte.type === 'minute') minuto = parte.value;
+  }
+  if (hora === '' || minuto === '') {
+    throw new Error('no se pudo leer la hora de Madrid');
+  }
+  return `${hora}:${minuto}`;
 }
 
 export function sumarDias(fecha: string, dias: number): string {
