@@ -3,6 +3,7 @@
 // de alicante-cli (https://github.com/aam9063/alicante-cli, MIT, v0.2.0,
 // commit d94f25c). Solo lectura: reservar y anular quedan fuera del servidor.
 import { get, SourceError, type Fetch } from '@reforma-digital/mcp/comun';
+import { crearCache, type Descarga as DescargaBase } from './cache';
 import { cleanHTMLPointer } from './html';
 import type {
   Atribucion,
@@ -33,9 +34,6 @@ const MENSAJE_CAMBIADO =
   'La web del Ayuntamiento ha cambiado: la API de cita previa ya no responde como antes.';
 const TTL_LISTADO = 24 * 60 * 60 * 1000;
 const TTL_HUECOS = 2 * 60 * 1000;
-// El endpoint es público y la URL lleva la fecha que pida quien llama: sin tope, la caché del
-// proceso crecería con cada fecha distinta que se pida.
-const MAX_ENTRADAS_CACHE = 500;
 const CORTE_TARDE = '14:00';
 // Tope de días que recorre proximo_hueco en una llamada: el horizonte de algunas gestiones
 // supera los 250 días y una web pública no puede lanzar cientos de peticiones seguidas.
@@ -61,14 +59,7 @@ type Gestion = {
 
 type Apoyo = Record<string, unknown>;
 
-type EntradaCache = { at: number; body: string };
-
-type Descarga = {
-  body: string;
-  consultado: number;
-  fromCache: boolean;
-  cortesia?: string;
-};
+type Descarga = DescargaBase & { cortesia?: string };
 
 const esObjeto = (valor: unknown): valor is Apoyo =>
   typeof valor === 'object' && valor !== null && !Array.isArray(valor);
@@ -390,42 +381,26 @@ type Cliente = {
 };
 
 function crearCliente(fetchImpl: Fetch): Cliente {
-  const cache = new Map<string, EntradaCache>();
+  const cache = crearCache();
 
   async function descargar(url: string, ttl: number, refrescar: boolean): Promise<Descarga> {
-    const ahora = Date.now();
-    const guardada = cache.get(url);
-    if (!refrescar && guardada !== undefined && ahora - guardada.at < ttl) {
-      const descarga: Descarga = {
-        body: guardada.body,
-        consultado: guardada.at,
-        fromCache: true,
-      };
-      if (ttl === TTL_HUECOS) descarga.cortesia = avisoCortesia(ahora - guardada.at);
-      return descarga;
+    const descarga = await cache(url, ttl, refrescar, async () => {
+      let response: Response;
+      try {
+        response = await get(fetchImpl, url, 'application/json');
+      } catch (error) {
+        throw errorDeListado(error);
+      }
+      try {
+        return await response.text();
+      } catch {
+        throw new SourceError('La fuente no responde. Prueba más tarde.');
+      }
+    });
+    if (descarga.fromCache && ttl === TTL_HUECOS) {
+      return { ...descarga, cortesia: avisoCortesia(Date.now() - descarga.consultado) };
     }
-    const consultado = Date.now();
-    let response: Response;
-    try {
-      response = await get(fetchImpl, url, 'application/json');
-    } catch (error) {
-      throw errorDeListado(error);
-    }
-    let body: string;
-    try {
-      body = await response.text();
-    } catch {
-      throw new SourceError('La fuente no responde. Prueba más tarde.');
-    }
-    cache.set(url, { at: consultado, body });
-    for (const [clave, entrada] of cache) {
-      if (consultado - entrada.at >= TTL_LISTADO) cache.delete(clave);
-    }
-    for (const clave of cache.keys()) {
-      if (cache.size <= MAX_ENTRADAS_CACHE) break;
-      cache.delete(clave);
-    }
-    return { body, consultado, fromCache: false };
+    return descarga;
   }
 
   async function areas(refrescar: boolean) {

@@ -33,7 +33,7 @@ const ENTIDADES_HTML = new Map<string, string>([
   ['bull', '\u2022'],
 ]);
 
-function desescaparHTML(texto: string): string {
+export function desescaparHTML(texto: string): string {
   return texto.replace(/&(#x?[\da-f]+|[a-z][a-z\d]*);/gi, (todo, codigo: string) => {
     if (!codigo.startsWith('#')) return ENTIDADES_HTML.get(codigo) ?? todo;
     const hex = codigo[1] === 'x' || codigo[1] === 'X';
