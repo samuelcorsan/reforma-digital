@@ -39,6 +39,6 @@ export function texto(valor: string): string {
 }
 
 export function absoluta(href: string): string {
-  if (href.startsWith('http://') || href.startsWith('https://')) return href;
-  return `${CANONICO}${href}`;
+  if (href.startsWith('/')) return `${CANONICO}${href}`;
+  return href;
 }

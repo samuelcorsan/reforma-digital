@@ -2,7 +2,7 @@
 
 Servidor MCP de solo lectura del Ayuntamiento de Alicante: cita previa, catálogo de trámites,
 fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias,
-agenda, tablón de anuncios y edictos y boletines oficiales, publicado por la web en
+agenda, tablón de anuncios y edictos, boletines oficiales y deportes, publicado por la web en
 `https://reforma-digital.es/mcp/alicante`. No es oficial: usa las webs públicas del Ayuntamiento
 como las usan sus propias páginas.
 
@@ -11,21 +11,23 @@ Es un port a TypeScript de la parte de lectura de
 partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un comando de
 `alicante`:
 
-| Herramienta         | Comando de alicante-cli          | Qué hace                                                                                 |
-| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| `servicios_cita`    | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea                         |
-| `huecos_cita`       | `alicante appointments slots`    | Horas libres de un día para una gestión                                                  |
-| `proximo_hueco`     | `alicante appointments next`     | Próximo hueco libre desde mañana                                                         |
-| `buscar_tramites`   | `alicante procedures search`     | Catálogo de trámites: busca por texto y área, con su ficha o su trámite online           |
-| `ver_tramite`       | `alicante procedures show`       | Ficha de un trámite: descripción, documentos, lugares y enlace online con handoff        |
-| `enlace_carpeta`    | `alicante access`                | Enlace de entrada a la carpeta ciudadana para una sección, con su handoff                |
-| `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles                 |
-| `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace                    |
-| `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos             |
-| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación                    |
-| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción                 |
-| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha            |
-| `bulletin_list`     | `alicante bulletin boe` / `dogv` | Anuncios del Ayuntamiento en el BOE o el DOGV: sumario o número diario con su referencia |
+| Herramienta         | Comando de alicante-cli          | Qué hace                                                                                            |
+| ------------------- | -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `servicios_cita`    | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea                                    |
+| `huecos_cita`       | `alicante appointments slots`    | Horas libres de un día para una gestión                                                             |
+| `proximo_hueco`     | `alicante appointments next`     | Próximo hueco libre desde mañana                                                                    |
+| `buscar_tramites`   | `alicante procedures search`     | Catálogo de trámites: busca por texto y área, con su ficha o su trámite online                      |
+| `ver_tramite`       | `alicante procedures show`       | Ficha de un trámite: descripción, documentos, lugares y enlace online con handoff                   |
+| `enlace_carpeta`    | `alicante access`                | Enlace de entrada a la carpeta ciudadana para una sección, con su handoff                           |
+| `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles                            |
+| `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace                               |
+| `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos                        |
+| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación                               |
+| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción                            |
+| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha                       |
+| `bulletin_list`     | `alicante bulletin boe` / `dogv` | Anuncios del Ayuntamiento en el BOE o el DOGV: sumario o número diario con su referencia            |
+| `sports_facilities` | `alicante sports facilities`     | Instalaciones deportivas municipales: dirección, horario, noticia de horarios de piscinas y reserva |
+| `sports_calendar`   | `alicante sports calendar`       | Calendario de la temporada deportiva: ventanas de actividades y plazos de trámites                  |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -126,10 +128,50 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   ejecuta, igual que `regs_search` y `reg_show`; `bulletin` acepta `bop` pero responde ese motivo
   sin tocar la red.
 
+- `sports_facilities` y `sports_calendar` conservan el nombre, los parámetros y las descripciones
+  en español del contrato de origen (`sports_facilities`: `kind`, `open_now`, `grep`, `limit`,
+  `refresh`, `offline`; `sports_calendar`: `season`, `for`, `refresh`, `offline`), con las claves
+  de salida en español y `meta`/`atribucion` como el resto del paquete. `sports_facilities`
+  devuelve `instalaciones` con `id`, `url` (la ficha de la que sale), `nombre`, `tipo`,
+  `ruta_tipo`, `tipo_via`, `calle`, `numero`, `codigo_postal`, `direccion`, `url_guia`, `latitud`,
+  `longitud`, `horario`, `url_horario`, `horas` (`instalacion`, `espacio`, `dias`, `franjas`,
+  `estado`, `literal`, `entrada_en_vigor`), `reservable_en_linea`, `texto_reserva` y
+  `abierto_ahora`. `open_now` se acepta y no calcula nada: `abierto_ahora` es `null` en todas las
+  instalaciones y el aviso lo dice con el enlace a la noticia de horarios. La noticia de horarios
+  de las piscinas se asigna a cada ficha por palabras distintivas del nombre, solo cuando el mejor
+  es único y suma al menos dos y la ficha es de tipo piscina; un empate deja la instalación sin
+  horas antes que darle las de otra. `kind` y `grep` filtran sobre las fichas leídas (la fuente
+  no filtra en el origen), `grep` es texto plano sobre el nombre, la dirección y el horario, y
+  `meta.total` cuenta las coincidencias antes de `limit`. Los campos que la ficha no publica
+  salen `null` y el horario ausente como lista vacía; un campo ausente nunca se rellena con un
+  valor inventado. `sports_calendar` devuelve `entradas` con `id`, `tipo`, `titulo`, `para`,
+  `temporada`, `desde`, `hasta`, `texto` y `url`: mezcla las ventanas de la página de actividades
+  y los plazos del listado de trámites, ordena primero las fechadas y al final las que la fuente
+  no fecha; `season` (AAAA-AAAA) casa con la temporada que nombra la página o con los años de las
+  fechas y `for` (personas, menores o entidades) con la audiencia que nombra el título, de modo
+  que una entrada sin audiencia publicada pasa cualquier filtro y no se etiqueta «personas».
+  `meta.aviso` dice las dos páginas de origen y, si hay filtros, que se aplicaron sobre las
+  entradas leídas. Una respuesta con otra forma o truncada es «la web del Ayuntamiento ha
+  cambiado» (`La web del Ayuntamiento ha cambiado: las páginas de deportes ya no responden como
+antes.`), y los errores de estado, red y anti-bot se clasifican como en la normativa. La caché
+  en memoria es por URL y dura 24 horas por página; `refresh` la ignora y `offline` sirve solo la
+  caché y falla si está vacía. Las peticiones sucesivas de una llamada no esperan los 10 s de
+  `Crawl-delay` que la CLI respeta entre página y página, igual que el recorrido de noticias.
+  Los mensajes nombran los argumentos de la herramienta (`kind`, `grep`, `season`, `for`,
+  `limit`), no las opciones de la CLI; el aviso de filtros de instalaciones no fija «27» fichas
+  en el texto.
+
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: transporte, vivienda, deportes y
-dinero.
+Quedan las demás herramientas de lectura de alicante-cli: transporte, vivienda y dinero. De
+deportes quedan en la siguiente tanda `sports_entities` (necesita también extraer el texto del
+PDF de las bases de reservas de temporada), `sports_account`, `sports_courses` y `sports_swim`
+(los catálogos son PDF), `sports_prices` y `sports_refund` (las normas son PDF) y `sports_track`
+(su protocolo es PDF). Ninguna de ellas pide credenciales ni sesión de la persona ni escribe en
+la fuente: las nueve herramientas de deportes de origen son de lectura y entregan la reserva, la
+matrícula, la compra o la presentación como paso de la persona. Esta tanda porta el subconjunto
+que cabe en el tamaño de una PR, empezando por los listados públicos de instalaciones y
+calendario.
 
 ## Mantenerlo al día
 

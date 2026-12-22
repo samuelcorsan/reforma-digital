@@ -21,6 +21,14 @@ import type { Evento, Noticia, RespuestaEventos, RespuestaNoticias } from './act
 import type { Aviso, CategoriaAviso, RespuestaAvisos } from './tablon-tipos';
 import type { AnuncioBoletin, Boletin, BoletinPedido, RespuestaBoletines } from './boletines-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
+import { crearClienteDeportes, SOURCE_DEPORTES } from './deportes';
+import type {
+  EntradaCalendario,
+  HorasInstalacion,
+  Instalacion,
+  RespuestaCalendario,
+  RespuestaInstalaciones,
+} from './deportes-tipos';
 import type {
   FaseProyecto,
   Norma,
@@ -76,6 +84,11 @@ export type {
   RespuestaTramites,
   ServicioCita,
   Tramite,
+  EntradaCalendario,
+  HorasInstalacion,
+  Instalacion,
+  RespuestaCalendario,
+  RespuestaInstalaciones,
 };
 
 const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trámites, fichas de trámites y enlace a la carpeta ciudadana.
@@ -93,6 +106,9 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - notices_list lista el tablón de anuncios y edictos del Ayuntamiento con su categoría (municipal u otros organismos), fecha de publicación, expediente y enlace; los filtros municipal, others, since, until, grep y limit se aplican sobre el tablón. Los edictos llevan datos de terceros: se muestran al vuelo y no se guardan.
 - bulletin_list lista los anuncios del Ayuntamiento en los boletines oficiales: el sumario diario del BOE (boe) por defecto o el número diario del DOGV (dogv), con los filtros since, grep y limit; solo es la referencia de cada anuncio en el boletín, donde se lee el texto completo. El BOP (bop) depende del índice local que rellena «alicante regs sync» y este servidor no lo construye.
 - Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
+- sports_facilities lista las instalaciones deportivas municipales desde la Guía de Instalaciones y sus fichas: dirección, horario publicado, la noticia de horarios de las piscinas con sus fechas de entrada en vigor y los datos de reserva. open_now se acepta y abierto_ahora es null en todas: la fuente no publica el estado de apertura en vivo y no se calcula.
+- sports_calendar da la línea de tiempo de la temporada deportiva: las ventanas de la página de actividades y los plazos de cada trámite del listado, ordenados por fecha; season (AAAA-AAAA) y for (personas, menores o entidades) filtran las entradas leídas.
+- Las herramientas de deportes son de solo lectura: no reservan, matriculan ni compran; la reserva y la matrícula son pasos de la persona en la web oficial.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
 ${SOURCE_TRAMITES}
@@ -102,7 +118,8 @@ ${SOURCE_PROYECTOS}
 ${SOURCE_NOTICIAS}
 ${SOURCE_AGENDA}
 ${SOURCE_TABLON}
-${SOURCE_BOLETINES}`;
+${SOURCE_BOLETINES}
+${SOURCE_DEPORTES}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
@@ -111,6 +128,7 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const actualidad = crearClienteActualidad(fetchImpl);
   const tablon = crearClienteTablon(fetchImpl);
   const boletines = crearClienteBoletines(fetchImpl);
+  const deportes = crearClienteDeportes(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -496,6 +514,75 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
           run(SOURCE_BOLETINES, () =>
             boletines.bulletinList({ bulletin, since, grep, limit, refresh, offline }),
           ),
+      );
+
+      s.registerTool(
+        'sports_facilities',
+        {
+          title: 'Instalaciones deportivas municipales',
+          description:
+            'Las instalaciones deportivas municipales de la Concejalía de Alicante, desde la Guía de Instalaciones Deportivas: dirección, el horario tal como está publicado y, para las piscinas, las líneas de la noticia de horarios con sus fechas de entrada en vigor y sus estados («CERRADA al baño libre»). La fuente no publica el estado de apertura en vivo: open_now es null en todas y no se calcula. La reserva es el paso de la persona: las fichas que lo dicen envían la reserva a las oficinas de la Concejalía, no hay reserva en línea de instalaciones.',
+          inputSchema: z.strictObject({
+            kind: z
+              .string()
+              .optional()
+              .describe(
+                'filtra por el tipo publicado de la ficha (piscinas, polideportivos, pabellones...): sin acentos ni mayúsculas',
+              ),
+            open_now: z
+              .boolean()
+              .default(false)
+              .describe(
+                'aceptado y sin efecto de cálculo: la fuente no publica el estado en vivo, open_now sale null en todas y la respuesta lo dice',
+              ),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto plano, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de instalaciones a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ kind, open_now, grep, limit, refresh, offline }) =>
+          run(SOURCE_DEPORTES, () =>
+            deportes.instalaciones({ kind, open_now, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'sports_calendar',
+        {
+          title: 'Calendario de la temporada deportiva',
+          description:
+            'El calendario de la temporada deportiva municipal de Alicante: la línea de tiempo con las fechas que la Concejalía de Deportes publica en texto — ventanas de la página de actividades (preinscripción online, sorteo, pago, vacantes por público) y plazos de cada trámite del listado (Deporte Escolar, reservas de temporada de entidades, campus, subvenciones) — cada una con su fuente, su texto literal y su enlace. El año que una ventana no escribe se toma de la temporada que la página nombra. Este programa no preinscribe, matricula ni reserva nada.',
+          inputSchema: z.strictObject({
+            season: z
+              .string()
+              .optional()
+              .describe(
+                'la temporada que se pide, como 2026-2027: casa con la que nombra la página y con los años de las fechas',
+              ),
+            for: z
+              .string()
+              .optional()
+              .describe(
+                'para quién: personas, menores o entidades; la audiencia se toma de lo que dice el título o la etiqueta de la fuente',
+              ),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ season, for: para, refresh, offline }) =>
+          run(SOURCE_DEPORTES, () => deportes.calendario({ season, for: para, refresh, offline })),
       );
     },
   );
