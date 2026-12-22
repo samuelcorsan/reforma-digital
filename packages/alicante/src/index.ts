@@ -6,6 +6,7 @@ import { READ_ONLY_EXTERNAL, run, server, type Fetch } from '@reforma-digital/mc
 import { z } from 'zod';
 import { crearClienteActualidad, SOURCE_AGENDA, SOURCE_NOTICIAS } from './actualidad';
 import { crearClienteCita, SOURCE } from './cita';
+import { crearClienteTablon, SOURCE_TABLON } from './tablon';
 import type {
   Atribucion,
   HuecoCita,
@@ -16,6 +17,7 @@ import type {
 } from './cita-tipos';
 import { crearClienteNormativa, SOURCE_NORMATIVA, SOURCE_PROYECTOS } from './normativa';
 import type { Evento, Noticia, RespuestaEventos, RespuestaNoticias } from './actualidad-tipos';
+import type { Aviso, CategoriaAviso, RespuestaAvisos } from './tablon-tipos';
 import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
 import type {
   FaseProyecto,
@@ -40,10 +42,13 @@ import type {
 
 export type {
   Atribucion,
+  Aviso,
+  CategoriaAviso,
   Evento,
   FaseProyecto,
   Norma,
   Noticia,
+  RespuestaAvisos,
   RespuestaEventos,
   RespuestaNoticias,
   Proyecto,
@@ -79,6 +84,7 @@ const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trám
 - urban_regs_search lista la normativa urbanística municipal (ordenanzas, instrucciones y criterios interpretativos).
 - news lista las noticias del Ayuntamiento con su entradilla y su fecha de publicación; los filtros since, until, grep y limit se aplican sobre el listado.
 - events lista la agenda municipal: un evento de varios días entra en la ventana si se solapa con ella; los filtros since, until, grep y limit se aplican sobre la agenda.
+- notices_list lista el tablón de anuncios y edictos del Ayuntamiento con su categoría (municipal u otros organismos), fecha de publicación, expediente y enlace; los filtros municipal, others, since, until, grep y limit se aplican sobre el tablón. Los edictos llevan datos de terceros: se muestran al vuelo y no se guardan.
 - Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
 - Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
 ${SOURCE}
@@ -87,13 +93,15 @@ ${SOURCE_CARPETA}
 ${SOURCE_NORMATIVA}
 ${SOURCE_PROYECTOS}
 ${SOURCE_NOTICIAS}
-${SOURCE_AGENDA}`;
+${SOURCE_AGENDA}
+${SOURCE_TABLON}`;
 
 export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
   const cliente = crearClienteCita(fetchImpl);
   const tramites = crearClienteTramites(fetchImpl);
   const normativa = crearClienteNormativa(fetchImpl);
   const actualidad = crearClienteActualidad(fetchImpl);
+  const tablon = crearClienteTablon(fetchImpl);
 
   return server(
     { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
@@ -406,6 +414,42 @@ export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
         ({ since, until, grep, limit, refresh, offline }) =>
           run(SOURCE_AGENDA, () =>
             actualidad.events({ since, until, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'notices_list',
+        {
+          title: 'Tablón de anuncios y edictos',
+          description:
+            'Tablón de anuncios y edictos del Ayuntamiento: los edictos municipales y de otros organismos, con filtros de fecha, texto y límite. Los edictos llevan datos de terceros: se muestran al vuelo y no se guardan.',
+          inputSchema: z.strictObject({
+            municipal: z.boolean().default(false).describe('solo edictos municipales'),
+            others: z.boolean().default(false).describe('solo edictos de otros organismos'),
+            since: z
+              .string()
+              .optional()
+              .describe('solo edictos publicados desde esta fecha, AAAA-MM-DD'),
+            until: z
+              .string()
+              .optional()
+              .describe('solo edictos publicados hasta esta fecha, AAAA-MM-DD'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de edictos a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ municipal, others, since, until, grep, limit, refresh, offline }) =>
+          run(SOURCE_TABLON, () =>
+            tablon.noticesList({ municipal, others, since, until, grep, limit, refresh, offline }),
           ),
       );
     },

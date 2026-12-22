@@ -29,6 +29,8 @@ export type Meta = {
   desde_cache: boolean;
   total: number;
   aviso?: string;
+  // Fecha de publicación de la cabecera del feed, cuando la fuente la publica (tablón de edictos).
+  publicado_en?: string;
 };
 
 export type Atribucion = {

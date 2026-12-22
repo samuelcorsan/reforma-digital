@@ -48,12 +48,26 @@ export async function pedirHtml(
   hosts: string[],
   mensajes: MensajesPortal,
 ): Promise<string> {
+  const bytes = await pedirBytes(fetchImpl, url, hosts, mensajes, 'text/html');
+  return new TextDecoder().decode(bytes);
+}
+
+// Descarga los bytes tal cual los sirve la fuente: los formatos que declaran su propia
+// codificación en el cuerpo (el RSS del tablón declara ISO-8859-1) se decodifican en su parser y
+// no se convierten a texto asumiendo UTF-8.
+export async function pedirBytes(
+  fetchImpl: Fetch,
+  url: string,
+  hosts: string[],
+  mensajes: MensajesPortal,
+  accept: string,
+): Promise<Uint8Array> {
   let actual = url;
   for (let saltos = 0; saltos <= 5; saltos++) {
     let response: Response;
     try {
       response = await fetchImpl(actual, {
-        headers: { Accept: 'text/html' },
+        headers: { Accept: accept },
         signal: AbortSignal.timeout(20_000),
         redirect: 'manual',
       });
@@ -77,14 +91,16 @@ export async function pedirHtml(
     if (response.status === 429) throw new SourceError(mensajes.demasiadas);
     if (response.status >= 500) throw new SourceError(mensajes.sinRespuesta);
     if (!response.ok) throw new SourceError(mensajes.cambiado);
-    let body: string;
+    let bytes: Uint8Array;
     try {
-      body = await response.text();
+      bytes = new Uint8Array(await response.arrayBuffer());
     } catch {
       throw new SourceError(mensajes.sinConexion);
     }
-    if (esPaginaAntiBot(response, body)) throw new SourceError(mensajes.bloqueado);
-    return body;
+    if (esPaginaAntiBot(response, new TextDecoder().decode(bytes))) {
+      throw new SourceError(mensajes.bloqueado);
+    }
+    return bytes;
   }
   throw new SourceError(mensajes.cambiado);
 }

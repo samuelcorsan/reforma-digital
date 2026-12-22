@@ -3,26 +3,26 @@
 // quien llama, así que sin tope la caché del proceso crecería sin límite.
 const MAX_ENTRADAS_CACHE = 500;
 
-export type Descarga = {
-  body: string;
+export type Descarga<T = string> = {
+  body: T;
   consultado: number;
   fromCache: boolean;
 };
 
-type Traer = () => Promise<string>;
+type Traer<T> = () => Promise<T>;
 
 export class SinCache extends Error {}
 
-export type Descargar = (
+export type Descargar<T = string> = (
   url: string,
   ttl: number,
   refrescar: boolean,
-  traer: Traer,
+  traer: Traer<T>,
   offline?: boolean,
-) => Promise<Descarga>;
+) => Promise<Descarga<T>>;
 
-export function crearCache(): Descargar {
-  const cache = new Map<string, { at: number; body: string; ttl: number }>();
+export function crearCache<T = string>(): Descargar<T> {
+  const cache = new Map<string, { at: number; body: T; ttl: number }>();
 
   return async (url, ttl, refrescar, traer, offline = false) => {
     const ahora = Date.now();

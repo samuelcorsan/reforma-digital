@@ -1,9 +1,10 @@
 # @reforma-digital/alicante
 
 Servidor MCP de solo lectura del Ayuntamiento de Alicante: cita previa, catálogo de trámites,
-fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias y
-agenda, publicado por la web en `https://reforma-digital.es/mcp/alicante`. No es oficial: usa las
-webs públicas del Ayuntamiento como las usan sus propias páginas.
+fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias,
+agenda y tablón de anuncios y edictos, publicado por la web en
+`https://reforma-digital.es/mcp/alicante`. No es oficial: usa las webs públicas del Ayuntamiento
+como las usan sus propias páginas.
 
 Es un port a TypeScript de la parte de lectura de
 [alicante-cli](https://github.com/aam9063/alicante-cli) (MIT, ver `data/LICENSE-alicante-cli`), a
@@ -23,6 +24,7 @@ partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un 
 | `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos      |
 | `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación             |
 | `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción          |
+| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha     |
 
 Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
 
@@ -64,7 +66,8 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   `refrescar` en las tres herramientas ignora la caché y vuelve a consultar la fuente. El listado
   de normativa y la página de urbanismo caducan a las 24 horas, y las iniciativas normativas a 1
   hora; `refresh` (el nombre que conservan del contrato de origen) ignora la caché. El listado de
-  noticias caduca a los 15 minutos y la agenda a las 6 horas.
+  noticias caduca a los 15 minutos, la agenda a las 6 horas y el tablón de edictos a los 15
+  minutos.
 - Las tres herramientas de normativa conservan el nombre y los parámetros de `alicante-cli`
   (`regs_list`, `regs_drafts`, `urban_regs_search`, y `area`, `kind`, `year`, `grep`, `limit`,
   `refresh`, `offline`), con las descripciones en español del contrato de origen. El listado de
@@ -87,11 +90,23 @@ Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias d
   agenda se reproducen tal cual las escribe la fuente. El recorrido de páginas no espera los 10 s
   de `Crawl-delay` que la CLI respeta entre página y página: el servidor lee páginas consecutivas
   dentro del tiempo límite de una petición HTTP, una por petición y con el mismo tope de 10.
+- `notices_list` conserva el nombre y los parámetros de `alicante-cli` (`municipal`, `others`,
+  `since`, `until`, `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del
+  contrato de origen. Los edictos salen con `id`, `titulo`, `categoria` (`municipal` u
+  `otros_organismos`), `publicado_en`, `url`, `expediente` y `titulo_original`; el expediente
+  solo viaja cuando viene en el título (nunca se inventa) y la descripción del edicto se
+  descarta: los datos de terceros se muestran al vuelo y no se guardan más allá de la caché en
+  memoria del proceso. `meta.aviso` lleva el aviso de datos de terceros y `meta.publicado_en`
+  la fecha de la cabecera del feed. El feed se decodifica en la codificación que declara
+  (ISO-8859-1) y un feed que deja de encajar con la forma documentada responde que la web del
+  Ayuntamiento ha cambiado. `municipal` y `others` son excluyentes y `grep` es texto plano sobre
+  el título, sin expresiones regulares; `offline` sirve solo la caché del proceso (falla si está
+  vacía, sin tocar la red) y `refresh` la ignora.
 
 ## Qué queda por portar
 
-Quedan las demás herramientas de lectura de alicante-cli: edictos y boletines, transporte,
-vivienda, deportes y dinero.
+Quedan las demás herramientas de lectura de alicante-cli: boletines, transporte, vivienda,
+deportes y dinero.
 
 ## Mantenerlo al día
 
