@@ -1,8 +1,9 @@
 // Tipos del contrato de normativa y normativa urbanística: port de
 // internal/model/regulation.go y de las consultas de internal/app/regs.go y
 // internal/app/urban.go de alicante-cli (commit d94f25c). Los campos de estado
-// local de la CLI (source, source_url, retrieved_at de cada entidad) viajan en
-// meta y atribucion, como en el resto del paquete.
+// local de la CLI (source, retrieved_at de cada entidad) viajan en meta y
+// atribucion, como en el resto del paquete; la url de cada norma urbanística
+// viaja en `url` porque la ficha es única por fila.
 import type { Atribucion, Meta } from './cita-tipos';
 
 export type TipoNorma =
@@ -20,6 +21,7 @@ export type FaseProyecto =
 
 export type Norma = {
   id: string;
+  url: string | null;
   titulo: string;
   tipo: TipoNorma;
   subtipo: string | null;

@@ -10,6 +10,7 @@ import {
   type RespuestaProyectos,
   type RespuestaUrbanismo,
 } from './index';
+import { parsearUrbanismo } from './normativa-parse';
 
 const fixture = (nombre: string) =>
   readFileSync(new URL(`../testdata/${nombre}`, import.meta.url), 'utf8');
@@ -136,6 +137,7 @@ describe('Normativa y normativa urbanística de Alicante', () => {
     expect(parsed.normas).toHaveLength(4);
     expect(parsed.normas[0]).toEqual({
       id: 'normativa-92',
+      url: null,
       titulo: 'Impuesto sobre actividades económicas',
       tipo: 'ordenanza_fiscal',
       subtipo: 'impuesto',
@@ -523,6 +525,7 @@ describe('Normativa y normativa urbanística de Alicante', () => {
     expect(parsed.normas).toHaveLength(4);
     expect(parsed.normas[0]).toEqual({
       id: 'urban-bases-rehabilitacion-del-patrimonio-edilicio',
+      url: 'https://www.alicante.es/es/normativa/bases-rehabilitacion-del-patrimonio-edilicio',
       titulo:
         'Bases reguladoras de medidas de fomento para la rehabilitación del patrimonio edilicio.',
       tipo: 'ordenanza',
@@ -659,5 +662,51 @@ describe('Normativa y normativa urbanística de Alicante', () => {
     const tipo = await llamar(servidor, 'regs_drafts', { refresh: 'si' });
     expect(tipo.isError).toBe(true);
     expect(mock.llamadas).toEqual([]);
+  });
+
+  it('regs_list offline sirve la caché caducada sin volver a consultar la fuente', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-10T09:00:00Z'));
+      const mock = servidorMock();
+      const servidor = createAlicanteMcp(mock.fetchImpl);
+      expect((await llamar(servidor, 'regs_list', {})).isError).toBeFalsy();
+      vi.setSystemTime(new Date('2026-12-12T09:00:00Z'));
+      const offline = await llamar(servidor, 'regs_list', { offline: true });
+      expect(cuerpoNormas(offline).normas).toHaveLength(4);
+      expect(mock.llamadas.filter((url) => url === LISTADO_URL)).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('regs_list detiene una redirección a un servidor ajeno al portal', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async (_input: RequestInfo | URL, _init?: RequestInit) =>
+        new Response('', { status: 302, headers: { location: 'https://evil.example/x' } }),
+    );
+    const respuesta = await llamar(createAlicanteMcp(fetchImpl), 'regs_list', {});
+    expect(respuesta.isError).toBe(true);
+    expect(textoDe(respuesta)).toContain(
+      'El listado de normativa lleva a un servidor ajeno al portal: la consulta se ha detenido antes de salir.',
+    );
+  });
+
+  it('urban_regs_search clasifica como bloqueo una página anti-bot que llega con un 200', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
+        new Response('<html><title>Just a moment...</title></html>', {
+          status: 200,
+          headers: { server: 'cloudflare' },
+        }),
+    );
+    const respuesta = await llamar(createAlicanteMcp(fetchImpl), 'urban_regs_search', {});
+    expect(respuesta.isError).toBe(true);
+    expect(textoDe(respuesta)).toContain('El portal bloqueó la consulta');
+  });
+
+  it('el urbanismo rechaza una fila con dos fichas distintas', () => {
+    const html = urbanismo.replace('</li>', '<a href="/es/normativa/otra-ficha">otra</a></li>');
+    expect(() => parsearUrbanismo(html)).toThrow(MENSAJE_CAMBIADO_URBANISMO);
   });
 });

@@ -172,6 +172,29 @@ const MENSAJES_DRAFTS: MensajesPortal = {
   cambiado: MENSAJE_CAMBIADO_DRAFTS,
 };
 
+// Retos anti-bot que llegan con un 200: solo cuentan con el respaldo de la
+// cabecera del producto que los sirve, como en internal/httpx/errors.go.
+const RETOS_ANTI_BOT = [
+  { server: 'cloudflare', marca: 'just a moment' },
+  { server: 'cloudflare', marca: 'attention required' },
+  { server: 'ddos-guard', marca: 'ddos-guard' },
+  { server: 'ddos-guard', marca: 'checking your browser' },
+  { cabecera: 'x-iinfo', marca: 'incapsula' },
+  { cabecera: 'x-datadome', marca: 'datadome' },
+  { cabecera: 'x-perimeterx', marca: 'perimeterx' },
+] as const;
+
+function esPaginaAntiBot(response: Response, body: string): boolean {
+  if ((response.headers.get('cf-mitigated') ?? '').trim() !== '') return true;
+  const server = (response.headers.get('server') ?? '').toLowerCase();
+  const inicio = body.slice(0, 8 * 1024).toLowerCase();
+  return RETOS_ANTI_BOT.some((reto) => {
+    if ('server' in reto && !server.includes(reto.server)) return false;
+    if ('cabecera' in reto && response.headers.get(reto.cabecera) === null) return false;
+    return inicio.includes(reto.marca);
+  });
+}
+
 function esHostPermitido(url: string, hosts: string[]): boolean {
   if (!URL.canParse(url)) return false;
   const host = new URL(url).hostname.toLowerCase();
@@ -213,11 +236,14 @@ async function pedirHtml(
     if (response.status === 429) throw new SourceError(mensajes.demasiadas);
     if (response.status >= 500) throw new SourceError(mensajes.sinRespuesta);
     if (!response.ok) throw new SourceError(mensajes.cambiado);
+    let body: string;
     try {
-      return await response.text();
+      body = await response.text();
     } catch {
       throw new SourceError(mensajes.sinConexion);
     }
+    if (esPaginaAntiBot(response, body)) throw new SourceError(mensajes.bloqueado);
+    return body;
   }
   throw new SourceError(mensajes.cambiado);
 }
@@ -295,6 +321,7 @@ function normaDeListado(entry: EntradaListado, area: string): Norma {
   if (row === undefined) throw new SourceError(MENSAJE_CAMBIADO_TIPO);
   return {
     id: entry.id,
+    url: null,
     titulo: entry.title,
     tipo: row.kind,
     subtipo: row.subkind === '' ? null : row.subkind,
@@ -324,6 +351,7 @@ function normaDeUrbanismo(entry: EntradaUrbanismo): Norma {
   if (kind === undefined) throw new SourceError(MENSAJE_CAMBIADO_SECCION);
   return {
     id: `urban-${entry.slug}`,
+    url: entry.url,
     titulo: entry.title,
     tipo: kind,
     subtipo: null,
