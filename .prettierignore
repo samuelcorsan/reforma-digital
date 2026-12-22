@@ -1,16 +1,10 @@
 node_modules
 dist
-dist-test
 artifacts
 test-results
 playwright-report
 package-lock.json
-# HTML capturado de webs oficiales (npm run site:live): se conserva tal cual
-sites/extranjeria/fixtures/*.html
 .cache
-sites/dni/fixtures/real-*.html
-sites/hacienda/fixtures/*.html
-sites/registro-asociaciones/fixtures/*.html
 # Respuestas capturadas de las webs de guardias (packages/farmacias): se conservan tal cual
 packages/farmacias/testdata/
 .astro

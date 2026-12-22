@@ -62,7 +62,7 @@ export function Interventions({
   return interventions.length ? (
     <div
       className={
-        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
       }
     >
       {interventions.map((iv, i) => (
@@ -121,7 +121,7 @@ function Laws({ laws, legislature }: { laws: LawCard[]; legislature: string }) {
   return laws.length ? (
     <div
       className={
-        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+        'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
       }
     >
       {laws.map((law) => (
@@ -195,7 +195,7 @@ export async function Activity({
         <Filters action={href('preguntas')} query={query} />
         <div
           className={
-            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
           }
         >
           {questions.map(({ content: question }) => (
@@ -337,7 +337,7 @@ export async function Activity({
         <Section title="Leyes publicadas">
           <div
             className={
-              'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+              'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
             }
           >
             {approved.map((law, i) => (
@@ -369,7 +369,7 @@ export async function Activity({
       <>
         <div
           className={
-            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
           }
         >
           {(await topics()).map((topic) => (

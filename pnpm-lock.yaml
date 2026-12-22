@@ -37,9 +37,6 @@ catalogs:
 importers:
   .:
     dependencies:
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:packages/design
       react:
         specifier: 'catalog:'
         version: 19.2.8
@@ -53,9 +50,6 @@ importers:
       '@shadcn/lint':
         specifier: 0.2.5
         version: 0.2.5
-      '@types/chrome':
-        specifier: 0.2.9
-        version: 0.2.9
       '@types/node':
         specifier: 26.5.0
         version: 26.5.0
@@ -65,9 +59,6 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.7(@types/react@19.2.18)
-      '@vitejs/plugin-react':
-        specifier: 6.1.1
-        version: 6.1.1(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       jsdom:
         specifier: 30.0.1
         version: 30.0.1
@@ -83,9 +74,6 @@ importers:
       oxlint-tsgolint:
         specifier: 7.0.2007
         version: 7.0.2007
-      postcss:
-        specifier: 8.5.28
-        version: 8.5.28
       prettier:
         specifier: 3.9.6
         version: 3.9.6
@@ -101,47 +89,11 @@ importers:
       ultracite:
         specifier: 7.12.2
         version: 7.12.2(oxlint@1.86.0(oxlint-tsgolint@7.0.2007))(prettier@3.9.6)
-      vite:
-        specifier: 8.2.2
-        version: 8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
       vitest:
         specifier: 5.0.0
         version: 5.0.0(@types/node@26.5.0)(jsdom@30.0.1)(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
 
-  apps/extension:
-    dependencies:
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../../packages/design
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-      '@reforma-digital/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
-      tailwindcss:
-        specifier: 'catalog:'
-        version: 4.3.3
-
   apps/ingestion: {}
-
-  apps/playground:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../../packages/design
-      '@reforma-digital/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@reforma-digital/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
-      '@reforma-digital/site-dni':
-        specifier: workspace:*
-        version: link:../../sites/dni
 
   apps/web:
     dependencies:
@@ -198,27 +150,6 @@ importers:
         specifier: 'catalog:'
         version: 19.2.7(@types/react@19.2.18)
 
-  packages/ai:
-    dependencies:
-      '@ai-sdk/openai-compatible':
-        specifier: 3.0.62
-        version: 3.0.62(zod@4.6.5)
-      '@reforma-digital/core':
-        specifier: workspace:*
-        version: link:../core
-      '@reforma-digital/government':
-        specifier: workspace:*
-        version: link:../government
-      '@reforma-digital/retrieval':
-        specifier: workspace:*
-        version: link:../retrieval
-      ai:
-        specifier: 'catalog:'
-        version: 7.0.137(zod@4.6.5)
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.5
-
   packages/alsa:
     dependencies:
       '@reforma-digital/mcp':
@@ -227,14 +158,6 @@ importers:
       '@reforma-digital/renfe':
         specifier: workspace:*
         version: link:../renfe
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.5
-
-  packages/bridge: {}
-
-  packages/core:
-    dependencies:
       zod:
         specifier: 'catalog:'
         version: 4.6.5
@@ -250,9 +173,6 @@ importers:
       '@base-ui/react':
         specifier: 1.8.0
         version: 1.8.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
-      '@tailwindcss/postcss':
-        specifier: 'catalog:'
-        version: 4.3.3
       class-variance-authority:
         specifier: 0.7.1
         version: 0.7.1
@@ -282,24 +202,6 @@ importers:
         specifier: 'catalog:'
         version: 19.2.7(@types/react@19.2.18)
 
-  packages/evals:
-    dependencies:
-      '@reforma-digital/ai':
-        specifier: workspace:*
-        version: link:../ai
-      '@reforma-digital/core':
-        specifier: workspace:*
-        version: link:../core
-      '@reforma-digital/db':
-        specifier: workspace:*
-        version: link:../db
-      '@reforma-digital/government':
-        specifier: workspace:*
-        version: link:../government
-      zod:
-        specifier: 'catalog:'
-        version: 4.6.5
-
   packages/farmacias:
     dependencies:
       '@reforma-digital/mcp':
@@ -311,12 +213,6 @@ importers:
       zod:
         specifier: 'catalog:'
         version: 4.6.5
-
-  packages/government:
-    dependencies:
-      '@reforma-digital/core':
-        specifier: workspace:*
-        version: link:../core
 
   packages/mcp:
     dependencies:
@@ -330,27 +226,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.5
 
-  packages/react:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../bridge
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../design
-      react:
-        specifier: 'catalog:'
-        version: 19.2.8
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.2.8(react@19.2.8)
-
-  packages/registry:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../bridge
-
   packages/renfe:
     dependencies:
       '@modelcontextprotocol/server':
@@ -360,122 +235,11 @@ importers:
         specifier: 'catalog:'
         version: 4.6.5
 
-  packages/retrieval:
-    dependencies:
-      '@reforma-digital/core':
-        specifier: workspace:*
-        version: link:../core
-      '@reforma-digital/government':
-        specifier: workspace:*
-        version: link:../government
-
-  packages/runtime:
-    dependencies:
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../design
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../registry
-      react:
-        specifier: 'catalog:'
-        version: 19.2.8
-      react-dom:
-        specifier: 'catalog:'
-        version: 19.2.8(react@19.2.8)
-
-  sites/dni:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@reforma-digital/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-
-  sites/extranjeria:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../../packages/design
-      '@reforma-digital/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-    devDependencies:
-      '@reforma-digital/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
-
-  sites/hacienda:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../../packages/design
-      '@reforma-digital/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-    devDependencies:
-      '@reforma-digital/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
-
-  sites/registro-asociaciones:
-    dependencies:
-      '@reforma-digital/bridge':
-        specifier: workspace:*
-        version: link:../../packages/bridge
-      '@reforma-digital/design':
-        specifier: workspace:*
-        version: link:../../packages/design
-      '@reforma-digital/react':
-        specifier: workspace:*
-        version: link:../../packages/react
-      '@reforma-digital/registry':
-        specifier: workspace:*
-        version: link:../../packages/registry
-    devDependencies:
-      '@reforma-digital/runtime':
-        specifier: workspace:*
-        version: link:../../packages/runtime
-
 packages:
   '@ai-sdk/gateway@4.0.110':
     resolution:
       {
         integrity: sha512-5IwnOR6v7KC+D9eddUqsCobXl/FbLUVb2LaQc/uyuQdpP3/n9s0YLc9zl4/W3IS/R2pjHrqUfCzEAeOu7bFLoQ==,
-      }
-    engines: { node: '>=22' }
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/openai-compatible@3.0.62':
-    resolution:
-      {
-        integrity: sha512-IAz1xv8zot4KLGa8kN7UfAA6H5+ARzAgAKLsoKxHPBzZuOc2E3ohaELg0x/JR9HVTbMbiftb0dPyCb8cT2KBRg==,
-      }
-    engines: { node: '>=22' }
-    peerDependencies:
-      zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/provider-utils@5.0.53':
-    resolution:
-      {
-        integrity: sha512-VVe6UDd0y0/B4TfauuKKzcppqvhTmSluwwUVT4WG2/8h7gFbyFm7PM4UGM+ZXe3/RI6bv+Vl1cw/7aiBoQqdxg==,
       }
     engines: { node: '>=22' }
     peerDependencies:
@@ -489,13 +253,6 @@ packages:
     engines: { node: '>=22' }
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
-
-  '@ai-sdk/provider@4.0.21':
-    resolution:
-      {
-        integrity: sha512-UpbC9C1oht8dhfKPbVXSLRZS3DI8uk8n5v2uMjBPNIYGsC2kL045ywq7D8Hh9KgnH9rP5W/GxQdYtWScRouqlA==,
-      }
-    engines: { node: '>=22' }
 
   '@ai-sdk/provider@4.0.26':
     resolution:
@@ -2829,12 +2586,6 @@ packages:
         integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==,
       }
 
-  '@types/chrome@0.2.9':
-    resolution:
-      {
-        integrity: sha512-6rXrDPkkWv4D2Q23HqT+iED4voODU5CpOSc2VFgKyecSFItuEsIBvz9CY6jUQ3dd+Q7zo1bnCE9pKRMtkYut5g==,
-      }
-
   '@types/deep-eql@4.0.2':
     resolution:
       {
@@ -2845,24 +2596,6 @@ packages:
     resolution:
       {
         integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==,
-      }
-
-  '@types/filesystem@0.0.36':
-    resolution:
-      {
-        integrity: sha512-vPDXOZuannb9FZdxgHnqSwAG/jvdGM8Wq+6N4D/d80z+D4HWH+bItqsZaVRQykAn6WEVeEkLm2oQigyHtgb0RA==,
-      }
-
-  '@types/filewriter@0.0.33':
-    resolution:
-      {
-        integrity: sha512-xFU8ZXTw4gd358lb2jw25nxY9QAgqn2+bKKjKOYfNCzN4DKCFetK7sPtrlpg66Ywe3vWY9FNxprZawAh9wfJ3g==,
-      }
-
-  '@types/har-format@1.2.16':
-    resolution:
-      {
-        integrity: sha512-fluxdy7ryD3MV6h8pTfTYpy/xQzCFC7m89nOH9y94cNqJ1mDIDPut7MnRHI3F6qRmh/cT2fUjG1MLdCNb4hE9A==,
       }
 
   '@types/hast@3.0.5':
@@ -3139,25 +2872,6 @@ packages:
         integrity: sha512-UycprH3T6n3jH0k44NHMa7pnFHGu/N05MjojYr+Mc6I7obkoLIJujSWwin1pCvdy/eOxrI/l3uDLQsmcrOb4ug==,
       }
     engines: { node: '>= 20' }
-
-  '@vitejs/plugin-react@6.1.1':
-    resolution:
-      {
-        integrity: sha512-yxLaQV9gkhS8ezJqCM6+ndU7mDY6gqAg75NQ+0IjwEI8IYOmQCgkRwHKVSfWXW076DsqMo0Dk+0FK1U+M5RgFw==,
-      }
-    engines: { node: ^20.19.0 || >=22.12.0 }
-    peerDependencies:
-      '@rolldown/plugin-babel': ^0.1.7 || ^0.2.0
-      babel-plugin-react-compiler: ^1.0.0
-      oxc-transform-react: ^0.145.0
-      vite: ^8.0.0
-    peerDependenciesMeta:
-      '@rolldown/plugin-babel':
-        optional: true
-      babel-plugin-react-compiler:
-        optional: true
-      oxc-transform-react:
-        optional: true
 
   '@vitest/mocker@5.0.0':
     resolution:
@@ -6440,21 +6154,6 @@ snapshots:
       '@vercel/oidc': 3.2.0
       zod: 4.6.5
 
-  '@ai-sdk/openai-compatible@3.0.62(zod@4.6.5)':
-    dependencies:
-      '@ai-sdk/provider': 4.0.21
-      '@ai-sdk/provider-utils': 5.0.53(zod@4.6.5)
-      zod: 4.6.5
-
-  '@ai-sdk/provider-utils@5.0.53(zod@4.6.5)':
-    dependencies:
-      '@ai-sdk/provider': 4.0.21
-      '@standard-schema/spec': 1.1.0
-      '@workflow/serde': 4.1.0
-      eventsource-parser: 3.1.1
-      undici: 7.30.0
-      zod: 4.6.5
-
   '@ai-sdk/provider-utils@5.0.58(zod@4.6.5)':
     dependencies:
       '@ai-sdk/provider': 4.0.26
@@ -6463,10 +6162,6 @@ snapshots:
       eventsource-parser: 3.1.1
       undici: 7.30.0
       zod: 4.6.5
-
-  '@ai-sdk/provider@4.0.21':
-    dependencies:
-      json-schema: 0.4.0
 
   '@ai-sdk/provider@4.0.26':
     dependencies:
@@ -7599,22 +7294,9 @@ snapshots:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
 
-  '@types/chrome@0.2.9':
-    dependencies:
-      '@types/filesystem': 0.0.36
-      '@types/har-format': 1.2.16
-
   '@types/deep-eql@4.0.2': {}
 
   '@types/estree@1.0.9': {}
-
-  '@types/filesystem@0.0.36':
-    dependencies:
-      '@types/filewriter': 0.0.33
-
-  '@types/filewriter@0.0.33': {}
-
-  '@types/har-format@1.2.16': {}
 
   '@types/hast@3.0.5':
     dependencies:
@@ -7710,11 +7392,6 @@ snapshots:
       react: 19.2.8
 
   '@vercel/oidc@3.2.0': {}
-
-  '@vitejs/plugin-react@6.1.1(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))':
-    dependencies:
-      '@rolldown/pluginutils': 1.0.1
-      vite: 8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1)
 
   '@vitest/mocker@5.0.0(vite@8.2.2(@types/node@26.5.0)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))':
     dependencies:
