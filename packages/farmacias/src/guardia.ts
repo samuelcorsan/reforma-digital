@@ -6,15 +6,8 @@
 import { addDays } from '@reforma-digital/renfe/time';
 import { type Adaptador, type Contexto, type Farmacia, HORAS_SUPUESTAS, instante } from './comun';
 import { FarmaciasError, FormatoDesconocido, SinCobertura, usage } from './errores';
-import { alava } from './guardias/alava';
-import { alicante } from './guardias/alicante';
-import { cantabria } from './guardias/cantabria';
 import { cgcof } from './guardias/cgcof';
-import { castellon } from './guardias/castellon';
 import { cofcam } from './guardias/cofcam';
-import { madrid } from './guardias/madrid';
-import { murcia } from './guardias/murcia';
-import { pontevedra } from './guardias/pontevedra';
 import { vcomm } from './guardias/vcomm';
 import {
   buscarMunicipio,
@@ -28,13 +21,6 @@ const ADAPTADORES = {
   cgcof,
   cofcam,
   vcomm,
-  madrid,
-  castellon,
-  alava,
-  alicante,
-  cantabria,
-  murcia,
-  pontevedra,
 };
 const POR_PROVINCIA = new Map<string, [string, Adaptador]>(
   Object.entries(ADAPTADORES).flatMap(([nombre, a]) =>

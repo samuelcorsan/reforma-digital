@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { FarmaciasError } from './errores';
 import { guardia, provincias } from './guardia';
 
-const INSTRUCTIONS = `Farmacias de guardia de España a partir de las webs oficiales de los colegios de farmacéuticos y de los datos abiertos de Madrid y Castellón.
+const INSTRUCTIONS = `Farmacias de guardia de España a partir de las webs oficiales de los colegios de farmacéuticos.
 - Nunca des consejo médico: remite al farmacéutico o al médico, y al 112 en una urgencia.
 - Basta el municipio: la provincia se deduce. Si el nombre se repite en varias provincias, el error trae details.candidatas: pregunta cuál.
 - Si farmacias_guardia devuelve cobertura «enlace_oficial» y farmacias null, no sabes qué farmacia está de guardia: da guardias_url y explica que es la web oficial. Si cobertura es «turnos» y la lista está vacía, la fuente sí se leyó y no publica ninguna.
@@ -58,7 +58,7 @@ export function createFarmaciasMcp(fetchImpl: typeof fetch = fetch) {
             .string()
             .max(10)
             .optional()
-            .describe('AAAA-MM-DD, en hora de Madrid. Hoy si se omite.'),
+            .describe('AAAA-MM-DD. Hoy si se omite (en Canarias, el de las islas).'),
         }),
         annotations: READ_ONLY_EXTERNAL,
       },

@@ -3,7 +3,7 @@
 
 import type { Fetch } from '@reforma-digital/mcp/comun';
 import { addDays } from '@reforma-digital/renfe/time';
-import { SinCobertura, upstream, usage } from './errores';
+import { SinCobertura, upstream } from './errores';
 import { buscarMunicipio, norm } from './territorio';
 
 /**
@@ -72,7 +72,6 @@ export type Obj = Record<string, unknown>;
 /** Un campo de texto de un JSON de fuera: los números (códigos postales, ids) también valen como texto. */
 export const str = (x: unknown) =>
   typeof x === 'string' ? x : typeof x === 'number' ? String(x) : null;
-export const ddmmaaaa = (dia: string) => dia.split('-').reverse().join('/');
 // `str.title()` de Python: cada palabra en mayúscula inicial, también tras un guion o un apóstrofo.
 export const titulo = (s: string) =>
   s
@@ -115,32 +114,6 @@ export function cacheado(ctx: Contexto, url: string, fuente: string, ttl: number
   return contenido;
 }
 
-/** Un CSV separado por `;` con cabecera, como `csv.DictReader`: comillas dobles y saltos de línea dentro. */
-export function csv(texto: string): Record<string, string>[] {
-  const filas: string[][] = [];
-  let fila: string[] = [];
-  let campo = '';
-  let comillas = false;
-  for (let i = 0; i < texto.length; i++) {
-    const c = texto[i];
-    if (comillas) {
-      if (c === '"' && texto[i + 1] === '"') ((campo += '"'), i++);
-      else if (c === '"') comillas = false;
-      else campo += c;
-    } else if (c === '"' && !campo) comillas = true;
-    else if (c === ';') (fila.push(campo), (campo = ''));
-    else if (c === '\n' || c === '\r') {
-      if (c === '\r' && texto[i + 1] === '\n') i++;
-      fila.push(campo);
-      filas.push(fila);
-      ((fila = []), (campo = ''));
-    } else campo += c;
-  }
-  if (campo || fila.length) (fila.push(campo), filas.push(fila));
-  const [cabecera = [], ...resto] = filas.filter((f) => f.length > 1 || f[0]);
-  return resto.map((f) => Object.fromEntries(cabecera.map((k, i) => [k, f[i] ?? ''])));
-}
-
 /** Por palabras completas: "Toledo" casa con "TOLEDO (PALOMAREJOS)", pero "Siero" no con "Sierosa". */
 export function coincide(municipio: string, candidato: string) {
   const a = norm(municipio);
@@ -148,7 +121,7 @@ export function coincide(municipio: string, candidato: string) {
 }
 
 /** Horas que aparecen en un texto, en HH:MM ("De 9,30 a 22:00" → ["09:30", "22:00"]). */
-export function hhmm(texto: string): string[] {
+function hhmm(texto: string): string[] {
   const out = [];
   for (const [, h = '', m] of texto.matchAll(/(\d{1,2})(?:[:.,h](\d{2}))?/g))
     if (Number(h) <= 24 && (!m || Number(m) < 60))
@@ -258,70 +231,17 @@ export function sinRepetidas(farmacias: Farmacia[]) {
   });
 }
 
-// Municipios que la web de su provincia escribe de otra manera. Solo los de las provincias que se leen aquí.
-const ALIAS: Record<string, string> = {
-  '03|alcosser': 'Alcocer de Planes',
-  '03|beneixama': 'Benejama',
-  '03|fageca': 'Facheca',
-  '03|el castell de guadalest': 'Guadalest',
-  '03|l atzubia': 'Adsubia',
-  '03|la vall de gallinera': 'Vall de Gallinera',
-  '12|ares del maestrat': 'Ares del Maestre',
-  '12|castello de la plana': 'Castellón',
-};
-
 /** El nombre pedido y los otros nombres oficiales del mismo municipio: 'San Sebastián' también es 'Donostia'. */
-export function variantes(municipio: string, provincia: string): string[] {
+function variantes(municipio: string, provincia: string): string[] {
   const out = [municipio];
   for (const m of buscarMunicipio(municipio))
     if (m.provincia === provincia) out.push(...m.nombre.split('/'));
-  for (const n of [...out]) {
-    const alias = ALIAS[`${provincia}|${norm(n)}`];
-    if (alias) out.push(alias);
-  }
   const vistos = new Map<string, string>();
   for (const n of out) if (!vistos.has(norm(n))) vistos.set(norm(n), n.trim());
   return [...vistos].filter(([k]) => k).map(([, n]) => n);
 }
 
-/** (código, nombre) de la lista de poblaciones de una web. Del más al menos exacto; si no hay una única, error. */
-export function elegir(opciones: [string, string][], municipio: string | null, provincia: string) {
-  const todas = [...new Set(opciones.map(([, n]) => n))].sort();
-  if (!municipio)
-    throw usage('Esta provincia necesita el municipio (municipio).', {
-      details: { poblaciones: todas },
-    });
-  const qs = variantes(municipio, provincia).map(norm);
-  const nombres: [string, string, string[]][] = [];
-  for (const [c, n] of opciones) {
-    const largo = n.replace(/^S\. ?/, 'Sant ').replace(/\bSta\. ?/g, 'Santa ');
-    const partes = [...new Set(largo.split('/').map(norm))];
-    // "Elche/Elx" antes que "Elche/Elx Costa".
-    if (partes.every((p) => qs.includes(p)) || qs.includes(norm(n))) return [c, n] as const;
-    nombres.push([c, n, [...partes, norm(largo)]]);
-  }
-  const reglas = [
-    (n: string, q: string) => n === q,
-    (n: string, q: string) => n.startsWith(`${q} `),
-    (n: string, q: string) => n.length > 3 && q.startsWith(`${n} `),
-    (n: string, q: string) => ` ${n} `.includes(` ${q} `),
-  ];
-  let nivel: [string, string][] = [];
-  for (const regla of reglas) {
-    nivel = nombres
-      .filter(([, , fs]) => fs.some((f) => qs.some((q) => regla(f, q))))
-      .map(([c, n]) => [c, n]);
-    if (new Set(nivel.map(([c]) => c)).size === 1) return nivel[0]!;
-    if (nivel.length) break;
-  }
-  const candidatas = [...new Set(nivel.map(([, n]) => n))].sort();
-  throw usage(`La web oficial no tiene una población única que se llame '${municipio}'.`, {
-    hint: 'Prueba con la población de guardia más cercana: elige uno de los nombres de details.candidatas (o de details.poblaciones).',
-    details: candidatas.length ? { candidatas } : { poblaciones: todas },
-  });
-}
-
-/** Filtra una lista de toda la provincia. Si el municipio no tiene ninguna, el aviso dice dónde sí las hay. */
+/** Filtra una lista de toda la provincia. Si el municipio no aparece, «no lo sé», con dónde sí las hay. */
 export function delMunicipio(
   farmacias: Farmacia[],
   municipio: string | null,
