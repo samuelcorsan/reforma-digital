@@ -46,3 +46,7 @@
 	path = clis/cines/upstream
 	url = https://github.com/mugar123/cines.git
 	branch = main
+[submodule "clis/farmacias/upstream"]
+	path = clis/farmacias/upstream
+	url = https://github.com/adriaansaeez/farmacias-cli.git
+	branch = main
