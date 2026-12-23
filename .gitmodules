@@ -50,3 +50,7 @@
 	path = clis/farmacias/upstream
 	url = https://github.com/adriaansaeez/farmacias-cli.git
 	branch = main
+[submodule "clis/wodbuster/upstream"]
+	path = clis/wodbuster/upstream
+	url = https://github.com/javierborrallo/wodbuster-cli.git
+	branch = main
