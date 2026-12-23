@@ -70,3 +70,7 @@
 	path = clis/portus/upstream
 	url = https://github.com/AbrahamCete/portus-cli.git
 	branch = main
+[submodule "clis/embalses/upstream"]
+	path = clis/embalses/upstream
+	url = https://github.com/AbrahamCete/embalses-cli.git
+	branch = main
