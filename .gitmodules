@@ -114,3 +114,7 @@
 	path = clis/inundabilidad/upstream
 	url = https://github.com/AbrahamCete/inundabilidad-cli.git
 	branch = main
+[submodule "clis/digital-csic/upstream"]
+	path = clis/digital-csic/upstream
+	url = https://github.com/AbrahamCete/digital-csic-cli.git
+	branch = main
