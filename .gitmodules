@@ -78,3 +78,7 @@
 	path = clis/aena/upstream
 	url = https://github.com/AbrahamCete/aena-cli.git
 	branch = main
+[submodule "clis/enaire-drones/upstream"]
+	path = clis/enaire-drones/upstream
+	url = https://github.com/AbrahamCete/enaire-drones-cli.git
+	branch = main
