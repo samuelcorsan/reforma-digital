@@ -122,3 +122,7 @@
 	path = clis/natura2000/upstream
 	url = https://github.com/AbrahamCete/natura2000-cli.git
 	branch = main
+[submodule "clis/cnmcdata/upstream"]
+	path = clis/cnmcdata/upstream
+	url = https://github.com/AbrahamCete/cnmcdata-cli.git
+	branch = main
