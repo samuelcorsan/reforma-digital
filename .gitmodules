@@ -90,3 +90,7 @@
 	path = clis/sismo/upstream
 	url = https://github.com/AbrahamCete/sismo-cli.git
 	branch = main
+[submodule "clis/qedu/upstream"]
+	path = clis/qedu/upstream
+	url = https://github.com/AbrahamCete/qedu-cli.git
+	branch = main
