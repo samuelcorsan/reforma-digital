@@ -22,6 +22,10 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
+	branch = main
 [submodule "clis/correos/upstream"]
 	path = clis/correos/upstream
 	url = https://github.com/AbrahamCete/correos-cli.git
