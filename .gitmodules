@@ -110,3 +110,7 @@
 	path = clis/sigpac/upstream
 	url = https://github.com/AbrahamCete/sigpac-cli.git
 	branch = main
+[submodule "clis/inundabilidad/upstream"]
+	path = clis/inundabilidad/upstream
+	url = https://github.com/AbrahamCete/inundabilidad-cli.git
+	branch = main
