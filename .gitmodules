@@ -82,3 +82,7 @@
 	path = clis/enaire-drones/upstream
 	url = https://github.com/AbrahamCete/enaire-drones-cli.git
 	branch = main
+[submodule "clis/calidad-aire/upstream"]
+	path = clis/calidad-aire/upstream
+	url = https://github.com/AbrahamCete/calidad-aire-cli.git
+	branch = main
