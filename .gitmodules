@@ -2,11 +2,31 @@
 	path = clis/renfe/upstream
 	url = https://github.com/luisgonzaleznf/renfe-cli.git
 	branch = main
+[submodule "clis/aeat/upstream"]
+	path = clis/aeat/upstream
+	url = https://github.com/uesteibar/aeat-cli.git
+	branch = main
 [submodule "clis/vodafone/upstream"]
 	path = clis/vodafone/upstream
 	url = https://github.com/luisgonzaleznf/vodafone-cli.git
 	branch = main
-[submodule "clis/aeat/upstream"]
-	path = clis/aeat/upstream
-	url = https://github.com/uesteibar/aeat-cli.git
+[submodule "clis/wallapop/upstream"]
+	path = clis/wallapop/upstream
+	url = https://github.com/Microck/wallapop-cli.git
+	branch = main
+[submodule "clis/vinted/upstream"]
+	path = clis/vinted/upstream
+	url = https://github.com/Microck/vinted-cli.git
+	branch = main
+[submodule "clis/alsa/upstream"]
+	path = clis/alsa/upstream
+	url = https://github.com/ahorrandocon20/alsa-cli.git
+	branch = main
+[submodule "clis/digimobil/upstream"]
+	path = clis/digimobil/upstream
+	url = https://github.com/saam-rk/digi-mobil-cli.git
+	branch = main
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
 	branch = main
