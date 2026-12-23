@@ -62,3 +62,7 @@
 	path = clis/naturgy/upstream
 	url = https://github.com/Jotis86/naturgy_cli.git
 	branch = main
+[submodule "clis/reve/upstream"]
+	path = clis/reve/upstream
+	url = https://github.com/AbrahamCete/reve-cli.git
+	branch = main
