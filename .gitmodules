@@ -134,3 +134,7 @@
 	path = clis/senado/upstream
 	url = https://github.com/AbrahamCete/senado-cli.git
 	branch = main
+[submodule "clis/igme/upstream"]
+	path = clis/igme/upstream
+	url = https://github.com/AbrahamCete/igme-cli.git
+	branch = main
