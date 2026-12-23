@@ -98,3 +98,7 @@
 	path = clis/rtve/upstream
 	url = https://github.com/AbrahamCete/rtve-cli.git
 	branch = main
+[submodule "clis/comparador-energia/upstream"]
+	path = clis/comparador-energia/upstream
+	url = https://github.com/AbrahamCete/comparador-energia-cli.git
+	branch = main
