@@ -12,8 +12,6 @@ import { Icon } from '../../components/brand/icon';
 import { Historia } from '../../components/brand/historia';
 import { Header } from '../../components/brand/header';
 import { Footer } from '../../components/brand/footer';
-import { ProjectScene } from '../../components/brand/project-scene';
-import { links } from '../../lib/site';
 import { congressBase } from '../../lib/congreso/routes';
 import { semicircle } from '../../lib/elecciones/hemicycle';
 import { electionsBase } from '../../lib/elecciones/pages';
@@ -30,11 +28,9 @@ import { PromptComposer } from '../../components/prompt-composer';
 
 const title = 'Reforma Digital · Lo público, a la altura de las personas';
 const description =
-  'Iniciativa abierta para hacer más sencillos los trámites con la Administración: extensión para Chrome, actividad del Congreso y código abierto.';
+  'El Congreso y las elecciones con datos oficiales. API pública y servidores MCP de código abierto para consultar y reutilizar los datos.';
 
 export const metadata: Metadata = pageMetadata({ title, description, path: '/', og: 'portada' });
-
-const free = { '@type': 'Offer', price: '0', priceCurrency: 'EUR' };
 
 const graph = [
   {
@@ -47,19 +43,6 @@ const graph = [
     publisher: { '@id': organizationId },
   },
   organization,
-  {
-    '@type': 'SoftwareApplication',
-    name: 'Reforma Digital para Chrome',
-    description:
-      'Extensión que propone otra interfaz en pantallas de DNI, Extranjería, Hacienda y Registro de asociaciones. Los formularios y los envíos siguen en la sede oficial.',
-    applicationCategory: 'BrowserApplication',
-    operatingSystem: 'Google Chrome',
-    downloadUrl: links.install,
-    license: links.license,
-    isAccessibleForFree: true,
-    offers: free,
-    publisher: { '@id': organizationId },
-  },
 ];
 
 const titularSeccion = 'm-0 font-heading text-fluid-32-52 leading-1.05 font-normal';
@@ -88,7 +71,6 @@ function Proyecto({
   quieta?: boolean;
   children: ReactNode;
 }) {
-  const interno = enlace.href.startsWith('/');
   return (
     <Historia className="group flex w-[min(80vw,344px)] shrink-0 snap-start flex-col overflow-hidden rounded-20 border border-border [--mov:1] [@media(prefers-reduced-motion:_reduce)]:[--mov:0]">
       <div className={cn('aspect-4/3 overflow-hidden select-none', fondo)} aria-hidden="true">
@@ -109,11 +91,9 @@ function Proyecto({
           variant="outline"
           size="xl"
           className="mt-auto"
-          href={interno ? undefined : enlace.href}
-          render={interno ? <Link href={enlace.href} /> : undefined}
+          render={<Link href={enlace.href} />}
         >
           {enlace.texto}
-          {!interno && <Icon name="externo" size={16} />}
         </ButtonLink>
       </div>
     </Historia>
@@ -242,8 +222,8 @@ export default function HomePage() {
             Lo público, a la altura de las personas.
           </h1>
           <p className={cn(entradilla, 'max-w-[62ch]')}>
-            Herramientas gratuitas y de código abierto: una extensión que hace más fáciles de usar
-            las webs oficiales, y la actividad del Congreso y las elecciones con datos oficiales.
+            Consulta la actividad del Congreso y los resultados electorales con datos oficiales.
+            Reutiliza los datos con nuestra API y los servidores MCP.
           </p>
           <ButtonLink
             href="#proyectos"
@@ -261,7 +241,7 @@ export default function HomePage() {
               Los proyectos
             </h2>
             <p className={cn(entradilla, 'max-w-[60ch] text-(--text-secondary)')}>
-              Son experimentales: las probamos y las mejoramos en comunidad.
+              Son experimentales: los probamos y los mejoramos en comunidad.
             </p>
           </header>
           <ul className="m-0 flex snap-x snap-mandatory list-none gap-6 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden pt-0 px-gutter-wide pb-4 [scroll-padding-inline:max(var(--page-gutter),_calc((100%_-_var(--container-content))_/_2_+_var(--page-gutter)))] xl:mx-auto xl:max-w-[calc(var(--container-content)+48px)] xl:scroll-px-12 xl:px-12 xl:[mask-image:linear-gradient(to_right,transparent,black_48px,black_calc(100%_-_48px),transparent)]">
@@ -327,16 +307,6 @@ export default function HomePage() {
               fondo={rojo}
             >
               <Papeleta />
-            </Proyecto>
-            <Proyecto
-              titulo="Extensión para Chrome"
-              texto="Prueba otra interfaz en pantallas de DNI, Extranjería, Hacienda y Registro de asociaciones. Los formularios y los envíos siguen en la sede oficial."
-              enlace={{ href: links.install, texto: 'Descargar la extensión' }}
-              fondo="bg-muted"
-            >
-              <div className="h-full px-6 pt-6">
-                <ProjectScene />
-              </div>
             </Proyecto>
           </ul>
         </section>
