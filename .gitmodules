@@ -86,3 +86,7 @@
 	path = clis/calidad-aire/upstream
 	url = https://github.com/AbrahamCete/calidad-aire-cli.git
 	branch = main
+[submodule "clis/sismo/upstream"]
+	path = clis/sismo/upstream
+	url = https://github.com/AbrahamCete/sismo-cli.git
+	branch = main
