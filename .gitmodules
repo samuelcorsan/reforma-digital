@@ -118,3 +118,7 @@
 	path = clis/digital-csic/upstream
 	url = https://github.com/AbrahamCete/digital-csic-cli.git
 	branch = main
+[submodule "clis/natura2000/upstream"]
+	path = clis/natura2000/upstream
+	url = https://github.com/AbrahamCete/natura2000-cli.git
+	branch = main
