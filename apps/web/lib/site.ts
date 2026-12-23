@@ -7,7 +7,5 @@ export const siteUrl = new URL(
 );
 export const links = {
   repo,
-  install: `${repo}/releases/tag/v0.1.0-pre-alpha`,
-  contributing: `${repo}/blob/main/CONTRIBUTING.md`,
   license: `${repo}/blob/main/LICENSE`,
 };
