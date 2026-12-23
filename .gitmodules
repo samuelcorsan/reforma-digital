@@ -66,3 +66,7 @@
 	path = clis/reve/upstream
 	url = https://github.com/AbrahamCete/reve-cli.git
 	branch = main
+[submodule "clis/portus/upstream"]
+	path = clis/portus/upstream
+	url = https://github.com/AbrahamCete/portus-cli.git
+	branch = main
