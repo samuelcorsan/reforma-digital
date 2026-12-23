@@ -1,3 +1,7 @@
+[submodule "clis/emt-madrid/upstream"]
+	path = clis/emt-madrid/upstream
+	url = https://github.com/Nleovidia1514/emt-madrid-cli.git
+	branch = main
 [submodule "clis/renfe/upstream"]
 	path = clis/renfe/upstream
 	url = https://github.com/luisgonzaleznf/renfe-cli.git
@@ -14,10 +18,6 @@
 	path = clis/vinted/upstream
 	url = https://github.com/Microck/vinted-cli.git
 	branch = main
-[submodule "clis/farmacias/upstream"]
-	path = clis/farmacias/upstream
-	url = https://github.com/adriaansaeez/farmacias-cli.git
-	branch = main
 [submodule "clis/alsa/upstream"]
 	path = clis/alsa/upstream
 	url = https://github.com/ahorrandocon20/alsa-cli.git
@@ -29,4 +29,24 @@
 [submodule "clis/alicante/upstream"]
 	path = clis/alicante/upstream
 	url = https://github.com/aam9063/alicante-cli.git
+	branch = main
+[submodule "clis/aeat/upstream"]
+	path = clis/aeat/upstream
+	url = https://github.com/uesteibar/aeat-cli.git
+	branch = main
+[submodule "clis/indexa/upstream"]
+	path = clis/indexa/upstream
+	url = https://github.com/dumenac/indexa-cli.git
+	branch = main
+[submodule "clis/correos/upstream"]
+	path = clis/correos/upstream
+	url = https://github.com/AbrahamCete/correos-cli.git
+	branch = main
+[submodule "clis/cines/upstream"]
+	path = clis/cines/upstream
+	url = https://github.com/mugar123/cines.git
+	branch = main
+[submodule "clis/farmacias/upstream"]
+	path = clis/farmacias/upstream
+	url = https://github.com/adriaansaeez/farmacias-cli.git
 	branch = main
