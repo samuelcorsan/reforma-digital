@@ -30,3 +30,7 @@
 	path = clis/alicante/upstream
 	url = https://github.com/aam9063/alicante-cli.git
 	branch = main
+[submodule "clis/aeat/upstream"]
+	path = clis/aeat/upstream
+	url = https://github.com/uesteibar/aeat-cli.git
+	branch = main
