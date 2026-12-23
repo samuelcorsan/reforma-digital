@@ -42,3 +42,7 @@
 	path = clis/correos/upstream
 	url = https://github.com/AbrahamCete/correos-cli.git
 	branch = main
+[submodule "clis/cines/upstream"]
+	path = clis/cines/upstream
+	url = https://github.com/mugar123/cines.git
+	branch = main
