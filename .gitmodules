@@ -30,3 +30,7 @@
 	path = clis/naturgy/upstream
 	url = https://github.com/Jotis86/naturgy_cli.git
 	branch = main
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
+	branch = main
