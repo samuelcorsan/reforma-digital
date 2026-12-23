@@ -34,3 +34,7 @@
 	path = clis/aeat/upstream
 	url = https://github.com/uesteibar/aeat-cli.git
 	branch = main
+[submodule "clis/indexa/upstream"]
+	path = clis/indexa/upstream
+	url = https://github.com/dumenac/indexa-cli.git
+	branch = main
