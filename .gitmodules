@@ -130,3 +130,7 @@
 	path = clis/ign-geodesia/upstream
 	url = https://github.com/AbrahamCete/ign-geodesia-cli.git
 	branch = main
+[submodule "clis/senado/upstream"]
+	path = clis/senado/upstream
+	url = https://github.com/AbrahamCete/senado-cli.git
+	branch = main
