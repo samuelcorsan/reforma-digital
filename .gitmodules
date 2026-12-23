@@ -94,3 +94,7 @@
 	path = clis/qedu/upstream
 	url = https://github.com/AbrahamCete/qedu-cli.git
 	branch = main
+[submodule "clis/rtve/upstream"]
+	path = clis/rtve/upstream
+	url = https://github.com/AbrahamCete/rtve-cli.git
+	branch = main
