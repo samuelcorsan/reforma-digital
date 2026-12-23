@@ -95,7 +95,7 @@ export async function Geography({
       )}
       <div
         className={
-          'grid [grid-template-columns:1fr_1fr] items-center gap-12 [margin:32px_0] [&_>_svg]:w-full [&_>_svg]:[max-height:420px] [@media(max-width:_800px)]:[grid-template-columns:1fr]'
+          'grid [grid-template-columns:1fr_1fr] items-center gap-12 [margin:32px_0] [&_>_svg]:w-full [&_>_svg]:[max-height:420px] max-[800px]:[grid-template-columns:1fr]'
         }
       >
         <svg
@@ -131,7 +131,7 @@ export async function Geography({
       <Filters action={href('geografia')} query={query} />
       <div
         className={
-          'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+          'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
         }
       >
         {provinces.map(([id, p]) => (
