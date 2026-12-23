@@ -1,3 +1,7 @@
+[submodule "clis/emt-madrid/upstream"]
+	path = clis/emt-madrid/upstream
+	url = https://github.com/Nleovidia1514/emt-madrid-cli.git
+	branch = main
 [submodule "clis/renfe/upstream"]
 	path = clis/renfe/upstream
 	url = https://github.com/luisgonzaleznf/renfe-cli.git
@@ -22,7 +26,7 @@
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
 	branch = main
-[submodule "clis/emt-madrid/upstream"]
-	path = clis/emt-madrid/upstream
-	url = https://github.com/Nleovidia1514/emt-madrid-cli.git
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
 	branch = main
