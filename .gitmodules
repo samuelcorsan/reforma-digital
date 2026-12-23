@@ -1,3 +1,7 @@
+[submodule "clis/emt-madrid/upstream"]
+	path = clis/emt-madrid/upstream
+	url = https://github.com/Nleovidia1514/emt-madrid-cli.git
+	branch = main
 [submodule "clis/renfe/upstream"]
 	path = clis/renfe/upstream
 	url = https://github.com/luisgonzaleznf/renfe-cli.git
@@ -21,6 +25,66 @@
 [submodule "clis/digimobil/upstream"]
 	path = clis/digimobil/upstream
 	url = https://github.com/saam-rk/digi-mobil-cli.git
+	branch = main
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
+	branch = main
+[submodule "clis/aeat/upstream"]
+	path = clis/aeat/upstream
+	url = https://github.com/uesteibar/aeat-cli.git
+	branch = main
+[submodule "clis/indexa/upstream"]
+	path = clis/indexa/upstream
+	url = https://github.com/dumenac/indexa-cli.git
+	branch = main
+[submodule "clis/correos/upstream"]
+	path = clis/correos/upstream
+	url = https://github.com/AbrahamCete/correos-cli.git
+	branch = main
+[submodule "clis/cines/upstream"]
+	path = clis/cines/upstream
+	url = https://github.com/mugar123/cines.git
+	branch = main
+[submodule "clis/farmacias/upstream"]
+	path = clis/farmacias/upstream
+	url = https://github.com/adriaansaeez/farmacias-cli.git
+	branch = main
+[submodule "clis/wodbuster/upstream"]
+	path = clis/wodbuster/upstream
+	url = https://github.com/javierborrallo/wodbuster-cli.git
+	branch = main
+[submodule "clis/dgt/upstream"]
+	path = clis/dgt/upstream
+	url = https://github.com/Jotis86/dgt_cli.git
+	branch = main
+[submodule "clis/naturgy/upstream"]
+	path = clis/naturgy/upstream
+	url = https://github.com/Jotis86/naturgy_cli.git
+	branch = main
+[submodule "clis/reve/upstream"]
+	path = clis/reve/upstream
+	url = https://github.com/AbrahamCete/reve-cli.git
+	branch = main
+[submodule "clis/portus/upstream"]
+	path = clis/portus/upstream
+	url = https://github.com/AbrahamCete/portus-cli.git
+	branch = main
+[submodule "clis/embalses/upstream"]
+	path = clis/embalses/upstream
+	url = https://github.com/AbrahamCete/embalses-cli.git
+	branch = main
+[submodule "clis/aena/upstream"]
+	path = clis/aena/upstream
+	url = https://github.com/AbrahamCete/aena-cli.git
+	branch = main
+[submodule "clis/enaire-drones/upstream"]
+	path = clis/enaire-drones/upstream
+	url = https://github.com/AbrahamCete/enaire-drones-cli.git
+	branch = main
+[submodule "clis/calidad-aire/upstream"]
+	path = clis/calidad-aire/upstream
+	url = https://github.com/AbrahamCete/calidad-aire-cli.git
 	branch = main
 [submodule "clis/sismo/upstream"]
 	path = clis/sismo/upstream
