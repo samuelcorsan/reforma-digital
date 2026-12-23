@@ -74,7 +74,7 @@ export default async function Page({ params, searchParams }: Props) {
         <section
           data-part="cg-hero"
           className={
-            "[--celda:8px] [--hueco-sol:calc(32_*_var(--celda)_+_24px)] relative isolate overflow-hidden [margin:0_8px] pt-24 px-(--page-gutter) pb-(--hueco-sol) rounded-28 inset-ring inset-ring-border text-center [&::after]:[content:''] [&::after]:absolute [&::after]:[z-index:-1] [&::after]:[inset:auto_0_0] [&::after]:[height:calc(32_*_var(--celda))] [&::after]:sol-horizonte [&::after]:[image-rendering:pixelated] [&::after]:pointer-events-none [&_h1]:text-fluid-36-72-suave [&_h1]:leading-1.08 [&_h1]:[max-width:25ch] [&_h1]:[margin:24px_auto] [&_p]:[max-width:62ch] [&_p]:[margin:0_auto] [&_p]:text-(--text-secondary) [&_p]:text-lg [&_[data-slot=button][data-variant=outline]]:absolute [&_[data-slot=button][data-variant=outline]]:[inset:auto_0_24px] [&_[data-slot=button][data-variant=outline]]:[width:fit-content] [&_[data-slot=button][data-variant=outline]]:[margin-inline:auto] [@media(max-width:_560px)]:[--celda:6px] [@media(max-width:_560px)]:pt-16 [@media(max-width:_560px)]:[&_p]:text-base"
+            "[--celda:8px] [--hueco-sol:calc(32_*_var(--celda)_+_24px)] relative isolate overflow-hidden [margin:0_8px] pt-24 px-(--page-gutter) pb-(--hueco-sol) rounded-28 inset-ring inset-ring-border text-center [&::after]:[content:''] [&::after]:absolute [&::after]:[z-index:-1] [&::after]:[inset:auto_0_0] [&::after]:[height:calc(32_*_var(--celda))] [&::after]:sol-horizonte [&::after]:[image-rendering:pixelated] [&::after]:pointer-events-none [&_h1]:text-fluid-36-72-suave [&_h1]:leading-1.08 [&_h1]:[max-width:25ch] [&_h1]:[margin:24px_auto] [&_p]:[max-width:62ch] [&_p]:[margin:0_auto] [&_p]:text-(--text-secondary) [&_p]:text-lg [&_[data-slot=button][data-variant=outline]]:absolute [&_[data-slot=button][data-variant=outline]]:[inset:auto_0_24px] [&_[data-slot=button][data-variant=outline]]:[width:fit-content] [&_[data-slot=button][data-variant=outline]]:[margin-inline:auto] max-[560px]:[--celda:6px] max-[560px]:pt-16 max-[560px]:[&_p]:text-base"
           }
         >
           <span
@@ -221,7 +221,7 @@ async function Data({
           {index.agenda.plenos.length ? (
             <div
               className={
-                'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+                'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
               }
             >
               {index.agenda.plenos.map((pleno) => (
@@ -257,7 +257,7 @@ async function Data({
       {['', 'dias', 'votaciones', 'diputado', 'grupos', 'oradores'].includes(section) && (
         <form
           className={
-            'flex items-center flex-wrap gap-3 pb-6 [&_.campo]:w-auto [@media(max-width:_560px)]:[&_.campo]:[max-width:190px]'
+            'flex items-center flex-wrap gap-3 pb-6 [&_.campo]:w-auto max-[560px]:[&_.campo]:[max-width:190px]'
           }
           action={`${congressBase}/${section}${detail ? `/${detail}` : ''}`}
         >
