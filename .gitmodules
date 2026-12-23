@@ -6,6 +6,10 @@
 	path = clis/vodafone/upstream
 	url = https://github.com/luisgonzaleznf/vodafone-cli.git
 	branch = main
+[submodule "clis/indexa/upstream"]
+	path = clis/indexa/upstream
+	url = https://github.com/dumenac/indexa-cli.git
+	branch = main
 [submodule "clis/wallapop/upstream"]
 	path = clis/wallapop/upstream
 	url = https://github.com/Microck/wallapop-cli.git
@@ -14,7 +18,15 @@
 	path = clis/vinted/upstream
 	url = https://github.com/Microck/vinted-cli.git
 	branch = main
-[submodule "clis/indexa/upstream"]
-	path = clis/indexa/upstream
-	url = https://github.com/dumenac/indexa-cli.git
+[submodule "clis/alsa/upstream"]
+	path = clis/alsa/upstream
+	url = https://github.com/ahorrandocon20/alsa-cli.git
+	branch = main
+[submodule "clis/digimobil/upstream"]
+	path = clis/digimobil/upstream
+	url = https://github.com/saam-rk/digi-mobil-cli.git
+	branch = main
+[submodule "clis/alicante/upstream"]
+	path = clis/alicante/upstream
+	url = https://github.com/aam9063/alicante-cli.git
 	branch = main
