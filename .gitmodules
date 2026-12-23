@@ -126,3 +126,7 @@
 	path = clis/cnmcdata/upstream
 	url = https://github.com/AbrahamCete/cnmcdata-cli.git
 	branch = main
+[submodule "clis/ign-geodesia/upstream"]
+	path = clis/ign-geodesia/upstream
+	url = https://github.com/AbrahamCete/ign-geodesia-cli.git
+	branch = main
