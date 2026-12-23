@@ -30,6 +30,8 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-brand: var(--brand);
+  --color-success-bg: #ecfdf3;
+  --color-success-fg: #05603a;
   --color-brand-yellow: var(--brand-yellow);
   --container-content: 1200px;
   --font-sans: var(--font-brand-text);
@@ -110,8 +112,7 @@
   --animate-flows-sweep: flows-sweep 1.7s ease-in-out;
 }
 
-:root,
-:host {
+:root {
   --background: #ffffff;
   --foreground: oklch(0.145 0 0);
   --card: #ffffff;
@@ -145,7 +146,6 @@
   --brand-yellow: #ffbe0b;
   --logo-color: var(--brand);
   --link: #2346e8;
-  --resolved: #edf1fe;
   --warning: #fff3d1;
   --warning-foreground: #6b4a00;
   --disabled: #e4e4e4;
@@ -231,11 +231,6 @@
   );
 }
 
-/* `--bg-shadow-card` vale `none`, que no cabe en la lista de sombras que compone Tailwind. */
-@utility shadow-card {
-  box-shadow: var(--bg-shadow-card);
-}
-
 /* Lo que Tailwind no trae o no admite como token. */
 @utility gradient-brand {
   background: var(--brand-gradient);
@@ -299,79 +294,4 @@
   .comprobando::after {
     animation: none;
   }
-}
-
-:root,
-:host {
-  --bg-ink: 20 20 20;
-  --bg-ink-muted: 85 85 85;
-  --bg-ink-subtle: 105 105 105;
-  --bg-ink-inverse: 255 255 255;
-  --bg-canvas: 247 247 248;
-  --bg-surface: 255 255 255;
-  --bg-surface-muted: 244 244 245;
-  --bg-line: 235 235 235;
-  --bg-line-strong: 220 220 220;
-  --bg-line-control: 128 128 128;
-  --bg-brand-50: 247 247 247;
-  --bg-brand-100: 238 238 238;
-  --bg-brand-200: 205 205 205;
-  --bg-brand-500: 64 64 64;
-  --bg-brand-600: 20 20 20;
-  --bg-brand-700: 45 45 45;
-  --bg-brand-900: 20 20 20;
-  --bg-info-bg: 239 246 255;
-  --bg-info-line: 191 219 254;
-  --bg-info-fg: 30 58 138;
-  --bg-warning-bg: 255 251 235;
-  --bg-warning-line: 252 211 77;
-  --bg-warning-fg: 120 53 15;
-  --bg-danger-bg: 254 242 242;
-  --bg-danger-line: 252 165 165;
-  --bg-danger-fg: 153 27 27;
-  --bg-success-bg: 236 253 243;
-  --bg-success-line: 166 244 197;
-  --bg-success-fg: 5 96 58;
-  --bg-radius-control: 16px;
-  --bg-radius-card: 24px;
-  --bg-shadow-card: none;
-  --bg-shadow-raised: 0 10px 30px -12px rgb(20 20 20 / 0.25);
-  --bg-font: 'Helvetica Neue', Helvetica, Arial, sans-serif;
-  --bg-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --bg-content-max: 1120px;
-}
-
-@theme inline {
-  --color-ink: rgb(var(--bg-ink));
-  --color-ink-muted: rgb(var(--bg-ink-muted));
-  --color-ink-subtle: rgb(var(--bg-ink-subtle));
-  --color-ink-inverse: rgb(var(--bg-ink-inverse));
-  --color-canvas: rgb(var(--bg-canvas));
-  --color-surface: rgb(var(--bg-surface));
-  --color-surface-muted: rgb(var(--bg-surface-muted));
-  --color-line: rgb(var(--bg-line));
-  --color-line-strong: rgb(var(--bg-line-strong));
-  --color-line-control: rgb(var(--bg-line-control));
-  --color-brand-50: rgb(var(--bg-brand-50));
-  --color-brand-100: rgb(var(--bg-brand-100));
-  --color-brand-200: rgb(var(--bg-brand-200));
-  --color-brand-500: rgb(var(--bg-brand-500));
-  --color-brand-600: rgb(var(--bg-brand-600));
-  --color-brand-700: rgb(var(--bg-brand-700));
-  --color-brand-900: rgb(var(--bg-brand-900));
-  --color-info-bg: rgb(var(--bg-info-bg));
-  --color-info-line: rgb(var(--bg-info-line));
-  --color-info-fg: rgb(var(--bg-info-fg));
-  --color-warning-bg: rgb(var(--bg-warning-bg));
-  --color-warning-line: rgb(var(--bg-warning-line));
-  --color-warning-fg: rgb(var(--bg-warning-fg));
-  --color-danger-bg: rgb(var(--bg-danger-bg));
-  --color-danger-line: rgb(var(--bg-danger-line));
-  --color-danger-fg: rgb(var(--bg-danger-fg));
-  --color-success-bg: rgb(var(--bg-success-bg));
-  --color-success-line: rgb(var(--bg-success-line));
-  --color-success-fg: rgb(var(--bg-success-fg));
-  --radius-control: var(--bg-radius-control);
-  --radius-card: var(--bg-radius-card);
-  --shadow-raised: var(--bg-shadow-raised);
 }
