@@ -10,7 +10,7 @@ import { origins } from '../../lib/elecciones/laws';
 import { electionPages, electionsHref, type ElectionPage } from '../../lib/elecciones/pages';
 import { pollResults, shortParty } from '../../lib/elecciones/parties';
 import { Icon } from '../brand/icon';
-import { href } from '../congreso/common';
+import { href, Source } from '../congreso/common';
 import { electionData } from './election-data';
 import { Portrait } from './portrait';
 import { ProvincePicker, type ProvinceSummary } from './province-picker';
@@ -164,7 +164,11 @@ function Compared({
           <th className="py-2 font-normal">Partido</th>
           <th className="py-2 pl-2 text-right font-normal">Encuestas</th>
           <th className="py-2 pl-2 text-right font-normal">Resultado</th>
-          <th className="py-2 pl-2 text-right font-normal">Diferencia</th>
+          <th className="py-2 pl-2 text-right font-normal">
+            <abbr title="Diferencia" className="no-underline">
+              Dif.
+            </abbr>
+          </th>
         </tr>
       </thead>
       <tbody>
@@ -322,7 +326,7 @@ export async function ElectionsHome() {
   const worstAccuracy = Math.max(...accuracyByDate.map((e) => e.media_mae));
   const accuracyCard = card(
     'acierto',
-    6,
+    12,
     lastAccuracy && (
       <>
         <Stat
@@ -531,8 +535,7 @@ export async function ElectionsHome() {
           lastAccuracy && (
             <>
               En {lastAccuracy.fecha.slice(0, 4)}, la media de las encuestas falló{' '}
-              <b>{decimal(lastAccuracy.media_mae, 2)} puntos por partido</b>. En las tablas, el PP
-              incluye UPN-PP, y Frente Amplio, sus candidaturas de Aragón y Canarias.
+              <b>{decimal(lastAccuracy.media_mae, 2)} puntos por partido</b>.
             </>
           )
         }
@@ -546,6 +549,11 @@ export async function ElectionsHome() {
                   .slice(0, 8)
                   .map((p) => ({ ...p, polled: p.vote, real: p.result.vote }))}
               />
+              <p className="m-0 text-sm text-muted-foreground">
+                En las dos tablas, el PP incluye UPN-PP, y Frente Amplio, sus candidaturas de Aragón
+                y Canarias.
+              </p>
+              <Source url={polls.fuente}>Encuestas: Wikipedia, CC BY-SA 4.0</Source>
             </Cell>
             <Cell span={6} label="Escaños">
               <Compared
@@ -555,22 +563,16 @@ export async function ElectionsHome() {
                   .slice(0, 8)
                   .map((p) => ({ ...p, polled: p.seats, real: p.result.seats }))}
               />
+              <p className="m-0 text-sm text-muted-foreground">
+                {compared.reduce((sum, p) => sum + Math.max(0, p.seats - p.result.seats), 0)} de los
+                350 escaños fueron a otro partido. Los de las encuestas salen de repartir su media
+                de la víspera provincia a provincia, con el sistema D'Hondt y el voto de 2023 como
+                base.
+              </p>
             </Cell>
           </>
         )}
         {accuracyCard}
-        {compared.length > 0 && (
-          <Cell span={6}>
-            <Stat
-              value={compared.reduce((sum, p) => sum + Math.max(0, p.seats - p.result.seats), 0)}
-              caption="de los 350 escaños fueron a un partido distinto del que daba la media de las encuestas"
-            />
-            <p className="m-0 text-muted-foreground">
-              Los escaños de las encuestas salen de repartir la media de la víspera provincia a
-              provincia, con el método D'Hondt y el voto de 2023 como base.
-            </p>
-          </Cell>
-        )}
       </Chapter>
 
       <Chapter
@@ -602,7 +604,7 @@ export async function ElectionsHome() {
                   data-tip={name}
                   data-tip-text={summary}
                   data-tip-color={ranked[0]?.color}
-                  className="group grid min-w-0 gap-2 rounded-md no-underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                  className="group grid min-w-0 grid-cols-1 gap-2 rounded-md no-underline outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                   <div className="flex h-60 flex-col overflow-hidden rounded-md transition-opacity group-hover:opacity-75">
                     {history.familias.map((f) => {
@@ -618,7 +620,7 @@ export async function ElectionsHome() {
                   </div>
                   <span
                     className={cn(
-                      'text-center font-mono text-xs text-muted-foreground sm:text-sm',
+                      'justify-self-center text-center font-mono text-xs text-muted-foreground sm:text-sm',
                       i % 2 && 'max-sm:invisible',
                     )}
                   >

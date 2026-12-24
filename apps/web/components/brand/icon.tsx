@@ -8,7 +8,6 @@ import {
   IconBookOpenOutline18,
   IconCalendarOutline18,
   IconChair4Outline18,
-  IconChartBarTrendUpOutline18,
   IconCheckOutline18,
   IconCircleHalfDottedCheckOutline18,
   IconCircleInfoOutline18,
@@ -76,7 +75,6 @@ const iconos = {
   escano: IconChair4Outline18,
   historia: IconArrowDottedRotateAnticlockwiseOutline18,
   mapa: IconMapOutline18,
-  grafica: IconChartBarTrendUpOutline18,
   microfono: IconMicrophoneOutline18,
 } satisfies Record<string, Svg>;
 

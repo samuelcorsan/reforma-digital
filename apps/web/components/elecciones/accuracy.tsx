@@ -187,7 +187,7 @@ export async function Accuracy() {
             Canarias.
           </p>
           <Source url="https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Spanish_general_election">
-            Fuente: Wikipedia, CC BY-SA 4.0
+            Fuente: Wikipedia, artículos de encuestas de cada elección, CC BY-SA 4.0
           </Source>
         </div>
       </section>

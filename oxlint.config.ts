@@ -181,13 +181,12 @@ export default defineConfig({
     },
     {
       // Existing debt: effects that should not be effects. Never add to this list.
-      // - projection-parts, province-map, your-vote, simulator, vote-story: they repaint by hand a
+      // - province-map, your-vote, simulator, vote-story: they repaint by hand a
       //   map the server drew, because it arrives as children instead of as data.
       // - interview-player: state that follows other state (stop at the end, next clip, pan, sound).
       // - preguntar: the search on typing belongs in the input's handler.
       files: [
         'apps/web/components/elecciones/interview-player.tsx',
-        'apps/web/components/elecciones/projection-parts.tsx',
         'apps/web/components/elecciones/province-map.tsx',
         'apps/web/components/elecciones/simulator.tsx',
         'apps/web/components/elecciones/vote-story.tsx',
