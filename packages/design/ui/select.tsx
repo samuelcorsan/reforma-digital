@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { PortalContainerContext } from '../lib/portal';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 import { cn } from '../lib/utils';
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from 'lucide-react';
@@ -68,9 +67,8 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'
   >) {
-  const container = React.useContext(PortalContainerContext);
   return (
-    <SelectPrimitive.Portal container={container}>
+    <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}
