@@ -1,11 +1,12 @@
 """El JSON de Interior se traduce al conjunto de la web, sin rellenar escaños."""
 import json
 import sys
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from escano import resultados
-from escano.resultados import leer
+from escano.resultados import al_historico, leer
 
 
 def _pro(n):
@@ -29,6 +30,7 @@ def _ambito(codigo, nombre, nivel, censo, validos, blancos, nulos, cargos, parti
             "participacion": _pro(79.5),
             "partidos": partidos,
         },
+        "escrutinioAnt": [{"participacion": {"pro": 70.4, "def": 66.59}}],
         "mapa": mapa,
     }
 
@@ -138,3 +140,30 @@ def test_se_publican_los_resultados_guardados_sin_pedirlos_a_interior(monkeypatc
     # Cada familia suma lo mismo en España y en las provincias.
     for f, (_, escanos) in datos["fam"].items():
         assert sum(p["fam"].get(f, [0, 0])[1] for p in datos["prov"].values()) == escanos
+
+
+def test_el_29n_entra_en_el_historico_como_una_eleccion_mas(monkeypatch, tmp_path):
+    colores = {"elecciones": [{"eleccion": 2, "convocatoria": {"11-26": {"partidos": {
+        "7": {"siglas": "PP", "nombre": "PARTIDO POPULAR", "agrupacion": "7"},
+        "1": {"siglas": "PSOE", "nombre": "PARTIDO SOCIALISTA OBRERO ESPAÑOL", "agrupacion": "1"},
+    }}}}]}
+    partidos = [_partido("7", 60, 2), _partido("1", 35, 1)]
+    datos = leer(_ambito("1", "ESPAÑA", 1, 120, 100, 5, 1, 3, partidos,
+                         mapa=[_ambito("28", "MADRID", 30, 120, 100, 5, 1, 3, partidos)]), colores)
+    monkeypatch.setattr(resultados, "CARPETA", tmp_path)
+    (tmp_path / "provincias").mkdir()
+    (tmp_path / "provincias" / "28.json").write_text('{"202307": {}}')
+    (tmp_path / "historico.json").write_text(json.dumps({"familias": [], "elecciones": [
+        {"id": "202307", "hasta": "2026-10-06", "fam": {"PP": [50, 1], "PSOE": [50, 2]}}]}))
+
+    for _ in range(2):   # la ingesta lo repite cada día: no se duplica
+        al_historico(datos, date(2026, 12, 24))
+
+    e23, e26 = json.loads((tmp_path / "historico.json").read_text())["elecciones"]
+    assert e23["hasta"] == "2026-11-29"
+    assert (e26["id"], e26["hasta"], e26["prov"]["28"]["fam"]["PP"]) == ("202611", "2026-12-24", [60, 2])
+    # La participación se compara con la de 2023 sin residentes en el extranjero.
+    assert e26["sin_cera"] == {"participacion_anterior": 0.704}
+    assert json.loads((tmp_path / "historico-202611.json").read_text())["prov"]["28"]["ultimo"] == {
+        "gana": "PP", "segundo": "PSOE", "faltan": 26}
+    assert set(json.loads((tmp_path / "provincias" / "28.json").read_text())) == {"202307", "202611"}

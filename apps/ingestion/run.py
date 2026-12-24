@@ -277,9 +277,6 @@ def main() -> None:
                 construir.construir(con_ia=False)
             elif args.command == "polls":
                 from escano import encuestas
-                if encuestas.congeladas():
-                    print("Encuestas congeladas; no se publica una actualización")
-                    return
                 encuestas.escribir_datos()
                 encuestas.escribir(SITIO / "datos/encuestas")
             elif args.command == "reanalyze":

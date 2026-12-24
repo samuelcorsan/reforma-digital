@@ -1,4 +1,4 @@
-"""Cuánto acertaron las encuestas en las generales de 2015 a 2023.
+"""Cuánto acertaron las encuestas en las generales de 2015 a 2026.
 
 De cada elección, las encuestas de las tres semanas anteriores (las de Wikipedia, como las de ahora): de cada empresa,
 la última; su error frente al resultado (la media del error absoluto en los partidos de más del 2,5 %) y hacia dónde
@@ -18,6 +18,7 @@ from .red import descargar
 
 API = "https://en.wikipedia.org/w/api.php?action=parse&page=Opinion_polling_for_the_{}&prop=text&format=json&formatversion=2&redirects=1"
 ELECCIONES = [   # id, página, fecha, nombre
+    ("202611", "2026_Spanish_general_election", date(2026, 11, 29), "29N 2026"),
     ("202307", "2023_Spanish_general_election", date(2023, 7, 23), "23J 2023"),
     ("201911", "November_2019_Spanish_general_election", date(2019, 11, 10), "10N 2019"),
     ("201904", "April_2019_Spanish_general_election", date(2019, 4, 28), "28A 2019"),
@@ -26,7 +27,7 @@ ELECCIONES = [   # id, página, fecha, nombre
 ]
 # Rótulo de la columna → linaje de partido (el mismo id en todas las elecciones).
 LINAJE = {
-    "PP": "PP", "PSOE": "PSOE", "Vox": "VOX", "Sumar": "IZQ", "Unidas Podemos": "IZQ", "Unidos Podemos": "IZQ",
+    "PP": "PP", "PSOE": "PSOE", "Vox": "VOX", "Sumar": "IZQ", "FA": "IZQ", "Unidas Podemos": "IZQ", "Unidos Podemos": "IZQ",
     "Podemos": "IZQ", "IU–UPeC": "IU", "IU–LV": "IU", "C's": "CS", "Cs": "CS", "CS": "CS",
     "ERC": "ERC", "ERC–Sobiranistes": "ERC", "ERC–CatSí": "ERC", "Junts": "JUNTS", "JxCat": "JUNTS", "DiL": "JUNTS",
     "CiU": "JUNTS", "PDeCAT": "JUNTS", "CDC": "JUNTS", "PNV": "PNV", "EH Bildu": "BILDU", "Más País": "MP",
@@ -121,30 +122,3 @@ def analizar() -> dict:
     ranking = sorted(({"empresa": k, "n": len(v), "mae": round(sum(x["mae"] for x in v) / len(v), 2), "elecciones": v}
                       for k, v in emp.items()), key=lambda r: (-min(r["n"], 3), r["mae"]))
     return {"elecciones": out, "ranking": ranking}
-
-
-def escenarios(acierto: dict, media_hoy: dict) -> dict:
-    """La media de hoy corregida con el error que tuvo el consenso en cada elección, en los partidos que siguen
-    (PP, PSOE, Vox y la izquierda de Sumar y Podemos, que se reparten el error de su espacio según su peso de hoy):
-    «si las encuestas fallan como en…», con sus escaños."""
-    from .proyeccion import base_2023, proyectar
-    base = base_2023()
-    out = {}
-    for el in acierto["elecciones"]:
-        m = dict(media_hoy)   # en puntos
-        ajuste = {}
-        for lin, d in el["media_dif"].items():
-            if lin in ("PP", "PSOE", "VOX"):
-                ajuste[lin] = -d
-            elif lin == "IZQ":
-                izq = [p for p in ("SUMAR", "PODEMOS") if m.get(p)]
-                tot = sum(m[p] for p in izq) or 1
-                for p in izq:
-                    ajuste[p] = -d * m[p] / tot
-        for p, d in ajuste.items():
-            if p in m:
-                m[p] = max(0.1, m[p] + d)
-        _, esc = proyectar({p: v / 100 for p, v in m.items()}, base)
-        out[el["id"]] = {"ajuste": {p: round(d, 2) for p, d in ajuste.items()}, "media": {p: round(v, 2) for p, v in m.items()},
-                         "escanos": esc, "ppvox": esc.get("PP", 0) + esc.get("VOX", 0)}
-    return out
