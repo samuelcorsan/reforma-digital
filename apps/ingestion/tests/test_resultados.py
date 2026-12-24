@@ -79,3 +79,20 @@ def test_frente_amplio_y_adelante_van_con_la_izquierda():
     assert datos["partidos"][0][2] == "IZQ"
     assert datos["partidos"][1][2] == "IZQ"
     assert datos["fam"]["IZQ"] == [60, 3]
+
+
+def test_la_familia_sale_de_la_cabecera_nacional():
+    home = _ambito("1", "ESPAÑA", 1, 100, 90, 1, 1, 4, [_partido("1", 60, 3), _partido("13", 20, 1)], mapa=[
+        _ambito("08", "BARCELONA", 30, 100, 90, 1, 1, 4, [_partido("50", 60, 3), _partido("51", 20, 1)]),
+    ])
+    colores = {"elecciones": [{"eleccion": 2, "convocatoria": {"11-26": {"partidos": {
+        "1": {"siglas": "PSOE", "nombre": "PARTIDO SOCIALISTA OBRERO ESPAÑOL", "agrupacion": "1"},
+        "13": {"siglas": "FA", "nombre": "FRENTE AMPLIO", "agrupacion": "13"},
+        "50": {"siglas": "PSC", "nombre": "PARTIT DELS SOCIALISTES DE CATALUNYA", "agrupacion": "1"},
+        "51": {"siglas": "COMUNS-FRONT AMPLI", "nombre": "COMUNS", "agrupacion": "13"},
+    }}}}]}
+
+    barcelona = leer(home, colores)["prov"]["08"]
+
+    assert barcelona["fam"] == {"IZQ": [20, 1], "PSOE": [60, 3]}
+    assert barcelona["c"] == [["PSC", "PSOE", 60, 3], ["COMUNS-FRONT AMPLI", "IZQ", 20, 1]]

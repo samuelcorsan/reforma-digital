@@ -53,7 +53,10 @@ def _partidos_nombres(colores: dict) -> dict[str, dict]:
         if e.get("eleccion") != ELECCION_CONGRESO:
             continue
         partidos = e["convocatoria"][CONVOCATORIA]["partidos"]
-        return {cod: {"siglas": p["siglas"], "nombre": p["nombre"]} for cod, p in partidos.items()}
+        # La familia sale de la cabecera nacional (`agrupacion`), como en el histórico: el PSC o el PSdeG son PSOE.
+        cabecera = {cod: partidos.get(str(p.get("agrupacion")), p) for cod, p in partidos.items()}
+        return {cod: {"siglas": p["siglas"], "nombre": p["nombre"],
+                      "familia": familia(cabecera[cod]["siglas"], cabecera[cod]["nombre"])} for cod, p in partidos.items()}
     raise ValueError("Interior no trae los partidos del Congreso del 29N")
 
 
@@ -63,10 +66,9 @@ def _lista(partidos: list, nombres: dict[str, dict]) -> list[dict]:
         votos, escanos = _pro(p["votos"]), _pro(p["cargos"])
         if not votos and not escanos:
             continue
-        meta = nombres.get(str(p["codigo"]), {"siglas": str(p["codigo"]), "nombre": str(p["codigo"])})
-        fid = familia(meta["siglas"], meta["nombre"])
-        out.append({"siglas": meta["siglas"], "nombre": meta["nombre"], "familia": fid,
-                    "votos": int(votos), "escanos": int(escanos)})
+        cod = str(p["codigo"])
+        meta = nombres.get(cod, {"siglas": cod, "nombre": cod, "familia": "OTROS"})
+        out.append({**meta, "votos": int(votos), "escanos": int(escanos)})
     return out
 
 

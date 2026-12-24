@@ -17,6 +17,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.types.json import Jsonb
+from requests import RequestException
 
 from escano.config import DATOS, SITIO, TRABAJO, LEGISLATURA_ROMANA
 import storage
@@ -260,10 +261,17 @@ def main() -> None:
             restore(previous[0])
         signal.signal(signal.SIGALRM, _timeout)
         signal.alarm(4 * 60 * 60)  # termina con margen para persistir antes del timeout de Actions
+        sin_red = None
         try:
-            from escano import cli, construir
+            from escano import cli, construir, llamamiento
             if args.command == "update":
-                cli.actualizar(date.today() - timedelta(days=10), date.today(), con_ia=False)
+                try:
+                    cli.actualizar(date.today() - timedelta(days=10), date.today(), con_ia=False)
+                except RequestException as e:
+                    # Si el Congreso no responde, se publica lo demás con lo ya descargado; el fallo se avisa al final.
+                    sin_red = e
+                    print(f"· Actualización incompleta: {e}")
+                    llamamiento.actualizar()  # al releer un día se pierden las suyas: salen de los Diarios, sin red
                 if os.environ.get("NAN_API_KEY"):
                     analyze_and_normalize(args.limit, date.today() - timedelta(days=10))
                 construir.construir(con_ia=False)
@@ -303,6 +311,8 @@ def main() -> None:
         signal.alarm(0)
         state_url = None if args.local else checkpoint(db, revision)
         print(json.dumps(publish(db, revision, state_url, args.local)))
+        if sin_red:
+            raise SystemExit(f"Publicado sin los datos nuevos del Congreso: {sin_red}")
 
 
 if __name__ == "__main__":
