@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import parlamentoEuropeoEscena from './escenas/parlamento-europeo.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,22 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'parlamento-europeo',
+    name: 'Parlamento Europeo',
+    category: 'parlamento',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px: un edificio institucional (Lucide).
+    logo: { src: '/mcp/parlamento-europeo.svg' },
+    escena: parlamentoEuropeoEscena,
+    summary:
+      'Los datos abiertos del Parlamento Europeo: eurodiputados en activo por país y grupo político, textos aprobados por el Pleno y su ficha, con los documentos oficiales enlazados.',
+    examples: [
+      '¿Qué eurodiputados españoles hay en el Parlamento Europeo?',
+      '¿Qué ha aprobado el Parlamento Europeo sobre la remolacha transgénica?',
+      'Búscame los textos aprobados en 2025 en español sobre protección de datos.',
     ],
   },
 ];
