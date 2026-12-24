@@ -116,8 +116,13 @@ def _pdf_a_texto(datos: bytes, paginas: int = 4) -> str:
 
 def actualizar(legislatura: int = LEGISLATURA) -> dict[str, list[dict]]:
     """Descarga los números nuevos de la Serie D y añade sus índices a los ya leídos."""
-    # El estado solo vale si el volcado anterior sigue ahí; si no, se relee la Serie D entera.
-    estado = json.loads(ESTADO.read_text()) if ESTADO.exists() and FICHERO.exists() else {"hasta": 0}
+    # El estado solo vale si el volcado anterior sigue ahí y es de la misma legislatura: la
+    # numeración de la Serie D empieza de nuevo en cada una, así que si no coincide se relee entera.
+    estado = {"legislatura": legislatura, "hasta": 0}
+    if ESTADO.exists() and FICHERO.exists():
+        guardado = json.loads(ESTADO.read_text())
+        if guardado.get("legislatura") == legislatura:
+            estado = guardado
     datos = leer() if estado["hasta"] else {}
     filas: list[dict] = []
     # Como `diario.nuevos_diarios`: se toleran huecos y se para tras tres números seguidos sin publicar.

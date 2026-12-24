@@ -95,7 +95,7 @@ def test_reanuda_desde_el_ultimo_numero_y_conserva_lo_anterior(tmp_path, monkeyp
         ]
     }
     bienes.FICHERO.write_text(json.dumps(previa))
-    bienes.ESTADO.write_text(json.dumps({"hasta": 590}))
+    bienes.ESTADO.write_text(json.dumps({"legislatura": bienes.LEGISLATURA, "hasta": 590}))
     pedidas = []
 
     def descargar(url):
@@ -113,7 +113,35 @@ def test_reanuda_desde_el_ultimo_numero_y_conserva_lo_anterior(tmp_path, monkeyp
     assert pedidas == [591, 592, 593, 594]
     assert datos["Serrano Martínez, Juan Francisco"] == previa["Serrano Martínez, Juan Francisco"]
     assert datos["Taboadela Álvarez, Obdulia"][0]["expediente"] == "005/000247/0003"
-    assert json.loads(bienes.ESTADO.read_text()) == {"hasta": 591}
+    assert json.loads(bienes.ESTADO.read_text()) == {"legislatura": bienes.LEGISLATURA, "hasta": 591}
+
+
+def test_cambia_de_legislatura_y_empieza_de_cero(tmp_path, monkeypatch):
+    # El estado de una legislatura anterior no se reutiliza: la numeración de la Serie D no se
+    # corresponde, así que se relee desde el número 1 y se descarta el volcado anterior.
+    monkeypatch.setattr(bienes, "FICHERO", tmp_path / "bienes.json")
+    monkeypatch.setattr(bienes, "ESTADO", tmp_path / "bienes-estado.json")
+    bienes.FICHERO.write_text(json.dumps({"Serrano Martínez, Juan Francisco": [
+        {"tipo": "Declaración inicial", "expediente": "005/000237/0000", "pagina": 4,
+         "fecha": "2026-09-01", "url": f"{URL}#page=4"}]}))
+    bienes.ESTADO.write_text(json.dumps({"legislatura": bienes.LEGISLATURA - 1, "hasta": 590}))
+    pedidas = []
+
+    def descargar(url):
+        numero = int(url.rsplit("-", 1)[-1].split(".")[0])
+        pedidas.append(numero)
+        return b"%PDF" if numero == 1 else None
+
+    monkeypatch.setattr(bienes, "descargar", descargar)
+    monkeypatch.setattr(
+        bienes, "_pdf_a_texto",
+        lambda _: "Declaración de bienes y rentas\n"
+        "TAIBO MONELOS, Diego (GS) (núm. expte. 005/000411/0000) 0..................................  14\n",
+    )
+    datos = bienes.actualizar()
+    assert pedidas == [1, 2, 3, 4]
+    assert set(datos) == {"Taibo Monelos, Diego"}
+    assert json.loads(bienes.ESTADO.read_text()) == {"legislatura": bienes.LEGISLATURA, "hasta": 1}
 
 
 def test_agrupa_por_nombre_y_la_clave_pliega_tildes():
