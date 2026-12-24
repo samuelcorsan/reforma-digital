@@ -10,11 +10,9 @@
 
 <!-- Report the commands run and their results, manual checks, and pending verification. Name the independent review (tool and model) and how each finding was resolved, and the Ponytail Review. Do not claim checks you have not performed. -->
 
-<!-- For portal adaptations, distinguish fixture-based tests from checks on the real portal and identify the fixture provenance. -->
-
 ## Impact
 
-<!-- Describe relevant changes to contracts, data, permissions, or deployment, and known limitations. For portal changes, explain how validation, messages, navigation, security controls, and restoration of the original interface are preserved. Remove this section if it does not apply. -->
+<!-- Describe relevant changes to contracts, data, permissions, or deployment, and known limitations. Remove this section if it does not apply. -->
 
 ## Agent assistance
 
