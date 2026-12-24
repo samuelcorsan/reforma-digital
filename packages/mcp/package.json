@@ -13,6 +13,7 @@
   "dependencies": {
     "@modelcontextprotocol/server": "catalog:",
     "fast-xml-parser": "^5.12.1",
+    "fflate": "^0.8.2",
     "zod": "catalog:"
   }
 }
