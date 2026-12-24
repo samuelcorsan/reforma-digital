@@ -21,14 +21,14 @@ export const electionPages = {
   legislatura: {
     short: 'Balance de la legislatura',
     title: 'Balance de la XV legislatura',
-    text: 'Actividad de la XV legislatura desde la sesión constitutiva hasta la disolución: votaciones, leyes, decretos-leyes y preguntas.',
+    text: 'Actividad de la XV legislatura (2023-2026), de la sesión constitutiva a la disolución: votaciones, leyes, decretos-leyes y preguntas.',
     cta: 'Consultar el balance',
   },
   repite: {
-    short: 'Diputados candidatos',
-    title: 'Diputados que se presentan de nuevo',
-    text: 'Diputados de la XV legislatura incluidos en las candidaturas, con su puesto y su circunscripción.',
-    cta: 'Consultar las candidaturas',
+    short: 'Relevos',
+    title: 'Relevos de la XV legislatura',
+    text: 'Diputados que dejaron su escaño entre 2023 y 2026 y quién les sustituyó.',
+    cta: 'Consultar los relevos',
   },
   escano: {
     short: 'Votos por escaño',
@@ -39,7 +39,7 @@ export const electionPages = {
   historico: {
     short: 'Resultados desde 1977',
     title: 'Resultados de las elecciones generales desde 1977',
-    text: 'Resultados de las dieciséis elecciones generales en las 52 circunscripciones: composición del Congreso, fuerza más votada y evolución por provincia.',
+    text: 'Resultados de todas las elecciones generales en las 52 circunscripciones: composición del Congreso, fuerza más votada y evolución por provincia.',
     cta: 'Consultar los resultados',
   },
   metricas: {
@@ -62,26 +62,26 @@ export const electionPages = {
   },
   encuestas: {
     short: 'Encuestas',
-    title: 'Encuestas electorales',
-    text: 'Encuestas publicadas desde 2023 y media diaria de estimación de voto.',
+    title: 'Encuestas del 29N',
+    text: 'Encuestas publicadas entre 2023 y el 29N, media diaria de estimación de voto y resultado.',
     cta: 'Consultar las encuestas',
   },
   proyeccion: {
     short: 'Proyección de escaños',
     title: 'Proyección de escaños',
-    text: 'Escaños estimados a partir de la media de encuestas, por provincia, y probabilidad de cada mayoría.',
+    text: 'Escaños que estimaba la media de encuestas en la víspera del 29N, por provincia, frente al resultado.',
     cta: 'Consultar la proyección',
   },
   mercados: {
     short: 'Mercados de predicción',
     title: 'Mercados de predicción',
-    text: 'Probabilidades de Polymarket sobre el ganador, la Presidencia del Gobierno y la fecha de salida de Pedro Sánchez, actualizadas a diario.',
+    text: 'Probabilidades de Polymarket antes del 29N sobre el ganador, la Presidencia del Gobierno y la fecha de salida de Pedro Sánchez.',
     cta: 'Consultar los mercados',
   },
   acierto: {
     short: 'Precisión de las encuestas',
     title: 'Precisión de las encuestas',
-    text: 'Error de las encuestas frente al resultado en las cinco últimas elecciones generales, por encuestadora, magnitud y sentido.',
+    text: 'Error de las encuestas frente al resultado en las seis últimas elecciones generales, incluido el 29N, por encuestadora, magnitud y sentido.',
     cta: 'Consultar la clasificación',
   },
   // Viven en su propia ruta (/elecciones/entrevistas/...), con candidatos y entrevistas debajo.
@@ -114,11 +114,10 @@ export type ElectionPage = keyof typeof electionPages;
 
 // Los grupos de la barra lateral.
 export const electionGroups: { name: string; icon: IconName; pages: ElectionPage[] }[] = [
-  { name: 'Legislatura', icon: 'libro', pages: ['caducan', 'legislatura', 'repite'] },
+  { name: 'Resultados', icon: 'historia', pages: ['historico', 'metricas'] },
   { name: 'Escaños', icon: 'escano', pages: ['350', 'escano'] },
-  { name: 'Historial electoral', icon: 'historia', pages: ['historico', 'metricas'] },
-  { name: 'Resultados territoriales', icon: 'mapa', pages: ['mapa', 'voto'] },
-  { name: 'Encuestas', icon: 'grafica', pages: ['encuestas', 'proyeccion', 'mercados', 'acierto'] },
+  { name: 'Territorio', icon: 'mapa', pages: ['mapa', 'voto'] },
+  { name: 'Encuestas', icon: 'grafica', pages: ['acierto', 'encuestas', 'proyeccion', 'mercados'] },
   {
     name: 'Entrevistas',
     icon: 'microfono',
@@ -129,6 +128,7 @@ export const electionGroups: { name: string; icon: IconName; pages: ElectionPage
       'entrevistas/metodologia',
     ],
   },
+  { name: 'XV legislatura', icon: 'libro', pages: ['legislatura', 'caducan', 'repite'] },
 ];
 export const electionOrder = electionGroups.flatMap((group) => group.pages);
 export const isElectionPage = (id: string): id is ElectionPage => id in electionPages;

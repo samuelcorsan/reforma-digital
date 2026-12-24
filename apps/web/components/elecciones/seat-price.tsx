@@ -1,8 +1,8 @@
 import { cn } from '@reforma-digital/design/lib/utils';
-import { getHistory, getIndex, read } from '../../lib/congreso/data';
+import { getHistory, read } from '../../lib/congreso/data';
 import { historicalProvinceSchema, mapSchema } from '../../lib/congreso/schema';
 import { decimal, electionLabel, ramp, thousands } from '../../lib/elecciones/format';
-import { realHemicycle } from '../../lib/elecciones/hemicycle';
+import { semicircle } from '../../lib/elecciones/hemicycle';
 import { electionsHref, electionPages } from '../../lib/elecciones/pages';
 import { CouldBe, type LastSeat } from './could-be';
 import { Cell, Grid, Heading, ReportIntro, SectionHeading, Stat } from './report';
@@ -11,8 +11,7 @@ import { Years } from './years';
 import { ExampleSimulator, type PriceProvince } from './simulator';
 import { YourVote } from './your-vote';
 
-// Los datos de la elección elegida; el índice del Congreso, solo para el hemiciclo, al final: si
-// falta lo demás, ni se pide.
+// Los datos de la elección elegida.
 async function load(election?: string) {
   const [history, map] = await Promise.all([
     getHistory(),
@@ -21,8 +20,7 @@ async function load(election?: string) {
   const e = history.elecciones.find((x) => x.id === election) ?? history.elecciones.at(-1);
   if (!e) throw new Error('El histórico de elecciones está vacío');
   const detail = await read(`elecciones/historico-${e.id}.json`, historicalProvinceSchema);
-  const index = await getIndex();
-  return { history, map, e, detail, index };
+  return { history, map, e, detail };
 }
 
 // «El precio de un escaño», para cualquier elección desde 1977 (`?eleccion=AAAAMM`): cuánto vale
@@ -39,7 +37,7 @@ export async function SeatPrice({ election }: { election?: string }) {
     return null;
   });
   if (!data) return <SeatPriceExample />;
-  const { history, map, e, detail, index } = data;
+  const { history, map, e, detail } = data;
   const label = (x: (typeof history.elecciones)[number]) =>
     electionLabel(history.elecciones, x.fecha);
   const familyColor = (id: string) => history.familias.find((f) => f.id === id)?.color ?? '#8A8F98';
@@ -88,7 +86,6 @@ export async function SeatPrice({ election }: { election?: string }) {
     .filter(
       (f) => f.seats || lastSeats.some((s) => s.from.family === f.id || s.to.family === f.id),
     );
-  const hemicycle = realHemicycle(index, history);
 
   return (
     <>
@@ -181,7 +178,7 @@ export async function SeatPrice({ election }: { election?: string }) {
               key={e.id}
               seats={lastSeats}
               families={families}
-              hemicycle={hemicycle}
+              hemicycle={semicircle()}
               voters={e.votantes}
             />
           }

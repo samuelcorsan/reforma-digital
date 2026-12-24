@@ -24,11 +24,22 @@ export async function electionData(id?: string) {
   const withSeats = e.partidos.filter(([, , , , s]) => s > 0).sort((a, b) => b[4] - a[4]);
   const largest = withSeats[0];
   const majority = !!largest && largest[4] >= 176;
+  const summary = !largest
+    ? ''
+    : majority
+      ? `${shortParty(largest[0])} obtuvo mayoría absoluta con ${largest[4]} escaños.`
+      : `Sin mayoría absoluta: ${shortParty(largest[0])}, primera fuerza con ${largest[4]} escaños, a ${176 - largest[4]} de los 176.`;
   const legislature =
     e.legislatura === 'Constituyente' ? 'Cortes constituyentes' : `${e.legislatura} legislatura`;
   const president = e.presidentes.length
     ? e.presidentes.join(' · ')
-    : 'Ninguna investidura: se repitieron las elecciones';
+    : k === E.length - 1
+      ? 'Pendiente de investidura'
+      : 'Ninguna investidura: se repitieron las elecciones';
+  // La participación en la anterior, contada igual que en esta.
+  const before = E[k - 1];
+  const turnoutBefore =
+    e.sin_cera?.participacion_anterior ?? (before ? before.votantes / before.censo : null);
   // El color de cada escaño del hemiciclo, familia a familia.
   const seatColors = history.familias.flatMap((f) =>
     Array<string>(e.fam[f.id]?.[1] ?? 0).fill(f.color),
@@ -130,8 +141,10 @@ export async function electionData(id?: string) {
     withSeats,
     largest,
     majority,
+    summary,
     legislature,
     president,
+    turnoutBefore,
     seatColors,
     details,
     color,

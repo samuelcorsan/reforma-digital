@@ -4,6 +4,7 @@ import { getHistory, getPolls, read, slug } from '../../lib/congreso/data';
 import { mapSchema, projectionSchema } from '../../lib/congreso/schema';
 import { chance, longDate as date } from '../../lib/elecciones/format';
 import { semicircle } from '../../lib/elecciones/hemicycle';
+import { pollResults } from '../../lib/elecciones/parties';
 import { links } from '../../lib/site';
 import { href } from '../congreso/common';
 import { Majority, ProjectionMap, SeatSeries, SeatSum } from './projection-parts';
@@ -36,6 +37,8 @@ export async function Projection() {
     read('elecciones/geo-provincias.json', mapSchema),
     getHistory(),
   ]);
+  const voted = history.elecciones.find((e) => e.fecha === polls.eleccion);
+  const results = voted ? pollResults(voted) : null;
   const S = projection.simulacion;
   const party = Object.fromEntries(polls.partidos.map((p) => [p.id, p]));
   const name = (id: string) => party[id]?.nombre ?? id;
@@ -79,7 +82,7 @@ export async function Projection() {
     },
   ].filter((q) => !!q);
 
-  // Escaños por partido: lo más probable, el margen y lo que sacó en 2023.
+  // Escaños por partido: lo más probable, el margen y lo que sacó el 29N.
   const rows = Object.entries(S.partidos)
     .filter(([, p]) => p.p95 > 0)
     .sort(([, a], [, b]) => b.med - a.med || b.media - a.media);
@@ -93,7 +96,7 @@ export async function Projection() {
   // En el móvil, nombre y cifras en una línea y el gráfico debajo, a todo el ancho.
   const row =
     'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 sm:grid-cols-[minmax(0,10.5rem)_minmax(0,1fr)_7rem]';
-  const before = (id: string) => polls.resultado2023.e[id]?.[0] ?? null;
+  const won = (id: string) => (results ? (results[id]?.seats ?? 0) : null);
 
   // Provincia a provincia: quién se lleva más escaños (a igualdad, más votos).
   const codes = Object.keys(map.provincias).filter((c) => projection.provincias[c]);
@@ -128,8 +131,8 @@ export async function Projection() {
     <>
       <ReportIntro title={electionPages.proyeccion.title}>
         <p>
-          Escaños estimados a partir de la media de encuestas, por provincia, y probabilidad de cada
-          mayoría.
+          Escaños que estimaba la media de encuestas en la víspera del 29N, por provincia, y
+          probabilidad de cada mayoría.
         </p>
       </ReportIntro>
       <section className="grid gap-6">
@@ -206,19 +209,21 @@ export async function Projection() {
       </section>
 
       <section className="mt-16 grid gap-6">
-        <SectionHeading title="Escaños por partido">Escala de raíz cuadrada.</SectionHeading>
+        <SectionHeading title="Escaños por partido">
+          Escala de raíz cuadrada. El PP incluye UPN-PP.
+        </SectionHeading>
         <Grid>
           <Cell>
             <Tips>
               <ul className="m-0 grid list-none p-0 text-sm">
                 {rows.map(([id, p]) => {
-                  const b = before(id);
+                  const b = won(id);
                   return (
                     <li
                       key={id}
                       tabIndex={0}
                       data-tip={name(id)}
-                      data-tip-text={`Valor más probable: ${p.med} escaños. Intervalo del 90 %: ${p.p05}–${p.p95}.${b === null ? ' En 2023 no se presentó.' : ` Resultado de 2023: ${b}.`}`}
+                      data-tip-text={`Valor más probable: ${p.med} escaños. Intervalo del 90 %: ${p.p05}–${p.p95}.${b === null ? '' : ` Resultado del 29N: ${b}.`}`}
                       data-tip-color={color(id)}
                       className={cn(
                         row,
@@ -299,7 +304,7 @@ export async function Projection() {
               </li>
               <li className="inline-flex items-center gap-2">
                 <i className="block size-2.5 rotate-45 border-2 border-foreground bg-background" />
-                Resultado de 2023
+                Resultado del 29N
               </li>
             </ul>
           </Cell>
@@ -400,7 +405,7 @@ export async function Projection() {
           <Cell>
             <ol className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
               {[
-                'Media de encuestas de cada partido, la misma de «Encuestas electorales».',
+                'Media de encuestas de cada partido, la misma de «Encuestas del 29N».',
                 'Reparto por provincias según el voto de 2023: si un partido sube un 10 % en España, sube un 10 % en cada provincia. Podemos usa el perfil de Sumar.',
                 "Asignación de escaños en cada circunscripción por el método D'Hondt, con la barrera del 3 % y los escaños de 2026.",
                 `${S.n.toLocaleString('es-ES')} repeticiones con pequeñas variaciones en la media y en cada provincia para estimar la probabilidad de cada resultado.`,
@@ -412,8 +417,7 @@ export async function Projection() {
               ))}
             </ol>
             <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
-              Resultado estimado si se votara hoy según las encuestas, con su margen de error. No es
-              un pronóstico.{' '}
+              Resultado que habría dado la media de encuestas de la víspera, con su margen de error.{' '}
               <Link
                 href={`${links.repo}/blob/main/apps/ingestion/escano/proyeccion.py`}
                 className="underline underline-offset-4"

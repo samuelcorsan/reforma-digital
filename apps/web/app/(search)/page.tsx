@@ -302,7 +302,7 @@ export default function HomePage() {
             </Proyecto>
             <Proyecto
               titulo="Elecciones"
-              texto="El escrutinio provisional del 29N, lo que deja la legislatura, cuarenta y nueve años de elecciones y las encuestas."
+              texto="Los resultados del 29N provincia a provincia, cuarenta y nueve años de elecciones y cuánto acertaron las encuestas."
               enlace={{ href: electionsBase, texto: 'Ver las elecciones' }}
               fondo={rojo}
             >

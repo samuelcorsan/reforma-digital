@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { cn } from '@reforma-digital/design/lib/utils';
 import { ButtonLink } from '@reforma-digital/design/ui/button-link';
 import {
   Table,
@@ -10,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@reforma-digital/design/ui/table';
-import { decimal, formatDate, percent, thousands } from '../../lib/elecciones/format';
+import { decimal, longDate, percent, thousands } from '../../lib/elecciones/format';
 import { electionsHref } from '../../lib/elecciones/pages';
 import { shortParty } from '../../lib/elecciones/parties';
 import { Icon } from '../brand/icon';
@@ -18,6 +17,7 @@ import { href } from '../congreso/common';
 import { electionData } from './election-data';
 import { Hemicycle, ProvinceSection } from './province-section';
 import { Cell, Grid, Heading, ReportIntro, SectionHeading, Stat } from './report';
+import { SeatChange } from './seat-change';
 import { Tips } from './tips';
 
 const millions = (n: number) => `${decimal(n / 1e6, 2)} M`;
@@ -39,31 +39,18 @@ const duration = (from: string, to: string) => {
 // escaños más ajustados. Estructura de Escaño Abierto.
 export async function Election({ id }: { id: string }) {
   const data = await electionData(id);
-  const { history, E, k, e, color, label, details, name, provinceHref } = data;
+  const { E, k, e, color, label, details, name, provinceHref } = data;
   if (e.id !== id) notFound();
   const previous = E[k - 1];
   const next = E[k + 1];
-  const isLast = !next;
   const turnout = e.votantes / e.censo;
-  const turnoutBefore = previous ? previous.votantes / previous.censo : null;
-  const { withSeats, largest, majority, legislature, president } = data;
+  const { withSeats, summary, legislature, president, turnoutBefore } = data;
 
-  // Resultados: candidaturas con escaño o con el 0,5 %, y su cambio con las mismas siglas.
+  // Resultados: candidaturas con escaño o con el 0,5 %, y su cambio con el mismo nombre (las siglas
+  // varían: «JxCAT - JUNTS» en 2023 es «JxCat» en 2026).
   const rows = e.partidos.filter(([, , , v, s]) => s > 0 || v >= e.validos * 0.005);
   const most = Math.max(...rows.map(([, , , v]) => v / e.validos));
-  const before = Object.fromEntries((previous?.partidos ?? []).map((p) => [p[0], p]));
-
-  // El cambio de escaños por familia.
-  const change = previous
-    ? history.familias
-        .map((f) => {
-          const now = e.fam[f.id]?.[1] ?? 0;
-          const then = previous.fam[f.id]?.[1] ?? 0;
-          return { f, now, then, d: now - then };
-        })
-        .filter((x) => x.now || x.then)
-    : [];
-  const biggest = Math.max(1, ...change.map((x) => Math.abs(x.d)));
+  const before = Object.fromEntries((previous?.partidos ?? []).map((p) => [shortParty(p[0]), p]));
 
   // Votos y escaños: la parte de cada uno, para las candidaturas con escaño.
   const pairs = withSeats.slice(0, 14).map(([siglas, full, f, v, s]) => ({
@@ -99,21 +86,15 @@ export async function Election({ id }: { id: string }) {
         ) : (
           <span />
         )}
-        <ButtonLink
-          render={<Link href={next ? electionsHref(next.id) : electionsHref()} />}
-          variant="outline"
-          size="lg"
-        >
-          {next ? label(next) : '29N'} <Icon name="derecha" size={16} />
-        </ButtonLink>
+        {next && (
+          <ButtonLink render={<Link href={electionsHref(next.id)} />} variant="outline" size="lg">
+            {label(next)} <Icon name="derecha" size={16} />
+          </ButtonLink>
+        )}
       </nav>
-      <ReportIntro title={formatDate(e.fecha, { day: 'numeric', month: 'long', year: 'numeric' })}>
+      <ReportIntro title={longDate(e.fecha)}>
         <p>
-          {largest &&
-            (majority
-              ? `${shortParty(largest[0])} obtuvo mayoría absoluta con ${largest[4]} escaños.`
-              : `Sin mayoría absoluta: ${shortParty(largest[0])}, primera fuerza con ${largest[4]} escaños, a ${176 - largest[4]} de los 176.`)}{' '}
-          Participación: {percent(turnout)} del censo
+          {summary} Participación: {percent(turnout)} del censo
           {turnoutBefore !== null && previous
             ? ` (${(turnout - turnoutBefore) * 100 >= 0 ? '+' : '−'}${decimal(Math.abs(turnout - turnoutBefore) * 100)} puntos respecto a ${label(previous)})`
             : ''}
@@ -144,12 +125,14 @@ export async function Election({ id }: { id: string }) {
             {[
               ['Legislatura', legislature],
               ['Presidencia del Gobierno', president],
-              [
-                'Duración',
-                isLast
-                  ? `${duration(e.fecha, e.hasta)}, hasta la disolución del ${formatDate(e.hasta, { day: 'numeric', month: 'long', year: 'numeric' })}`
-                  : `${duration(e.fecha, e.hasta)}, hasta las elecciones del ${formatDate(e.hasta, { day: 'numeric', month: 'long', year: 'numeric' })}`,
-              ],
+              ...(next
+                ? [
+                    [
+                      'Duración',
+                      `${duration(e.fecha, next.fecha)}, hasta las elecciones del ${longDate(next.fecha)}`,
+                    ],
+                  ]
+                : []),
             ].map(([term, detail]) => (
               <div key={term} className="grid gap-1">
                 <dt className="text-sm text-muted-foreground">{term}</dt>
@@ -157,7 +140,7 @@ export async function Election({ id }: { id: string }) {
               </div>
             ))}
           </dl>
-          {isLast && (
+          {e.legislatura === 'XV' && (
             <div className="flex flex-wrap gap-2">
               <ButtonLink render={<Link href={electionsHref('legislatura')} />} variant="outline">
                 Balance de la XV legislatura <Icon name="derecha" size={16} />
@@ -192,7 +175,7 @@ export async function Election({ id }: { id: string }) {
             </TableHeader>
             <TableBody>
               {rows.map(([siglas, full, f, v, s]) => {
-                const then = before[siglas];
+                const then = before[shortParty(siglas)];
                 return (
                   <TableRow key={`${siglas}-${full}`}>
                     <TableCell title={full}>
@@ -224,7 +207,7 @@ export async function Election({ id }: { id: string }) {
                         title={
                           then
                             ? undefined
-                            : `Sin candidatura con estas siglas en ${label(previous)}. La variación por familias figura más abajo.`
+                            : `Sin candidatura con este nombre en ${label(previous)}. La variación por familias figura más abajo.`
                         }
                       >
                         {then ? (
@@ -245,49 +228,7 @@ export async function Election({ id }: { id: string }) {
       <Grid className="mt-6">
         {previous && (
           <Cell span={6} className="content-start">
-            <Heading title={`Variación de escaños respecto a ${label(previous)}`}>
-              Por familia de partidos.
-            </Heading>
-            <Tips>
-              <ul className="m-0 grid list-none gap-1 p-0 text-sm">
-                {change.map(({ f, now, then, d }) => (
-                  <li
-                    key={f.id}
-                    tabIndex={0}
-                    data-tip={f.nombre}
-                    data-tip-text={`${then} → ${now} escaños`}
-                    data-tip-color={f.color}
-                    className="grid min-h-9 grid-cols-[minmax(0,9rem)_minmax(0,1fr)_minmax(0,1fr)_3rem] items-center gap-2 rounded-md px-1.5 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <span>{f.nombre}</span>
-                    <span className="flex justify-end">
-                      {d < 0 && (
-                        <i
-                          className="block h-3 rounded-l-3 w-(--w) bg-(--bg)"
-                          style={{ '--w': `${(-d / biggest) * 100}%`, '--bg': f.color }}
-                        />
-                      )}
-                    </span>
-                    <span className="flex border-l border-border">
-                      {d > 0 && (
-                        <i
-                          className="block h-3 rounded-r-3 w-(--w) bg-(--bg)"
-                          style={{ '--w': `${(d / biggest) * 100}%`, '--bg': f.color }}
-                        />
-                      )}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-right font-mono tabular-nums',
-                        d > 0 ? 'text-sube' : d < 0 ? 'text-brand' : 'text-muted-foreground',
-                      )}
-                    >
-                      {signed(d)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Tips>
+            <SeatChange data={data} />
           </Cell>
         )}
         <Cell span={previous ? 6 : 12} className="content-start">
@@ -403,6 +344,8 @@ export async function Election({ id }: { id: string }) {
         Fuente: Ministerio del Interior, resultados oficiales de las elecciones al Congreso. Las
         candidaturas se agrupan en familias con reglas fijas, iguales para las {E.length}{' '}
         elecciones.
+        {e.sin_cera &&
+          ` Los escaños son los definitivos. Los votos y la participación, de esta elección y de la anterior al compararlas, no incluyen el voto de los residentes en el extranjero.`}
       </p>
     </>
   );

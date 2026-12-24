@@ -17,11 +17,11 @@ const people: Record<string, string> = {
 const palette = ['#8A8F98', '#B98A16', '#7B4BA8', '#1FA8A0'];
 const order = ['ganador', 'presidente', 'fuera'] as const;
 const intro = {
-  ganador: 'Candidatura con más escaños el 29N.',
+  ganador: 'Candidatura con más escaños el 29N. Fue el PP.',
   presidente:
     'Candidato investido presidente del Gobierno tras el 29N. Las opciones con menos del 0,5 % se agrupan en «Otros».',
   fuera:
-    'Sánchez sigue en funciones hasta la investidura del nuevo presidente. Las Cortes se constituyen el 23 de diciembre y la investidura puede no producirse antes del 1 de enero.',
+    'Sánchez sigue en funciones hasta la investidura del nuevo presidente. Las Cortes se constituyeron el 23 de diciembre y la investidura puede no producirse antes del 1 de enero.',
 };
 
 // «Los mercados»: lo que se apuesta en Polymarket sobre quién gana, quién preside y cuándo se va
@@ -71,15 +71,15 @@ export async function Markets() {
     <>
       <ReportIntro title={electionPages.mercados.title}>
         <p>
-          Probabilidades de Polymarket sobre el ganador, la Presidencia del Gobierno y la fecha de
-          salida de Pedro Sánchez, actualizadas a diario.
+          Lo que se apostaba en Polymarket antes del 29N sobre el ganador, la Presidencia del
+          Gobierno y la fecha de salida de Pedro Sánchez.
         </p>
       </ReportIntro>
       <section className="grid gap-6">
-        <SectionHeading title="Probabilidades actuales">
+        <SectionHeading title="Probabilidades antes de votar">
           Polymarket es un mercado de apuestas con dinero sobre hechos futuros. El precio de cada
           apuesta equivale a la probabilidad que le asigna el mercado. Datos del{' '}
-          {date(markets.actualizado)}.
+          {date(markets.actualizado)}, los últimos recogidos antes de la votación.
         </SectionHeading>
         <Grid>
           {present.map((m) => {
@@ -227,8 +227,8 @@ export async function Markets() {
               </tbody>
             </table>
             <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
-              Las dos cifras no miden lo mismo. La proyección estima el resultado si se votara hoy
-              según las encuestas. El mercado apuesta por lo que ocurrirá el 29N y después,
+              Las dos cifras no miden lo mismo. La proyección estima el resultado según las
+              encuestas de la víspera. El mercado apostaba por lo que ocurriría el 29N y después,
               incluidos pactos e investidura. Un mercado con poco volumen varía con pocas apuestas.
             </p>
           </Cell>

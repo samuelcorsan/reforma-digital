@@ -1,5 +1,5 @@
 import { getHistory, read } from '../../lib/congreso/data';
-import { accuracySchema, projectionSchema } from '../../lib/congreso/schema';
+import { accuracySchema } from '../../lib/congreso/schema';
 import { decimal, signed } from '../../lib/elecciones/format';
 import { AccuracyPicker, type AccuracyElection } from './accuracy-picker';
 import { Cell, Grid, ReportIntro, SectionHeading } from './report';
@@ -11,17 +11,16 @@ const heat = (d: number) =>
 const grade = (mae: number) => (mae < 1.5 ? '#2E7D5B' : mae < 2.5 ? '#B98A16' : 'var(--brand)');
 const lineages = ['PP', 'PSOE', 'VOX', 'IZQ', 'CS'];
 
-// «Cuánto acertaron»: las encuestas de las cinco últimas generales frente al resultado, hacia
-// dónde fallaron, las encuestadoras y qué pasaría hoy si fallaran como entonces. Estructura de
-// Escaño Abierto.
+// «Cuánto acertaron»: las encuestas de las últimas generales frente al resultado, hacia dónde
+// fallaron y las encuestadoras. Estructura de Escaño Abierto.
 export async function Accuracy() {
-  const [accuracy, projection, history] = await Promise.all([
+  const [accuracy, history] = await Promise.all([
     read('encuestas/aciertos.json', accuracySchema),
-    read('encuestas/proyeccion.json', projectionSchema),
     getHistory(),
   ]);
   const E = accuracy.elecciones;
   const color = Object.fromEntries(history.familias.map((f) => [f.id, f.color]));
+  const latest = E[0];
   const average = E.reduce((t, e) => t + e.media_mae, 0) / (E.length || 1);
   const aggregators = new Set(
     E.flatMap((e) => e.encuestas.filter((p) => p.agregador).map((p) => p.empresa)),
@@ -42,31 +41,19 @@ export async function Accuracy() {
         .map((p) => ({ firm: p.empresa, value: p.v[id] ?? 0 })),
     })),
   }));
-  const base = projection.central;
-  const scenarios = E.flatMap((e) => {
-    const s = accuracy.escenarios[e.id];
-    return s ? [{ name: e.nombre, seats: s.escanos, ppvox: s.ppvox }] : [];
-  });
-  const columns: [string, (s: Record<string, number>, ppvox?: number) => number][] = [
-    ['PP', (s) => s.PP ?? 0],
-    ['PSOE', (s) => s.PSOE ?? 0],
-    ['Vox', (s) => s.VOX ?? 0],
-    ['PP + Vox', (s, ppvox) => ppvox ?? (s.PP ?? 0) + (s.VOX ?? 0)],
-  ];
 
   return (
     <>
       <ReportIntro title={electionPages.acierto.title}>
         <p>
-          Error de las encuestas frente al resultado en las cinco últimas elecciones generales, por
-          encuestadora, magnitud y sentido.
+          {latest &&
+            `En ${latest.fecha.slice(0, 4)}, la media de las encuestas falló ${decimal(latest.media_mae, 2)} puntos por partido. En las ${E.length} últimas elecciones generales, ${decimal(average, 2)}.`}
         </p>
       </ReportIntro>
       <section className="grid gap-6">
         <SectionHeading title="Error por elección">
-          Media de las encuestas de las tres semanas previas frente al resultado. Error medio en las
-          cinco últimas elecciones generales: {decimal(average)} puntos por partido. El error no
-          afecta siempre a los mismos partidos ni en el mismo sentido.
+          Media de las encuestas de las tres semanas previas frente al resultado. El error no afecta
+          siempre a los mismos partidos ni en el mismo sentido.
         </SectionHeading>
         <AccuracyPicker elections={elections} />
       </section>
@@ -99,7 +86,7 @@ export async function Accuracy() {
                             className="block size-2.5 rounded-full bg-(--bg)"
                             style={{ '--bg': color[id] }}
                           />
-                          {id === 'IZQ' ? 'Izquierda (Sumar, Podemos, IU)' : name(id)}
+                          {id === 'IZQ' ? 'Izquierda (FA, Sumar, Podemos, IU)' : name(id)}
                         </span>
                       </th>
                       {E.map((e) => {
@@ -193,72 +180,6 @@ export async function Accuracy() {
           </Cell>
         </Grid>
       </section>
-
-      {scenarios.length > 0 && (
-        <section className="mt-16 grid gap-6">
-          <SectionHeading title="Proyección corregida con errores anteriores">
-            Proyección actual con la media corregida según el error de cada elección en PP, PSOE,
-            Vox y la izquierda (Sumar y Podemos).
-          </SectionHeading>
-          <Grid>
-            <Cell>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[32rem] border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border">
-                      <th className="py-2 font-medium" />
-                      {columns.map(([c]) => (
-                        <th key={c} className="py-2 text-right font-medium">
-                          {c}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr className="border-b border-border">
-                      <td className="py-2 font-medium">Proyección actual</td>
-                      {columns.map(([c, get]) => (
-                        <td key={c} className="py-2 text-right font-mono font-medium tabular-nums">
-                          {get(base)}
-                        </td>
-                      ))}
-                    </tr>
-                    {scenarios.map((s) => (
-                      <tr key={s.name} className="border-b border-border last:border-0">
-                        <td className="py-2">Con el error de {s.name}</td>
-                        {columns.map(([c, get]) => {
-                          const v = get(s.seats, s.ppvox);
-                          const d = v - get(base);
-                          return (
-                            <td key={c} className="py-2 text-right font-mono tabular-nums">
-                              {v}{' '}
-                              <span
-                                className={
-                                  d > 0
-                                    ? 'text-sube'
-                                    : d < 0
-                                      ? 'text-brand'
-                                      : 'text-muted-foreground'
-                                }
-                              >
-                                ({d > 0 ? '+' : d < 0 ? '−' : '±'}
-                                {Math.abs(d)})
-                              </span>
-                            </td>
-                          );
-                        })}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
-                Un error pasado no implica que se repita en el mismo sentido.
-              </p>
-            </Cell>
-          </Grid>
-        </section>
-      )}
     </>
   );
 }

@@ -14,6 +14,8 @@ export type ChartParty = {
   // La media y su dispersión, un valor por día de `days`.
   m: (number | null)[];
   s: (number | null)[];
+  // El resultado de las elecciones anteriores y el del 29N.
+  before: number | null;
   result: number | null;
 };
 type Range = 'all' | 'year' | 'quarter';
@@ -33,7 +35,7 @@ const percent = (n: number) => `${decimal(n)} %`;
 const H = 380;
 
 // «La media, día a día»: la media de cada partido con su sombra (± la dispersión), cada encuesta
-// como un punto y, desde 2023, el resultado de entonces. El eje llega hasta el 29N.
+// como un punto y, en rombos, el resultado de 2023 y el del 29N, donde acaba el eje.
 export function PollChart({
   days,
   parties,
@@ -58,7 +60,7 @@ export function PollChart({
   // al pasar por el gráfico solo se vuelve a pintar la marca del día.
   const { m, y, dayX, visible, ends, below, above } = useMemo(() => {
     const narrow = W < 640;
-    const m = { l: 36, r: narrow ? 92 : 120, t: 24, b: 28 };
+    const m = { l: 36, r: narrow ? 92 : 168, t: 24, b: 28 };
 
     const lastDay = days.length - 1;
     const span = ranges.find(([r]) => r === range)?.[2] ?? Infinity;
@@ -110,6 +112,9 @@ export function PollChart({
       })
       .sort((a, b) => a.y - b.y);
     for (let i = 1; i < ends.length; i++) ends[i]!.y = Math.max(ends[i]!.y, ends[i - 1]!.y + 15);
+    // Ninguno por debajo del dibujo: los de abajo empujan a los demás hacia arriba.
+    const bottom = ends.at(-1);
+    if (bottom) bottom.y = Math.min(bottom.y, H - 6);
     for (let i = ends.length - 2; i >= 0; i--)
       ends[i]!.y = Math.min(ends[i]!.y, ends[i + 1]!.y - 15);
     // Los meses del eje.
@@ -141,7 +146,8 @@ export function PollChart({
           ))}
         </g>
         {[
-          [dissolution, 'Disolución'],
+          // En el móvil y con todo el periodo, su rótulo pisaría el del 29N.
+          [dissolution, narrow && range === 'all' ? '' : 'Disolución'],
           [election, '29N'],
         ].map(([d = '', text]) => (
           <g key={text} className="text-muted-foreground">
@@ -176,20 +182,6 @@ export function PollChart({
             })}
           </g>
         ))}
-        {range === 'all' &&
-          visible.map((p) =>
-            p.result === null ? null : (
-              <rect
-                key={`r-${p.id}`}
-                x={x(toDay(resultDate)) - 4}
-                y={y(p.result) - 4}
-                width={8}
-                height={8}
-                fill={p.color}
-                transform={`rotate(45 ${x(toDay(resultDate))} ${y(p.result)})`}
-              />
-            ),
-          )}
         {visible.map((p) => (
           <path
             key={`l-${p.id}`}
@@ -200,6 +192,23 @@ export function PollChart({
             strokeLinejoin="round"
           />
         ))}
+        {visible.flatMap((p) =>
+          [[t0, range === 'all' ? p.before : null] as const, [t1, p.result] as const].map(
+            ([t, v]) =>
+              v === null ? null : (
+                <rect
+                  key={`r-${p.id}-${t}`}
+                  x={x(t) - 4}
+                  y={y(v) - 4}
+                  width={8}
+                  height={8}
+                  fill={p.color}
+                  className="stroke-background"
+                  transform={`rotate(45 ${x(t)} ${y(v)})`}
+                />
+              ),
+          ),
+        )}
       </>
     );
     const above = (
@@ -245,17 +254,19 @@ export function PollChart({
     });
 
   return (
-    <div className="grid gap-4">
+    <div className="grid grid-cols-1 gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={range} onValueChange={(v) => isRange(v) && setRange(v)}>
-          <TabsList aria-label="Periodo">
-            {ranges.map(([r, text]) => (
-              <TabsTrigger key={r} value={r}>
-                {text}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
+        <div className="max-w-full overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <Tabs value={range} onValueChange={(v) => isRange(v) && setRange(v)}>
+            <TabsList aria-label="Periodo">
+              {ranges.map(([r, text]) => (
+                <TabsTrigger key={r} value={r}>
+                  {text}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Partidos">
           {parties.map((p) => (
             <Toggle

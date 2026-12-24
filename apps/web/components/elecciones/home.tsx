@@ -1,101 +1,38 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { cn } from '@reforma-digital/design/lib/utils';
-import {
-  deputyName,
-  getElections,
-  getHistory,
-  getIndex,
-  getPolls,
-  read,
-  slug,
-} from '../../lib/congreso/data';
-import { pollsHidden } from '../../lib/congreso/polls';
-import {
-  accuracySchema,
-  balanceSchema,
-  electionResultsSchema,
-  historicalProvinceSchema,
-  mapSchema,
-  marketsSchema,
-  projectionSchema,
-} from '../../lib/congreso/schema';
-import { formatDate, percent, thousands } from '../../lib/elecciones/format';
+import { ButtonLink } from '@reforma-digital/design/ui/button-link';
+import { getElections, getIndex, getPolls, read } from '../../lib/congreso/data';
+import { accuracySchema, balanceSchema, projectionSchema } from '../../lib/congreso/schema';
+import { candidates } from '../../lib/elecciones/candidates';
+import { decimal, formatDate, percent, thousands } from '../../lib/elecciones/format';
 import { origins } from '../../lib/elecciones/laws';
 import { electionPages, electionsHref, type ElectionPage } from '../../lib/elecciones/pages';
+import { pollResults, shortParty } from '../../lib/elecciones/parties';
+import { Icon } from '../brand/icon';
 import { href } from '../congreso/common';
-import { ProvincePicker, type ProvinceSummary } from './province-picker';
-import { candidates } from '../../lib/elecciones/candidates';
+import { electionData } from './election-data';
 import { Portrait } from './portrait';
-import { Bars, CardCta, Cell, Chapter, Grid, Label, Legend, PageCard, Stat } from './report';
-import { hemicycleOrder, SeatsCard } from './seats-card';
+import { ProvincePicker, type ProvinceSummary } from './province-picker';
+import { Hemicycle } from './province-section';
+import { Bars, CardCta, Cell, Chapter, Grid, Legend, PageCard, Stat } from './report';
+import { SeatBars } from './seat-bars';
+import { SeatChange } from './seat-change';
+import { SeatsCard } from './seats-card';
 import { Tips } from './tips';
 
-const majority = 176;
-
-const madrid = (options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid', ...options }).format(new Date());
-const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 864e5;
-const shortDate = (iso: string) => formatDate(iso, { day: 'numeric', month: 'short' });
-const longDate = (iso: string) => formatDate(iso, { day: 'numeric', month: 'long' });
-const decimal = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
-
-type Milestone = { fecha: string; hasta?: string; hito: string; detalle?: string };
-
-// El titular cambia según la fase de la elección; debajo, lo que reúne la página, en el orden de la
-// barra lateral.
-const phases = {
-  precampana: {
-    title: 'Elecciones generales del 29 de noviembre',
-    text: 'Disolución de las Cortes y fin de la XV legislatura.',
-  },
-  listas: {
-    title: 'Candidaturas publicadas en el BOE',
-    text: 'Candidaturas proclamadas y publicadas en el Boletín Oficial del Estado.',
-  },
-  campana: {
-    title: 'Campaña electoral del 13 al 27 de noviembre',
-    text: 'Periodo en el que las candidaturas pueden pedir el voto.',
-  },
-  reflexion: {
-    title: 'Jornada de reflexión',
-    text: 'No se permite hacer campaña ni propaganda electoral.',
-  },
-  votacion: {
-    title: 'Jornada electoral: votación de 9.00 a 20.00',
-    text: 'Los colegios electorales cierran a las 20.00 y comienza el escrutinio.',
-  },
-  despues: {
-    title: 'Escrutinio de las elecciones generales',
-    text: 'Resultados oficiales pendientes de publicación.',
-  },
-} satisfies Record<string, { title: string; text: string }>;
-const scrutiny = {
-  title: 'Resultados de las elecciones del 29 de noviembre',
-  text: 'Reparto definitivo de los 350 escaños del Congreso, con el voto de los residentes en el extranjero.',
-};
-
-function phase(today: string, vote: string, calendar: Milestone[]): keyof typeof phases {
-  const find = (start: string) => calendar.find((m) => m.hito.startsWith(start));
-  if (today > vote) return 'despues';
-  if (today === vote) return 'votacion';
-  if (today === find('Jornada de reflexión')?.fecha) return 'reflexion';
-  const campaign = find('Campaña');
-  if (campaign?.hasta && today >= campaign.fecha && today <= campaign.hasta) return 'campana';
-  const lists = find('Listas presentadas');
-  if (lists && today >= lists.fecha) return 'listas';
-  return 'precampana';
-}
+// Una diferencia, con los decimales que traiga la cifra: puntos (1) o escaños (0).
+const signed = (n: number, digits: number) =>
+  n ? `${n > 0 ? '+' : '−'}${decimal(Math.abs(n), digits)}` : '=';
 
 const chapters = [
-  { id: 'escrutinio', title: 'Resultados del 29N' },
-  { id: 'legislatura', title: 'Legislatura' },
+  { id: 'tu-provincia', title: 'Resultados por provincia' },
+  { id: 'mapa', title: 'Fuerza más votada' },
   { id: 'escanos', title: 'Reparto de escaños' },
-  { id: 'tu-provincia', title: 'Datos por provincia' },
-  { id: 'historia', title: 'Historial electoral' },
-  { id: 'mapa', title: 'Resultados territoriales' },
-  { id: 'encuestas', title: 'Encuestas' },
+  { id: 'encuestas', title: 'Encuestas y resultado' },
+  { id: 'historia', title: 'Elecciones desde 1977' },
   { id: 'entrevistas', title: 'Entrevistas a los candidatos' },
+  { id: 'legislatura', title: 'XV legislatura' },
 ];
 
 const card = (id: ElectionPage, span: 4 | 6 | 12, children?: ReactNode) => (
@@ -110,60 +47,6 @@ const card = (id: ElectionPage, span: 4 | 6 | 12, children?: ReactNode) => (
     {children}
   </PageCard>
 );
-
-// Los plazos en horizontal: cada hito con su punto en la línea, la fecha y el nombre debajo. La línea
-// va en tinta hasta hoy. Caben todos desde 1024 px; por debajo, se desplaza de lado.
-function Calendar({ calendar, today }: { calendar: Milestone[]; today: string }) {
-  const next = calendar.findIndex((m) => m.fecha > today);
-  return (
-    <ol className="m-0 grid list-none auto-cols-[minmax(8.5rem,1fr)] grid-flow-col overflow-x-auto p-0 pb-2 lg:auto-cols-[minmax(0,1fr)]">
-      {calendar.map((m, k) => {
-        const now = (m.hasta && m.fecha <= today && today <= m.hasta) || m.fecha === today;
-        const past = !now && m.fecha < today;
-        const days = k === next ? dayNumber(m.fecha) - dayNumber(today) : null;
-        return (
-          <li
-            key={`${m.fecha}-${m.hito}`}
-            title={m.detalle}
-            className={cn(
-              'relative grid content-start gap-1.5 pr-4',
-              'before:absolute before:top-[5px] before:right-0 before:left-3 before:h-0.5 last:before:hidden',
-              past || now ? 'before:bg-foreground' : 'before:bg-border',
-            )}
-          >
-            <i
-              className={cn(
-                'relative mb-2 block size-3 rounded-full border-2 border-border bg-background',
-                past && 'border-foreground bg-foreground',
-                now && 'border-foreground bg-foreground ring-4 ring-foreground/15',
-                k === next && 'border-foreground',
-              )}
-            />
-            <span className="font-mono text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-              {m.hasta
-                ? `${m.fecha.slice(5, 7) === m.hasta.slice(5, 7) ? Number(m.fecha.slice(8)) : shortDate(m.fecha)} – ${shortDate(m.hasta)}`
-                : shortDate(m.fecha)}
-            </span>
-            <span
-              className={cn(
-                'text-sm leading-snug',
-                past && 'text-muted-foreground',
-                (now || k === next) && 'font-medium',
-              )}
-            >
-              {m.hito}
-              {days !== null && (
-                <span className="block font-normal text-muted-foreground">
-                  {days === 1 ? 'Mañana' : `Dentro de ${days} días`}
-                </span>
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
 
 // Meses contados desde el año 0, para colocar fechas en una escala mensual.
 const month = (iso: string) => Number(iso.slice(0, 4)) * 12 + Number(iso.slice(5, 7)) - 1;
@@ -264,121 +147,125 @@ function Spark({
   );
 }
 
+// Lo que decían las encuestas y lo que se votó, partido a partido.
+function Compared({
+  rows,
+  digits,
+}: {
+  digits: 0 | 1;
+  rows: {
+    id: string;
+    nombre: string;
+    color: string;
+    polled: number;
+    real: number;
+  }[];
+}) {
+  return (
+    <table className="w-full border-collapse text-left">
+      <thead>
+        <tr className="border-b border-border text-sm text-muted-foreground">
+          <th className="py-2 font-normal">Partido</th>
+          <th className="py-2 pl-2 text-right font-normal">Encuestas</th>
+          <th className="py-2 pl-2 text-right font-normal">Resultado</th>
+          <th className="py-2 pl-2 text-right font-normal">Diferencia</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr key={r.id} className="border-b border-border last:border-0">
+            <td className="py-2">
+              <span className="inline-flex items-center gap-2">
+                <i
+                  className="block size-2.5 shrink-0 rounded-full bg-(--bg)"
+                  style={{ '--bg': r.color }}
+                />
+                {r.nombre}
+              </span>
+            </td>
+            <td className="py-2 text-right font-mono text-muted-foreground tabular-nums">
+              {decimal(r.polled, digits)}
+            </td>
+            <td className="py-2 text-right font-mono font-medium tabular-nums">
+              {decimal(r.real, digits)}
+            </td>
+            <td className="py-2 text-right font-mono tabular-nums">
+              {signed(Number((r.real - r.polled).toFixed(digits)), digits)}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export async function ElectionsHome() {
-  const [election, source, map, history, index, polls, accuracy] = await Promise.all([
+  const [data, election, source, index, polls, accuracy, projection] = await Promise.all([
+    electionData(),
     getElections(),
     read('elecciones/elecciones.json', balanceSchema),
-    read('elecciones/geo-provincias.json', mapSchema),
-    getHistory(),
     getIndex(),
     getPolls(),
     read('encuestas/aciertos.json', accuracySchema),
+    read('encuestas/proyeccion.json', projectionSchema),
   ]);
-  const last = history.elecciones.at(-1);
-  const first = history.elecciones[0];
-  if (!last || !first) throw new Error('El histórico de elecciones está vacío');
-  const hidden = pollsHidden(polls.veda);
-  const [results, projection, markets, night] = await Promise.all([
-    read(`elecciones/historico-${last.id}.json`, historicalProvinceSchema),
-    hidden ? null : read('encuestas/proyeccion.json', projectionSchema),
-    hidden ? null : read('encuestas/mercados.json', marketsSchema),
-    source.hay.resultados ? read('elecciones/resultados.json', electionResultsSchema) : null,
-  ]);
+  const { history, map, e: last, E, k, details, withSeats, largest, turnoutBefore } = data;
+  const first = E[0];
+  const previous = E[k - 1];
+  if (!first || !previous || !largest) throw new Error('El histórico de elecciones está vacío');
   const year = last.fecha.slice(0, 4);
   const firstYear = first.fecha.slice(0, 4);
-  const voteYear = night ? night.fecha.slice(0, 4) : year;
-  const voteProv = night ? night.prov : results.prov;
-
-  const today = madrid({ year: 'numeric', month: '2-digit', day: '2-digit' });
-  const calendar = election.calendario;
-  const current = night ? scrutiny : phases[phase(today, election.votacion, calendar)];
-  const updatedAt = night
-    ? new Intl.DateTimeFormat('es-ES', {
-        timeZone: 'Europe/Madrid',
-        day: 'numeric',
-        month: 'long',
-        hour: '2-digit',
-        minute: '2-digit',
-      }).format(new Date(night.actualizado))
-    : null;
-  const daysLeft = dayNumber(election.votacion) - dayNumber(today);
-  const lists = calendar.find((m) => m.hito.startsWith('Listas presentadas'));
-
-  const families = Object.fromEntries(history.familias.map((f) => [f.id, f]));
-  const active = index.diputados.filter((d) => !d.baja);
-  const groupColor = (group: string) => index.grupos[group]?.color ?? '#888888';
-  const order = (group: string) => hemicycleOrder.indexOf(group);
+  const turnout = last.votantes / last.censo;
+  const turnoutChange = turnoutBefore === null ? null : (turnout - turnoutBefore) * 100;
 
   // Tu provincia.
-  const provinces: ProvinceSummary[] = Object.entries(map.provincias)
-    .sort(([, a], [, b]) => a.corto.localeCompare(b.corto, 'es'))
-    .flatMap(([id, p]) => {
-      const total = last.prov[id];
-      const detail = results.prov[id];
-      const live = night ? night.prov[id] : undefined;
-      if (!total || !detail || (night && !live)) return [];
-      const counted = live ?? total;
-      const seats = election.escanos[id] ?? counted.e;
-      const change = seats - total.e;
-      return [
-        {
-          id,
-          name: p.corto,
-          seats,
-          note: change
-            ? `${Math.abs(change) === 1 ? 'Un escaño' : `${Math.abs(change)} escaños`} ${change > 0 ? 'más' : 'menos'} que en ${year}, por población (${election.decreto.rd}).`
-            : `Mismo número de escaños que en ${year}.`,
-          stats: [
-            {
-              value: thousands(counted.validos / counted.e),
-              caption: `votos por escaño en ${voteYear} (conjunto de España: ${thousands((night ?? last).validos / 350)})`,
-            },
-            {
-              value: percent(counted.votantes / counted.censo),
-              caption: `de participación en ${voteYear} (conjunto de España: ${percent(night ? night.participacion : last.votantes / last.censo)})`,
-            },
-            ...(!live && detail.ultimo
-              ? [
-                  {
-                    value: thousands(detail.ultimo.faltan),
-                    caption: `votos faltaron a ${detail.ultimo.segundo} para obtener el último escaño, asignado a ${detail.ultimo.gana}`,
-                  },
-                ]
-              : []),
-          ],
-          parties: (live ?? detail).c
-            .filter(([, , , s]) => s > 0)
-            .map(([name, family, , s]) => ({
-              name,
-              seats: s,
-              color: families[family]?.color ?? '#888888',
-            })),
-          deputies: active
-            .filter((d) => d.provincia === p.circ)
-            .sort((a, b) => order(a.grupo) - order(b.grupo))
-            .map((d) => ({
-              name: deputyName(d.nombre),
-              color: groupColor(d.grupo),
-              href: href(`diputado/${slug(d.nombre)}`),
-            })),
-          deputiesHref: href(`provincia/${slug(p.circ)}`),
-          geographyHref: href(`geografia/${id}`),
-        },
-      ];
-    });
+  const provinces: ProvinceSummary[] = data.provinces
+    .map((p) => {
+      const before = previous.prov[p.code]?.e ?? p.seats;
+      const change = p.seats - before;
+      return {
+        id: p.code,
+        name: p.name,
+        seats: p.seats,
+        note: change
+          ? `${Math.abs(change) === 1 ? 'Un escaño' : `${Math.abs(change)} escaños`} ${change > 0 ? 'más' : 'menos'} que en ${data.label(previous)}, por población (${election.decreto.rd}).`
+          : `Mismo número de escaños que en ${data.label(previous)}.`,
+        stats: [
+          {
+            value: percent(p.turnout),
+            caption: `de participación (conjunto de España: ${percent(turnout)})`,
+          },
+          {
+            value: thousands(p.price),
+            caption: `votos por escaño (conjunto de España: ${thousands(last.validos / 350)})`,
+          },
+          ...(p.last
+            ? [
+                {
+                  value: thousands(p.last.missing),
+                  caption: `votos faltaron a ${p.last.to} para obtener el último escaño, asignado a ${p.last.from}`,
+                },
+              ]
+            : []),
+        ],
+        parties: (details[k]?.prov[p.code]?.c ?? [])
+          .filter(([, , , s]) => s > 0)
+          .map(([name, family, , s]) => ({
+            name: shortParty(name),
+            seats: s,
+            color: data.color(family),
+          })),
+        deputiesHref: p.href,
+        geographyHref: href(`geografia/${p.code}`),
+      };
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-  // Los escaños con sitio en el hemiciclo y el recuadro que ocupan, para el dibujo pequeño.
-  const placed = active.flatMap((d) =>
-    d.x === null || d.y === null ? [] : [{ ...d, x: d.x, y: d.y }],
-  );
-  const left = Math.min(...placed.map((d) => d.x)) - 6;
-  const upper = Math.min(...placed.map((d) => d.y)) - 6;
-  const seatsBox = `${left} ${upper} ${Math.max(...placed.map((d) => d.x)) + 6 - left} ${Math.max(...placed.map((d) => d.y)) + 6 - upper}`;
   const changes = election.escanos_cambian.filter(([id]) => map.provincias[id]);
   const changesText = new Intl.ListFormat('es', { type: 'conjunction' }).format(
     changes.map(([id, before, after]) => {
       const n = Math.abs(after - before);
-      return `${map.provincias[id]?.corto ?? id} ${after > before ? 'gana' : 'pierde'} ${n === 1 ? 'un escaño' : `${n} escaños`}`;
+      return `${data.name(id)} ${after > before ? 'gana' : 'pierde'} ${n === 1 ? 'un escaño' : `${n} escaños`}`;
     }),
   );
 
@@ -395,19 +282,12 @@ export async function ElectionsHome() {
     display: thousands(p.price),
   });
 
-  // El mapa del voto: la familia política más votada en cada provincia.
-  const winners = Object.entries(voteProv).flatMap(([id, p]) => {
-    const top = [...p.c].sort((x, y) => y[2] - x[2])[0];
-    const family = top && families[top[1]];
-    return top && family && map.provincias[id] ? [{ id, party: top[0], family }] : [];
-  });
-  const winnerOf = Object.fromEntries(winners.map((w) => [w.id, w]));
+  // El mapa del voto: la candidatura más votada en cada provincia.
   const won: Record<string, { label: string; color: string; n: number }> = {};
-  for (const { family: f } of winners) {
-    won[f.id] = { label: f.nombre, color: f.color, n: (won[f.id]?.n ?? 0) + 1 };
-  }
-  const winnerFamilies = Object.values(won).sort((x, y) => y.n - x.n);
-  const topFamily = winnerFamilies[0];
+  for (const { winner: w } of data.provinces)
+    if (w) won[w.brand] = { label: w.brand, color: w.color, n: (won[w.brand]?.n ?? 0) + 1 };
+  const winners = Object.values(won).sort((x, y) => y.n - x.n);
+  const topWinner = winners[0];
 
   // La legislatura.
   const b = source.balance;
@@ -427,25 +307,16 @@ export async function ElectionsHome() {
     { value: votesByMonth.get(i) ?? 0, color: 'var(--foreground)' },
   ]);
 
-  // Las encuestas.
-  const party = Object.fromEntries(polls.partidos.map((p) => [p.id, p]));
-  const average = projection
-    ? Object.entries(projection.media)
-        .sort(([, x], [, y]) => y - x)
-        .slice(0, 8)
-    : [];
-  const leader = average[0];
-  const projected = projection
-    ? Object.entries(projection.central).sort(([, x], [, y]) => y - x)
-    : [];
-  const blocks = projection
-    ? Object.entries(projection.bloques).map(([name, members]) => {
-        const total = members.reduce((sum, id) => sum + (projection.central[id] ?? 0), 0);
-        return { label: name, value: total, display: String(total) };
-      })
-    : [];
-  const market = markets?.mercados[0];
-  const favourite = market && [...market.opciones].sort((x, y) => y.p - x.p)[0];
+  // Las encuestas: la media y la proyección de la víspera, frente a los votos y los escaños.
+  const results = last.fecha === polls.eleccion ? pollResults(last) : {};
+  const compared = polls.partidos.flatMap((p) => {
+    const vote = projection.media[p.id];
+    const r = results[p.id];
+    return vote === undefined || !r
+      ? []
+      : [{ ...p, vote, seats: projection.central[p.id] ?? 0, result: r }];
+  });
+  compared.sort((a, b) => b.result.vote - a.result.vote);
   const accuracyByDate = [...accuracy.elecciones].sort((x, y) => x.fecha.localeCompare(y.fecha));
   const lastAccuracy = accuracyByDate.at(-1);
   const worstAccuracy = Math.max(...accuracyByDate.map((e) => e.media_mae));
@@ -455,8 +326,8 @@ export async function ElectionsHome() {
     lastAccuracy && (
       <>
         <Stat
-          value={`${decimal(lastAccuracy.media_mae)} pt`}
-          caption={`de error medio de las encuestas en ${lastAccuracy.nombre}`}
+          value={`${decimal(lastAccuracy.media_mae, 2)} pt`}
+          caption={`de error medio de las encuestas en ${lastAccuracy.fecha.slice(0, 4)}`}
         />
         <div aria-hidden="true" className="grid auto-cols-fr grid-flow-col items-end gap-1.5">
           {accuracyByDate.map((e) => (
@@ -479,9 +350,8 @@ export async function ElectionsHome() {
     ),
   );
 
-  // Cuarenta y nueve años: escaños por familia en cada elección.
   const presentFamilies = history.familias.filter((f) =>
-    history.elecciones.some((e) => (e.fam[f.id]?.[1] ?? 0) > 0),
+    E.some((e) => (e.fam[f.id]?.[1] ?? 0) > 0),
   );
 
   const chapter = (id: string) => {
@@ -495,163 +365,128 @@ export async function ElectionsHome() {
       <div className="flex flex-col items-center gap-8 pt-4 pb-12 text-center lg:pt-8 lg:pb-16">
         <div className="grid justify-items-center gap-4">
           <h1 className="m-0 max-w-[20ch] font-heading text-4xl leading-1.08 font-normal lg:text-56">
-            {current.title}
+            Resultados de las elecciones del{' '}
+            {formatDate(last.fecha, { day: 'numeric', month: 'long' })}
           </h1>
           <p className="m-0 max-w-[58ch] text-lg leading-relaxed text-muted-foreground">
-            {current.text}{' '}
-            {!night &&
-              'Datos oficiales de la legislatura, el reparto de escaños, los resultados desde 1977, las encuestas y las entrevistas a los candidatos.'}
+            {data.summary}
           </p>
         </div>
       </div>
       <Grid>
-        <Cell>
-          <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
-            <Stat
-              value={
-                night
-                  ? percent(night.participacion, 2)
-                  : daysLeft > 0
-                    ? daysLeft
-                    : daysLeft === 0
-                      ? 'Hoy'
-                      : '29N'
-              }
-              caption={
-                night
-                  ? `de participación · ${thousands(night.votantes)} votantes`
-                  : daysLeft > 1
-                    ? 'días para la votación'
-                    : daysLeft === 1
-                      ? 'día para la votación'
-                      : daysLeft === 0
-                        ? 'votación de 9.00 a 20.00'
-                        : 'elecciones generales'
-              }
-            />
-            <p className="m-0 max-w-[48ch] text-sm text-muted-foreground">
-              Plazos de la Ley Orgánica del Régimen Electoral General, contados desde el{' '}
-              {election.decreto.rd}.
+        <Cell span={7}>
+          <Hemicycle data={data} limit={withSeats.length} caption={year} />
+        </Cell>
+        <Cell span={5}>
+          <SeatBars data={data} />
+        </Cell>
+        <Cell span={6}>
+          <SeatChange data={data} />
+        </Cell>
+        <Cell span={6}>
+          <Stat
+            value={percent(turnout)}
+            caption={
+              turnoutChange === null
+                ? 'de participación'
+                : `de participación, ${turnoutChange >= 0 ? '+' : '−'}${decimal(Math.abs(turnoutChange))} puntos respecto a ${data.label(previous)}`
+            }
+          />
+          <Stat value={thousands(last.votantes)} caption="votantes" />
+          <Stat
+            value={withSeats.length}
+            caption={`candidaturas con escaño (${previous.partidos.filter(([, , , , s]) => s > 0).length} en ${data.label(previous)})`}
+          />
+          {last.sin_cera && (
+            <p className="m-0 text-muted-foreground">
+              Los escaños son los definitivos. El voto de los residentes en el extranjero cambió
+              uno: el último de A Coruña pasó del BNG al PSOE. Los votos y la participación, también
+              la de {data.label(previous)}, son los de la noche electoral, sin ese voto.
             </p>
-          </div>
-          <Calendar calendar={calendar} today={today} />
+          )}
+          <ButtonLink
+            render={<Link href={electionsHref(last.id)} />}
+            variant="outline"
+            size="xl"
+            className="mt-auto justify-self-start self-start"
+          >
+            Resultados completos <Icon name="derecha" size={16} />
+          </ButtonLink>
         </Cell>
       </Grid>
 
-      {night && (
+      <Chapter
+        {...chapter('tu-provincia')}
+        insight="Escaños, participación y último escaño en cada una de las 52 circunscripciones."
+      >
+        <Cell>
+          <ProvincePicker provinces={provinces} />
+        </Cell>
+      </Chapter>
+
+      {topWinner && (
         <Chapter
-          {...chapter('escrutinio')}
+          {...chapter('mapa')}
           insight={
             <>
-              El voto de los residentes en el extranjero (CERA) cambió un escaño: en A Coruña, el
-              último pasó <b>del BNG al PSOE</b>.
+              <b>{topWinner.label}</b> fue la candidatura más votada en {topWinner.n} de las{' '}
+              {data.provinces.length} circunscripciones.
             </>
           }
         >
-          <Cell span={7} label="Escaños del Congreso">
-            <Bars
-              rows={night.partidos
-                .filter(([, , , , s]) => s > 0)
-                .map(([siglas, , family, , s]) => ({
-                  label: siglas,
-                  value: s,
-                  display: String(s),
-                  color: families[family]?.color ?? '#888888',
-                }))}
-              max={350}
-              mark={majority}
-            />
-            <p className="m-0 text-sm text-muted-foreground">
-              Línea vertical: mayoría absoluta ({majority} escaños).
-            </p>
+          <Cell span={7}>
+            {/* Las provincias no entran en el orden de tabulación: el buscador de «Resultados por provincia» lleva a cada ficha. */}
+            <Tips>
+              <svg
+                viewBox={`0 0 ${map.ancho} ${map.alto}`}
+                role="img"
+                aria-label={`Mapa de España con el color de la candidatura más votada en cada provincia en ${year}`}
+                className="block h-auto w-full"
+              >
+                {data.provinces.map((p) => (
+                  <a
+                    key={p.code}
+                    href={href(`geografia/${p.code}`)}
+                    tabIndex={-1}
+                    data-tip={p.name}
+                    data-tip-text={data.tipFor(p.code)}
+                    data-tip-color={p.winner?.color}
+                    className="[&:hover>path]:opacity-75"
+                  >
+                    <path
+                      d={map.provincias[p.code]?.d}
+                      fill={p.winner?.color ?? 'var(--muted)'}
+                      className="stroke-background"
+                      strokeWidth={0.8}
+                    />
+                  </a>
+                ))}
+                <path d={map.canarias} fill="none" className="stroke-border" strokeWidth={0.8} />
+              </svg>
+            </Tips>
+            <Legend items={winners.map((w) => ({ label: `${w.label} ${w.n}`, color: w.color }))} />
           </Cell>
-          <Cell span={5}>
-            <Stat
-              value={percent(night.participacion, 2)}
-              caption={`de participación · ${thousands(night.votantes)} votantes`}
-            />
-            <p className="m-0 text-sm text-muted-foreground">
-              Escaños del escrutinio general. Votos y participación de la noche electoral, sin el
-              voto CERA: {night.fuente}, {percent(night.escrutado, 2)} escrutado a {updatedAt}.{' '}
-              <a href={night.url} className="underline underline-offset-4">
-                resultados.29neleccionesgenerales.es
-              </a>
-            </p>
-          </Cell>
+          <div className="col-span-12 grid grid-cols-12 gap-4 md:col-span-5">
+            {card('mapa', 12)}
+            {card('voto', 12)}
+          </div>
         </Chapter>
       )}
-
-      <Chapter
-        {...chapter('legislatura')}
-        insight={
-          <>
-            Con la disolución caducan <b>{thousands(caducan.total)} iniciativas legislativas</b> en
-            tramitación. La mayoría son proposiciones de ley de los grupos parlamentarios.
-          </>
-        }
-      >
-        {card(
-          'caducan',
-          4,
-          <>
-            <Stat
-              value={thousands(caducan.total)}
-              caption="iniciativas legislativas caducan sin completar su tramitación"
-            />
-            <MonthBars from={firstMonth} columns={lawColumns} />
-            <Legend items={origins.map(([, label, color]) => ({ label, color }))} small />
-          </>,
-        )}
-        {card(
-          'legislatura',
-          4,
-          <>
-            <Stat
-              value={thousands(b.votaciones)}
-              caption={
-                b.mas_ajustada
-                  ? `votaciones; la más ajustada, ${b.mas_ajustada.si} votos a favor y ${b.mas_ajustada.no} en contra`
-                  : `votaciones en ${b.plenos} sesiones plenarias`
-              }
-            />
-            <MonthBars from={firstMonth} columns={voteColumns} />
-          </>,
-        )}
-        {card(
-          'repite',
-          4,
-          <>
-            {lists && (
-              <Stat
-                value={shortDate(lists.fecha)}
-                caption={'publicación de las candidaturas en el BOE'}
-              />
-            )}
-            <svg viewBox={seatsBox} aria-hidden="true" className="mx-auto block h-26 w-auto">
-              {placed.map((d) => (
-                <circle key={d.nombre} cx={d.x} cy={d.y} r={5} fill={groupColor(d.grupo)} />
-              ))}
-            </svg>
-          </>,
-        )}
-      </Chapter>
 
       <Chapter
         {...chapter('escanos')}
         insight={
           <>
-            Cada provincia es una circunscripción y elige a sus propios diputados. En {year}, un
-            escaño en {dearest.name} requirió{' '}
-            <b>{decimal(dearest.price / cheapest.price)} veces más votos</b> que en {cheapest.name}.
+            Cada provincia es una circunscripción y elige a sus propios diputados. Un escaño en{' '}
+            {dearest.name} requirió <b>{decimal(dearest.price / cheapest.price)} veces más votos</b>{' '}
+            que en {cheapest.name}.
           </>
         }
       >
         {/* Como las demás tarjetas, toda la tarjeta lleva a «Los 350»; las pestañas y los escaños quedan encima del enlace. */}
         <SeatsCard
-          index={index}
-          map={map}
+          data={data}
           span={7}
-          note={`Diputados de la ${index.meta.legislatura} legislatura, elegidos en ${formatDate(last.fecha, { month: 'long', year: 'numeric' })}.`}
           footer={
             <Link
               href={electionsHref('350')}
@@ -682,7 +517,7 @@ export async function ElectionsHome() {
               </div>
               {changes.length > 0 && (
                 <p className="m-0 border-t border-border pt-4 text-muted-foreground">
-                  En {election.votacion.slice(0, 4)}, {changesText} respecto a {year}.
+                  Por población, {changesText} respecto a {data.label(previous)}.
                 </p>
               )}
             </>,
@@ -691,20 +526,59 @@ export async function ElectionsHome() {
       </Chapter>
 
       <Chapter
-        {...chapter('tu-provincia')}
-        insight="Diputados que elige cada provincia, reparto en las últimas elecciones y diputados actuales."
+        {...chapter('encuestas')}
+        insight={
+          lastAccuracy && (
+            <>
+              En {lastAccuracy.fecha.slice(0, 4)}, la media de las encuestas falló{' '}
+              <b>{decimal(lastAccuracy.media_mae, 2)} puntos por partido</b>. En las tablas, el PP
+              incluye UPN-PP.
+            </>
+          )
+        }
       >
-        <Cell>
-          <ProvincePicker provinces={provinces} />
-        </Cell>
+        {compared.length > 0 && (
+          <>
+            <Cell span={6} label="Voto (%)">
+              <Compared
+                digits={1}
+                rows={compared
+                  .slice(0, 8)
+                  .map((p) => ({ ...p, polled: p.vote, real: p.result.vote }))}
+              />
+            </Cell>
+            <Cell span={6} label="Escaños">
+              <Compared
+                digits={0}
+                rows={[...compared]
+                  .sort((a, b) => b.result.seats - a.result.seats)
+                  .slice(0, 8)
+                  .map((p) => ({ ...p, polled: p.seats, real: p.result.seats }))}
+              />
+            </Cell>
+          </>
+        )}
+        {accuracyCard}
+        {card(
+          'proyeccion',
+          6,
+          compared.length > 0 && (
+            <Stat
+              value={compared.reduce((sum, p) => sum + Math.max(0, p.seats - p.result.seats), 0)}
+              caption="de los 350 escaños fueron a un partido distinto del que daba la media de las encuestas"
+            />
+          ),
+        )}
+        {card('encuestas', 6)}
+        {card('mercados', 6)}
       </Chapter>
 
       <Chapter
         {...chapter('historia')}
         insight={
           <>
-            Reparto de los 350 escaños en las{' '}
-            <b>{history.elecciones.length} elecciones generales</b> celebradas desde {firstYear}.
+            Reparto de los 350 escaños en las <b>{E.length} elecciones generales</b> celebradas
+            desde {firstYear}.
           </>
         }
       >
@@ -774,8 +648,8 @@ export async function ElectionsHome() {
         </Cell>
         <Cell span={6}>
           <Stat
-            value={percent(last.votantes / last.censo)}
-            caption={`de participación en ${year} (${percent(first.votantes / first.censo)} en ${firstYear})`}
+            value={percent(turnout)}
+            caption={`de participación en ${year}${last.sin_cera ? ', sin el voto desde el extranjero' : ''} (${percent(first.votantes / first.censo)} en ${firstYear})`}
           />
           <Spark
             values={history.elecciones.map((e) => e.votantes / e.censo)}
@@ -786,152 +660,6 @@ export async function ElectionsHome() {
         </Cell>
         {card('historico', 6)}
         {card('metricas', 6)}
-      </Chapter>
-
-      {topFamily && (
-        <Chapter
-          {...chapter('mapa')}
-          insight={
-            <>
-              En {voteYear}, <b>{topFamily.label}</b> fue la fuerza más votada en {topFamily.n} de
-              las {winners.length} provincias.
-            </>
-          }
-        >
-          <Cell span={7}>
-            {/* Las provincias no entran en el orden de tabulación: el buscador de «Tu provincia» lleva a cada ficha. */}
-            <Tips>
-              <svg
-                viewBox={`0 0 ${map.ancho} ${map.alto}`}
-                role="img"
-                aria-label={`Mapa de España con el color de la familia política más votada en cada provincia en ${voteYear}`}
-                className="block h-auto w-full"
-              >
-                {Object.entries(map.provincias).map(([id, p]) => {
-                  const w = winnerOf[id];
-                  return (
-                    <a
-                      key={id}
-                      href={href(`geografia/${id}`)}
-                      tabIndex={-1}
-                      data-tip={p.circ}
-                      data-tip-text={
-                        w ? `Candidatura más votada en ${voteYear}: ${w.party}` : undefined
-                      }
-                      data-tip-color={w?.family.color}
-                      className="[&:hover>path]:opacity-75"
-                    >
-                      <path
-                        d={p.d}
-                        fill={w?.family.color ?? 'var(--muted)'}
-                        className="stroke-background"
-                        strokeWidth={0.8}
-                      />
-                    </a>
-                  );
-                })}
-                <path d={map.canarias} fill="none" className="stroke-border" strokeWidth={0.8} />
-              </svg>
-            </Tips>
-            <Legend
-              items={winnerFamilies.map((f) => ({ label: `${f.label} ${f.n}`, color: f.color }))}
-            />
-          </Cell>
-          <div className="col-span-12 grid grid-cols-12 gap-4 md:col-span-5">
-            {card('mapa', 12)}
-            {card('voto', 12)}
-          </div>
-        </Chapter>
-      )}
-
-      <Chapter
-        {...chapter('encuestas')}
-        insight={
-          projection && leader ? (
-            <>
-              {party[leader[0]]?.nombre ?? leader[0]} encabeza la media de encuestas con{' '}
-              <b>{decimal(leader[1])} %</b>. La LOREG prohíbe su publicación desde el{' '}
-              {longDate(polls.veda[0])}.
-            </>
-          ) : (
-            'La LOREG prohíbe publicar encuestas durante los días previos a la votación.'
-          )
-        }
-      >
-        {projection ? (
-          <>
-            <Cell span={6} label={`Estimación de voto · ${longDate(projection.fecha)}`}>
-              <Bars
-                rows={average.map(([id, value]) => ({
-                  label: party[id]?.nombre ?? id,
-                  value,
-                  display: `${decimal(value)} %`,
-                  color: party[id]?.color,
-                }))}
-              />
-            </Cell>
-            <Cell span={6} label="Escaños según la media de encuestas">
-              <div
-                className="relative h-8"
-                role="img"
-                aria-label={projected
-                  .map(([id, n]) => `${party[id]?.nombre ?? id} ${n}`)
-                  .join(', ')}
-              >
-                <div className="flex h-full overflow-hidden rounded-full">
-                  {projected.map(([id, n]) => (
-                    <i
-                      key={id}
-                      className="block h-full border-r border-background last:border-r-0 w-(--w) bg-(--bg)"
-                      style={{ '--w': `${(n / 350) * 100}%`, '--bg': party[id]?.color }}
-                      title={`${party[id]?.nombre ?? id}: ${n}`}
-                    />
-                  ))}
-                </div>
-                <span
-                  aria-hidden="true"
-                  className="absolute -inset-y-1 w-0.5 bg-foreground left-(--left)"
-                  style={{ '--left': `${(majority / 350) * 100}%` }}
-                />
-              </div>
-              <p className="m-0 -mt-3 text-sm text-muted-foreground">
-                Línea vertical: mayoría absoluta ({majority} escaños).
-              </p>
-              <Legend
-                items={projected.slice(0, 6).map(([id, n]) => ({
-                  label: `${party[id]?.nombre ?? id} ${n}`,
-                  color: party[id]?.color ?? '#888888',
-                }))}
-              />
-              <div className="grid gap-3 border-t border-border pt-5">
-                <Label>Escaños por bloque y mayoría absoluta ({majority})</Label>
-                <Bars rows={blocks} max={350} mark={majority} />
-              </div>
-            </Cell>
-            {card('encuestas', 6)}
-            {card('proyeccion', 6)}
-            {card(
-              'mercados',
-              6,
-              market && favourite && (
-                <Stat
-                  value={`${Math.round(favourite.p * 100)} %`}
-                  caption={`probabilidad de «${favourite.nombre}» en «${market.pregunta}», según Polymarket`}
-                />
-              ),
-            )}
-            {accuracyCard}
-          </>
-        ) : (
-          <>
-            <Cell span={6}>
-              <p className="m-0 text-base text-muted-foreground">
-                Las encuestas se mostrarán de nuevo al terminar el periodo de prohibición.
-              </p>
-            </Cell>
-            {accuracyCard}
-          </>
-        )}
       </Chapter>
 
       <Chapter
@@ -960,6 +688,53 @@ export async function ElectionsHome() {
         )}
         {card('entrevistas/comparar', 4)}
         {card('entrevistas/metodologia', 4)}
+      </Chapter>
+
+      <Chapter
+        {...chapter('legislatura')}
+        insight={
+          <>
+            La disolución dejó sin aprobar{' '}
+            <b>{thousands(caducan.total)} iniciativas legislativas</b>. La mayoría eran
+            proposiciones de ley de los grupos parlamentarios.
+          </>
+        }
+      >
+        {card(
+          'caducan',
+          4,
+          <>
+            <Stat
+              value={thousands(caducan.total)}
+              caption="iniciativas legislativas caducaron sin completar su tramitación"
+            />
+            <MonthBars from={firstMonth} columns={lawColumns} />
+            <Legend items={origins.map(([, label, color]) => ({ label, color }))} small />
+          </>,
+        )}
+        {card(
+          'legislatura',
+          4,
+          <>
+            <Stat
+              value={thousands(b.votaciones)}
+              caption={
+                b.mas_ajustada
+                  ? `votaciones; la más ajustada, ${b.mas_ajustada.si} votos a favor y ${b.mas_ajustada.no} en contra`
+                  : `votaciones en ${b.plenos} sesiones plenarias`
+              }
+            />
+            <MonthBars from={firstMonth} columns={voteColumns} />
+          </>,
+        )}
+        {card(
+          'repite',
+          4,
+          <Stat
+            value={source.relevos.salidas.length}
+            caption="diputados dejaron su escaño antes de la disolución"
+          />,
+        )}
       </Chapter>
     </>
   );

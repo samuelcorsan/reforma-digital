@@ -50,11 +50,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? `Generales de ${election} · Elecciones · Reforma Digital`
       : page
         ? `${page.title} · Elecciones · Reforma Digital`
-        : 'Elecciones generales del 29N · Reforma Digital',
+        : 'Resultados de las elecciones generales del 29N · Reforma Digital',
     description: election
       ? `El resultado de las generales de ${election}, la legislatura que salió de ellas, cada provincia y los últimos escaños más ajustados.`
       : (page?.text ??
-        'El escrutinio del 29N, lo que deja la legislatura, el reparto de escaños, cuarenta y nueve años de elecciones y las encuestas, con datos oficiales.'),
+        'Los resultados del 29N en España y en cada provincia, el reparto de escaños, cuarenta y nueve años de elecciones y cuánto acertaron las encuestas, con datos oficiales.'),
     path: electionsHref(path?.join('/')),
     og: 'elecciones',
   });

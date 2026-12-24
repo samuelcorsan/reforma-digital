@@ -1,8 +1,9 @@
-import { getElections, getHistory, getIndex, read, slug } from '../../lib/congreso/data';
-import { balanceSchema, mapSchema } from '../../lib/congreso/schema';
+import { getElections, read, slug } from '../../lib/congreso/data';
+import { balanceSchema } from '../../lib/congreso/schema';
 import { formatDate } from '../../lib/elecciones/format';
 import { href } from '../congreso/common';
 import { Apportionment } from './apportionment';
+import { electionData } from './election-data';
 import { Reparto, type RepartoElection } from './reparto';
 import { Cell, Grid, Legend, ReportIntro, SectionHeading } from './report';
 import { SeatsCard } from './seats-card';
@@ -11,14 +12,12 @@ import { electionPages } from '../../lib/elecciones/pages';
 // «Los 350»: del mapa al hemiciclo, la regla que reparte los escaños y cómo ha cambiado el reparto
 // desde 1977. Estructura de Escaño Abierto.
 export async function The350() {
-  const [election, source, history, index, map] = await Promise.all([
+  const [election, source, data] = await Promise.all([
     getElections(),
     read('elecciones/elecciones.json', balanceSchema),
-    getHistory(),
-    getIndex(),
-    read('elecciones/geo-provincias.json', mapSchema),
+    electionData(),
   ]);
-  const last = history.elecciones.at(-1);
+  const { history, map } = data;
   const provinces = Object.fromEntries(
     Object.entries(map.provincias).map(([id, p]) => [
       id,
@@ -26,27 +25,16 @@ export async function The350() {
     ]),
   );
   const year = (iso: string) => iso.slice(0, 4);
-  const elections: RepartoElection[] = [
-    ...history.elecciones.map((e) => ({
-      id: e.id,
-      // En 2019 hubo dos: abril y noviembre.
-      short:
-        history.elecciones.filter((x) => year(x.fecha) === year(e.fecha)).length > 1
-          ? `${year(e.fecha)} ${formatDate(e.fecha, { month: 'short' })}`
-          : year(e.fecha),
-      long: formatDate(e.fecha, { month: 'long', year: 'numeric' }),
-      prov: Object.fromEntries(Object.entries(e.prov).map(([c, p]) => [c, { e: p.e, fam: p.fam }])),
-    })),
-    // Con el decreto de convocatoria se conoce el reparto del 29N; aún sin votar, en gris.
-    {
-      id: year(election.votacion),
-      short: year(election.votacion),
-      long: formatDate(election.votacion, { day: 'numeric', month: 'long', year: 'numeric' }),
-      prov: Object.fromEntries(
-        Object.entries(election.escanos).map(([c, e]) => [c, { e, fam: {} }]),
-      ),
-    },
-  ];
+  const elections: RepartoElection[] = history.elecciones.map((e) => ({
+    id: e.id,
+    // En 2019 hubo dos: abril y noviembre.
+    short:
+      history.elecciones.filter((x) => year(x.fecha) === year(e.fecha)).length > 1
+        ? `${year(e.fecha)} ${formatDate(e.fecha, { month: 'short' })}`
+        : year(e.fecha),
+    long: formatDate(e.fecha, { month: 'long', year: 'numeric' }),
+    prov: Object.fromEntries(Object.entries(e.prov).map(([c, p]) => [c, { e: p.e, fam: p.fam }])),
+  }));
   const families = history.familias.filter((f) =>
     history.elecciones.some((e) => (e.fam[f.id]?.[1] ?? 0) > 0),
   );
@@ -57,16 +45,12 @@ export async function The350() {
         <p>Cada escaño corresponde a una circunscripción.</p>
       </ReportIntro>
       <Grid>
-        <SeatsCard
-          index={index}
-          map={map}
-          note={`Diputados de la ${index.meta.legislatura} legislatura${last ? `, elegidos en ${formatDate(last.fecha, { month: 'long', year: 'numeric' })}` : ''}.`}
-        />
+        <SeatsCard data={data} />
       </Grid>
       <section className="mt-16 grid gap-6">
         <SectionHeading title="Asignación de escaños por circunscripción">
           El artículo 162 de la LOREG asigna los diputados de cada provincia en dos fases, con el
-          padrón de {source.padron.anio}. El decreto de convocatoria del 29N aplica ese reparto.
+          padrón de {source.padron.anio}. Es el reparto que se aplicó el 29N.
         </SectionHeading>
         <Grid>
           <Cell>

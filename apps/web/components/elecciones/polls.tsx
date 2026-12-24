@@ -1,5 +1,6 @@
-import { getElections, getPolls } from '../../lib/congreso/data';
+import { getElections, getHistory, getPolls } from '../../lib/congreso/data';
 import { decimal, longDate, toDay } from '../../lib/elecciones/format';
+import { pollResults } from '../../lib/elecciones/parties';
 import { Source } from '../congreso/common';
 import { PollChart, type ChartParty } from './poll-chart';
 import { PollTable } from './poll-table';
@@ -9,28 +10,28 @@ import { electionPages } from '../../lib/elecciones/pages';
 const percent = (n: number) => `${decimal(n)}\u00a0%`;
 const round = (v: number | null) => (v === null ? null : Math.round(v * 10) / 10);
 
-// «Las encuestas»: la media de hoy, la media día a día con cada encuesta y la tabla de todas.
+// «Las encuestas»: la media final frente al resultado, la media día a día con cada encuesta y la tabla de todas.
 // Estructura de Escaño Abierto.
 export async function Polls() {
-  const [polls, election] = await Promise.all([getPolls(), getElections()]);
+  const [polls, election, history] = await Promise.all([getPolls(), getElections(), getHistory()]);
+  const voted = history.elecciones.find((e) => e.fecha === polls.eleccion);
+  const results = voted ? pollResults(voted) : {};
   const { dias } = polls.media;
   const valid = polls.encuestas.filter((p) => !p.cis && !p.agregador);
-  // La media de cada partido el último día con dato, hace 30 días y en los últimos 90.
+  // La media de cada partido el último día con dato y en los últimos 90.
   const today = polls.partidos.flatMap((p) => {
     const m = polls.media.partidos[p.id]?.m ?? [];
     let last = m.length - 1;
     while (last > 0 && m[last] === null) last--;
     const now = m[last];
     if (now === null || now === undefined) return [];
-    return [{ ...p, now, before: m[last - 30] ?? null, spark: m.slice(-90) }];
+    return [{ ...p, now, spark: m.slice(-90) }];
   });
   today.sort((a, b) => b.now - a.now);
-  const [first, second] = today;
-  const latest = [...valid].sort((a, b) => b.fin.localeCompare(a.fin))[0];
   const recent = new Set(
     valid.filter((p) => toDay(polls.actualizado) - toDay(p.fin) <= 45).map((p) => p.empresa),
   ).size;
-  // El gráfico: los partidos que pasan del 1 % hoy, con su media y cada encuesta.
+  // El gráfico: los partidos que pasan del 1 % al final, con su media y cada encuesta.
   const shown = today.filter((p) => p.now >= 1);
   const parties: ChartParty[] = shown.map((p) => ({
     id: p.id,
@@ -38,22 +39,23 @@ export async function Polls() {
     color: p.color,
     m: (polls.media.partidos[p.id]?.m ?? []).map(round),
     s: (polls.media.partidos[p.id]?.s ?? []).map(round),
-    result: polls.resultado2023.v[p.id] ?? null,
+    before: polls.resultado2023.v[p.id] ?? null,
+    result: results[p.id]?.vote ?? null,
   }));
 
   return (
     <>
       <ReportIntro title={electionPages.encuestas.title}>
-        <p>Encuestas publicadas desde 2023 y media diaria de estimación de voto.</p>
+        <p>Lo que decían las encuestas entre 2023 y la víspera del 29N, y lo que se votó.</p>
       </ReportIntro>
       <section className="grid gap-6">
-        <SectionHeading title="Estimación de voto actual">
-          Media de la encuesta más reciente de cada empresa entre las {recent} de los últimos 45
-          días.
+        <SectionHeading title="Última media y resultado">
+          Media de la última encuesta de cada una de las {recent} empresas que publicaron en los 45
+          días anteriores a la votación. El PP incluye UPN-PP.
         </SectionHeading>
         <Grid>
           {today.slice(0, 6).map((p) => {
-            const d = p.before === null ? null : p.now - p.before;
+            const result = results[p.id]?.vote;
             const known = p.spark.flatMap((v, i) => (v === null ? [] : [[i, v] as const]));
             const lo = Math.min(...known.map(([, v]) => v));
             const hi = Math.max(...known.map(([, v]) => v));
@@ -74,11 +76,9 @@ export async function Polls() {
                       {percent(p.now)}
                     </b>
                     <span className="text-sm text-muted-foreground">
-                      {d === null
-                        ? 'sin dato de hace 30 días'
-                        : Math.abs(d) < 0.25
-                          ? 'sin variación en 30 días'
-                          : `${d > 0 ? '+' : '−'}${decimal(Math.abs(d))} puntos en 30 días`}
+                      {result === undefined
+                        ? 'en la víspera del 29N'
+                        : `en las encuestas; ${percent(result)} en las urnas`}
                     </span>
                   </p>
                   <svg
@@ -105,20 +105,12 @@ export async function Polls() {
             );
           })}
         </Grid>
-        {first && second && latest && (
-          <p className="m-0 max-w-[65ch] text-muted-foreground [&_b]:font-medium [&_b]:text-foreground">
-            Diferencia entre <b>{first.nombre}</b> y {second.nombre}:{' '}
-            {decimal(first.now - second.now)} puntos. Última encuesta: <b>{latest.empresa}</b> para{' '}
-            {latest.medio}, del {longDate(latest.fin)}. {polls.encuestas.length} encuestas desde
-            julio de 2023.
-          </p>
-        )}
       </section>
 
       <section className="mt-16 grid gap-6">
         <SectionHeading title="Evolución de la media diaria">
           Línea: media diaria. Área sombreada: dispersión entre encuestas. Puntos: encuestas
-          individuales.
+          individuales. Rombos: resultados de 2023 y del 29N.
         </SectionHeading>
         <Grid>
           <Cell>
@@ -151,9 +143,9 @@ export async function Polls() {
         <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
           La media usa la última encuesta de cada empresa en los 45 días anteriores. El peso de cada
           encuesta se reduce a la mitad cada dos semanas y aumenta con el tamaño de la muestra. Se
-          excluyen el CIS y los agregadores. Datos recopilados de Wikipedia hasta el{' '}
-          {longDate(polls.actualizado)}. Desde el 24 de noviembre la LOREG prohíbe publicar
-          encuestas electorales.
+          excluyen el CIS y los agregadores. {polls.encuestas.length} encuestas recopiladas de
+          Wikipedia hasta el {longDate(polls.actualizado)}. Las de la última semana se publicaron al
+          cerrar las urnas: la LOREG prohíbe difundir encuestas los cinco días anteriores.
         </p>
         <Source url={polls.fuente}>Fuente: Wikipedia</Source>
       </section>
