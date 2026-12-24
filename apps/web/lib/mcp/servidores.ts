@@ -1,3 +1,4 @@
+import { createAlicanteMcp } from '@reforma-digital/alicante';
 import { createAlsaMcp } from '@reforma-digital/alsa';
 import {
   createBceMcp,
@@ -45,6 +46,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   eurostat: createEurostatMcp(),
   bce: createBceMcp(),
   'banco-espana': createBancoEspanaMcp(),
+  alicante: createAlicanteMcp(),
 };
 
 /**
