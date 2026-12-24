@@ -1,0 +1,16 @@
+[
+  {
+    "id": "A",
+    "idServicio": "R",
+    "nombre": "SANCIONES",
+    "nombreValenciano": "SANCIONS",
+    "nombreIngles": "PENALTIES",
+    "descripcion": "SANCIONES",
+    "descripcionValenciano": "SANCIONS",
+    "descripcionIngles": "PENALTIES",
+    "maxCitas": 15,
+    "motivo": false,
+    "bono": false,
+    "colaRestringida": false
+  }
+]
