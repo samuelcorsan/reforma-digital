@@ -1,3 +1,4 @@
+import { Source } from '../congreso/common';
 import { getHistory, read } from '../../lib/congreso/data';
 import { accuracySchema } from '../../lib/congreso/schema';
 import { decimal, signed } from '../../lib/elecciones/format';
@@ -179,6 +180,16 @@ export async function Accuracy() {
             </p>
           </Cell>
         </Grid>
+        <div>
+          <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
+            De cada empresa cuenta su última encuesta. La media no incluye el CIS ni los
+            agregadores. En 2026, el resultado de Frente Amplio suma sus candidaturas de Aragón y
+            Canarias.
+          </p>
+          <Source url="https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Spanish_general_election">
+            Fuente: Wikipedia, CC BY-SA 4.0
+          </Source>
+        </div>
       </section>
     </>
   );

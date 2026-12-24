@@ -60,24 +60,6 @@ export const electionPages = {
     text: 'Comportamiento electoral por municipio según siete variables: tamaño, despoblación, edad, renta, territorio, cambio entre elecciones y peso del voto.',
     cta: 'Consultar el análisis',
   },
-  encuestas: {
-    short: 'Encuestas',
-    title: 'Encuestas del 29N',
-    text: 'Encuestas publicadas entre 2023 y el 29N, media diaria de estimación de voto y resultado.',
-    cta: 'Consultar las encuestas',
-  },
-  proyeccion: {
-    short: 'Proyección de escaños',
-    title: 'Proyección de escaños',
-    text: 'Escaños que estimaba la media de encuestas en la víspera del 29N, por provincia, frente al resultado.',
-    cta: 'Consultar la proyección',
-  },
-  mercados: {
-    short: 'Mercados de predicción',
-    title: 'Mercados de predicción',
-    text: 'Probabilidades de Polymarket antes del 29N sobre el ganador, la Presidencia del Gobierno y la fecha de salida de Pedro Sánchez.',
-    cta: 'Consultar los mercados',
-  },
   acierto: {
     short: 'Precisión de las encuestas',
     title: 'Precisión de las encuestas',
@@ -114,10 +96,9 @@ export type ElectionPage = keyof typeof electionPages;
 
 // Los grupos de la barra lateral.
 export const electionGroups: { name: string; icon: IconName; pages: ElectionPage[] }[] = [
-  { name: 'Resultados', icon: 'historia', pages: ['historico', 'metricas'] },
+  { name: 'Resultados', icon: 'historia', pages: ['historico', 'metricas', 'acierto'] },
   { name: 'Escaños', icon: 'escano', pages: ['350', 'escano'] },
   { name: 'Territorio', icon: 'mapa', pages: ['mapa', 'voto'] },
-  { name: 'Encuestas', icon: 'grafica', pages: ['acierto', 'encuestas', 'proyeccion', 'mercados'] },
   {
     name: 'Entrevistas',
     icon: 'microfono',

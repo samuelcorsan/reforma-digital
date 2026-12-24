@@ -513,7 +513,7 @@ export const projectionSchema = z.object({
   serie: z.array(z.tuple([date, z.record(z.string(), count)])),
 });
 
-export const marketsSchema = z.object({
+const marketsSchema = z.object({
   actualizado: date,
   veda: z.tuple([date, z.string()]),
   mercados: z.array(

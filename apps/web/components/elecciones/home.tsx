@@ -559,18 +559,18 @@ export async function ElectionsHome() {
           </>
         )}
         {accuracyCard}
-        {card(
-          'proyeccion',
-          6,
-          compared.length > 0 && (
+        {compared.length > 0 && (
+          <Cell span={6}>
             <Stat
               value={compared.reduce((sum, p) => sum + Math.max(0, p.seats - p.result.seats), 0)}
               caption="de los 350 escaños fueron a un partido distinto del que daba la media de las encuestas"
             />
-          ),
+            <p className="m-0 text-muted-foreground">
+              Los escaños de las encuestas salen de repartir la media de la víspera provincia a
+              provincia, con el método D'Hondt y el voto de 2023 como base.
+            </p>
+          </Cell>
         )}
-        {card('encuestas', 6)}
-        {card('mercados', 6)}
       </Chapter>
 
       <Chapter
