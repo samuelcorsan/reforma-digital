@@ -97,6 +97,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@reforma-digital/alicante':
+        specifier: workspace:*
+        version: link:../../packages/alicante
       '@reforma-digital/alsa':
         specifier: workspace:*
         version: link:../../packages/alsa
@@ -146,6 +149,15 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.2.7(@types/react@19.2.18)
+
+  packages/alicante:
+    dependencies:
+      '@reforma-digital/mcp':
+        specifier: workspace:*
+        version: link:../mcp
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.5
 
   packages/alsa:
     dependencies:

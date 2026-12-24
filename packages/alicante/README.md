@@ -1,0 +1,144 @@
+# @reforma-digital/alicante
+
+Servidor MCP de solo lectura del Ayuntamiento de Alicante: cita previa, catálogo de trámites,
+fichas de trámites, carpeta ciudadana, normativa municipal, normativa urbanística, noticias,
+agenda, tablón de anuncios y edictos y boletines oficiales, publicado por la web en
+`https://reforma-digital.es/mcp/alicante`. No es oficial: usa las webs públicas del Ayuntamiento
+como las usan sus propias páginas.
+
+Es un port a TypeScript de la parte de lectura de
+[alicante-cli](https://github.com/aam9063/alicante-cli) (MIT, ver `data/LICENSE-alicante-cli`), a
+partir del commit `d94f25c` (versión 0.2.0). Cada herramienta corresponde a un comando de
+`alicante`:
+
+| Herramienta         | Comando de alicante-cli          | Qué hace                                                                                 |
+| ------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| `servicios_cita`    | `alicante appointments services` | Gestiones del Ayuntamiento que se pueden pedir con cita en línea                         |
+| `huecos_cita`       | `alicante appointments slots`    | Horas libres de un día para una gestión                                                  |
+| `proximo_hueco`     | `alicante appointments next`     | Próximo hueco libre desde mañana                                                         |
+| `buscar_tramites`   | `alicante procedures search`     | Catálogo de trámites: busca por texto y área, con su ficha o su trámite online           |
+| `ver_tramite`       | `alicante procedures show`       | Ficha de un trámite: descripción, documentos, lugares y enlace online con handoff        |
+| `enlace_carpeta`    | `alicante access`                | Enlace de entrada a la carpeta ciudadana para una sección, con su handoff                |
+| `regs_list`         | `alicante regs list`             | Ordenanzas, reglamentos y ordenanzas fiscales con su tipo en dos niveles                 |
+| `regs_drafts`       | `alicante regs drafts`           | Proyectos de reglamentos y su fase de tramitación, con plazo y enlace                    |
+| `urban_regs_search` | `alicante urban`                 | Normativa urbanística: ordenanzas, instrucciones y criterios interpretativos             |
+| `news`              | `alicante news`                  | Noticias del Ayuntamiento con su entradilla y su fecha de publicación                    |
+| `events`            | `alicante events`                | Agenda municipal: eventos con su ventana, categoría, horas y descripción                 |
+| `notices_list`      | `alicante notices`               | Tablón de anuncios y edictos: municipales y de otros organismos, con su fecha            |
+| `bulletin_list`     | `alicante bulletin boe` / `dogv` | Anuncios del Ayuntamiento en el BOE o el DOGV: sumario o número diario con su referencia |
+
+Cada módulo de `src/` dice de qué fichero de alicante-cli viene. Diferencias deliberadas:
+
+- El contrato de salida va en español y con la forma del repo (`schema_version: 1`, `consulta`,
+  `meta`, la lista de resultados y `atribucion`), no con las claves inglesas ni los códigos de
+  salida de la CLI. `meta` lleva `consultado`, `edad_segundos`, `desde_cache`, `total`
+  (coincidencias antes del límite) y `aviso` cuando hay nota.
+- No hay `stale`: en la web no hay caché en disco que pueda servir un dato viejo como actual. La
+  única caché es la de memoria del proceso y `desde_cache` lo dice. `regs_list` y `regs_drafts`
+  aceptan `offline`: sirven solo la caché del proceso (aunque haya caducado) y fallan si no tiene
+  datos, sin tocar la red. `urban_regs_search` no admite `offline`, igual que su herramienta de
+  origen.
+- Solo lectura: la reserva y la cancelación (`appointments book`, `appointments cancel`) se quedan
+  fuera, igual que `watch_*`, `tramitar_*` y la consulta de una cita ya reservada
+  (`appointments show`), que pide documento. Para reservar o anular hay que ir a la web oficial de
+  cita previa.
+- El servidor tampoco abre el tramitador (`bpm.alicante.es`), ni sigue el enlace de identificación de
+  la carpeta ciudadana: los dos viajan como datos en el handoff. Una ficha cuyo enlace no está en las
+  webs que lee el servidor se responde desde la propia fila del catálogo, sin pedirla.
+- `auth` dice cómo se entra al trámite: `clave` si el enlace es del tramitador, `certificado` si la
+  ficha exige certificado y `ninguna` si la ficha no publica enlace online (presencial). Las filas
+  del catálogo que no son del tramitador salen con `auth: null`, porque no tienen ficha.
+- Los handoff de `ver_tramite` y `enlace_carpeta` omiten los campos de estado local que la CLI
+  rellenaba siempre igual (`alternatives` vacío, `clave_status: unknown` y `checked_at: null`): aquí
+  el handoff solo lleva `requerido`, `nivel`, `metodos`, `url` e `instrucciones`.
+- Los mensajes de error nombran los argumentos de la herramienta (`antes_de`, `desde`, `manana`,
+  `tarde`, `servicio`, `fecha`, `id`, `seccion`, `limite`), no las opciones ni los subcomandos de la
+  CLI (`--before`, `--morning`, `procedures search`…), que en un servidor MCP no existen.
+- `oficina` no viaja en los huecos porque la fuente solo da la hora.
+- `huecos_cita` comprueba que la gestión exista y rechaza fechas anteriores a hoy en Madrid; si la
+  fecha supera el horizonte de la gestión (`dias_anticipacion`), lo avisa en `meta.aviso`.
+- `proximo_hueco` empieza mañana y recorre como máximo 31 días por llamada; si no encuentra hueco,
+  el aviso dice hasta qué fecha ha mirado y con qué `desde` seguir. Si la gestión es
+  `solo_telefono`, avisa de que no se reserva en línea. No admite `refrescar`: los huecos se cachean
+  2 minutos. `servicios_cita` y `huecos_cita` sí conservan `refrescar`.
+- La caché en memoria es por URL y tiene tope (500 respuestas): el endpoint de cita previa es
+  público y la URL lleva la fecha que pida quien llama, así que sin tope crecería sin límite. El
+  catálogo y las fichas de trámites caducan a las 24 horas y la carpeta ciudadana a los 7 días;
+  `refrescar` en las tres herramientas ignora la caché y vuelve a consultar la fuente. El listado
+  de normativa y la página de urbanismo caducan a las 24 horas, y las iniciativas normativas a 1
+  hora; `refresh` (el nombre que conservan del contrato de origen) ignora la caché. El listado de
+  noticias caduca a los 15 minutos, la agenda a las 6 horas y el tablón de edictos a los 15
+  minutos.
+- Las tres herramientas de normativa conservan el nombre y los parámetros de `alicante-cli`
+  (`regs_list`, `regs_drafts`, `urban_regs_search`, y `area`, `kind`, `year`, `grep`, `limit`,
+  `refresh`, `offline`), con las descripciones en español del contrato de origen. El listado de
+  normas no publica fechas ni referencia del BOP: esos campos viajan como `null` y cada norma
+  lleva `publicacion_sin_verificar: true`; `year` filtra sin inventar fechas y lo advierte en
+  `meta.aviso`. `regs_search` y `reg_show` no están: leen el índice local que rellena
+  `alicante regs sync`, un comando de escritura que este servidor no ejecuta.
+- `news` y `events` conservan el nombre y los parámetros de `alicante-cli` (`since`, `until`,
+  `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del contrato de origen.
+  `news` recorre el listado una página por petición (32 filas por página, tope de 10 páginas) solo
+  hasta la profundidad que pide `limit`; `meta.aviso` dice cuántas páginas se leyeron de las que
+  anuncia el paginador y, cuando una página posterior no se puede leer, el recorrido se corta con
+  lo que ya había y lo advierte en lugar de dar el listado por terminado. El aviso nombra el
+  argumento `limit` de la herramienta, no la opción `--limit` de la CLI. `events` ordena por
+  fecha de inicio y deja al final los eventos que la página no fecha; un evento de varios días
+  entra en la ventana si se solapa con ella. Los campos de salida van en español: una noticia
+  lleva `id`, `titulo`, `entradilla`, `publicada_en` y `url`; un evento lleva `id`, `titulo`,
+  `categoria`, `empieza_en`, `termina_en`, `hora_inicio`, `hora_fin`, `descripcion` y `url`. La
+  fecha de publicación es el día que publica el portal a medianoche en Madrid y las horas de la
+  agenda se reproducen tal cual las escribe la fuente. El recorrido de páginas no espera los 10 s
+  de `Crawl-delay` que la CLI respeta entre página y página: el servidor lee páginas consecutivas
+  dentro del tiempo límite de una petición HTTP, una por petición y con el mismo tope de 10.
+- `notices_list` conserva el nombre y los parámetros de `alicante-cli` (`municipal`, `others`,
+  `since`, `until`, `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del
+  contrato de origen. Los edictos salen con `id`, `titulo`, `categoria` (`municipal` u
+  `otros_organismos`), `publicado_en`, `url`, `expediente` y `titulo_original`; el expediente
+  solo viaja cuando viene en el título (nunca se inventa) y la descripción del edicto se
+  descarta: los datos de terceros se muestran al vuelo y no se guardan más allá de la caché en
+  memoria del proceso. `meta.aviso` lleva el aviso de datos de terceros y `meta.publicado_en`
+  la fecha de la cabecera del feed. El feed se decodifica en la codificación que declara
+  (ISO-8859-1) y un feed que deja de encajar con la forma documentada responde que la web del
+  Ayuntamiento ha cambiado. `municipal` y `others` son excluyentes y `grep` es texto plano sobre
+  el título, sin expresiones regulares; `offline` sirve solo la caché del proceso (falla si está
+  vacía, sin tocar la red) y `refresh` la ignora.
+- `bulletin_list` conserva el nombre y los parámetros de `alicante-cli` (`bulletin`, `since`,
+  `grep`, `limit`, `refresh`, `offline`), con las descripciones en español del contrato de
+  origen. `bulletin` vale `boe` (por defecto), `dogv` o `bop`; `since` es el primer día del
+  recorrido, que acaba hoy en Madrid, y se acota a los 7 días más recientes (la API sirve un día
+  por petición) con el tope dicho en `meta.aviso`. `grep` es texto plano sobre el título, sin
+  expresiones regulares, y `limit` 0 no limita. Cada anuncio lleva `id`, `boletin` (`BOE`,
+  `DOGV` o `BOP`), `numero`, `fecha`, `emisor`, `titulo`, `tipo`, `url`, `pdf_url` y
+  `fuente_url` (el endpoint del día consultado). El BOE filtra por su catálogo de departamentos
+  (`Administración Local` o `Ayuntamiento de Alicante`) y por el título anclado a «del
+  Ayuntamiento de Alicante/Alacant»; el DOGV sirve la edición en castellano (`lang=es`) y solo
+  el organismo «Ayuntamiento de Alicante» del catálogo de la API; un día sin número del DOGV es
+  una lista vacía que el aviso cuenta, no un error. Solo viaja la referencia de cada anuncio:
+  el texto se lee en el boletín, y los anuncios se muestran al vuelo sin guardarse más allá de
+  la caché en memoria del proceso (6 h por día del BOE, 6 h por número del DOGV y 24 h el
+  catálogo del BOE); `offline` sirve solo la caché y falla si está vacía, y `refresh` la ignora.
+  `meta.aviso` dice el rango consultado, el tope cuando se aplicó, la cita de la fuente y la
+  regla de mostrar los anuncios al vuelo, y `atribucion` nombra al BOE o al DOGV con su licencia. Una respuesta con otra forma o
+  un documento truncado es «la web del Ayuntamiento ha cambiado», y si falla un día del
+  recorrido falla la respuesta entera, nunca una lista parcial. El BOP no se implementa: sus
+  referencias solo están en el índice local que rellena `alicante regs sync`, que este servidor no
+  ejecuta, igual que `regs_search` y `reg_show`; `bulletin` acepta `bop` pero responde ese motivo
+  sin tocar la red.
+
+## Qué queda por portar
+
+Quedan las demás herramientas de lectura de alicante-cli: transporte, vivienda, deportes y
+dinero.
+
+## Mantenerlo al día
+
+alicante-cli se sigue desde el submódulo `clis/alicante/upstream` (PR 374), donde vive la CLI con su
+propio README y su servidor MCP; este paquete es el port a TypeScript de su parte de lectura.
+Para traer un cambio de la CLI, compara su diff desde el commit `d94f25c` con el módulo equivalente
+de `src/` y actualiza ese commit aquí.
+
+## Despliegue
+
+Va dentro de la web, como Renfe. Como allí, hay que revisar en Vercel que una regla del cortafuegos
+deje pasar `/mcp/alicante` sin el desafío anti-bots, con límite de peticiones.
