@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/reec/upstream"]
+	path = clis/reec/upstream
+	url = https://github.com/AbrahamCete/reec-cli.git
+	branch = main
