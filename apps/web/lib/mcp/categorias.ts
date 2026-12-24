@@ -10,6 +10,7 @@ export const categories = {
   contratacion: { name: 'Contratación pública' },
   empresas: { name: 'Empresas' },
   cuentas: { name: 'Cuentas públicas' },
+  impuestos: { name: 'Impuestos' },
 } satisfies Record<string, { name: string }>;
 export type Category = keyof typeof categories;
 
