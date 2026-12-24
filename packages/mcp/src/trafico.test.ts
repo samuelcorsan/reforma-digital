@@ -147,6 +147,10 @@ describe('Tráfico DGT', () => {
     expect(mismaProvincia('Alacant/Alicante', 'alicante')).toBe(true);
     expect(mismaProvincia('Alacant/Alicante', 'Alacant')).toBe(true);
     expect(mismaProvincia('Álava', 'alava')).toBe(true);
+    expect(mismaProvincia('Gipuzkoa', 'Guipúzcoa')).toBe(true);
+    expect(mismaProvincia('Vizcaya', 'Bizkaia')).toBe(true);
+    expect(mismaProvincia('Gerona', 'Girona')).toBe(true);
+    expect(mismaProvincia('La Coruña', 'A Coruña')).toBe(true);
     expect(mismaProvincia('Madrid', 'Barcelona')).toBe(false);
   });
 
