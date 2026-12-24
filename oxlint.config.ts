@@ -1,8 +1,8 @@
 import { defineConfig } from 'oxlint';
 import antiSlop from 'ultracite/oxlint/anti-slop';
 
-// Network, persistence and dynamic-code APIs the extension bundle must never use.
-const extensionForbidden = [
+// Shared visual components stay independent of networking and storage.
+const designForbidden = [
   'fetch',
   'XMLHttpRequest',
   'WebSocket',
@@ -45,6 +45,8 @@ const effectSelector = {
 
 export default defineConfig({
   plugins: ['eslint', 'typescript', 'unicorn', 'react'],
+  // clis/ submodules are third-party trees, kept as their authors publish them.
+  ignorePatterns: ['clis/*/upstream/**'],
   // Enable only the reviewed rules; do not inherit the full correctness or anti-slop presets.
   // A rule is enabled once the repository has zero findings for it, and only as an error.
   categories: { correctness: 'off' },
@@ -145,11 +147,6 @@ export default defineConfig({
       },
     },
     {
-      // The lab form imitates an official portal, whose class names are not Tailwind's.
-      files: ['apps/playground/src/main.tsx'],
-      rules: { 'shadcn/no-unknown-classes': 'off', 'shadcn/no-restyle': 'off' },
-    },
-    {
       // Existing debt: these files predate the limit. Split them before adding to them; never add to this list.
       files: [
         'apps/web/components/elecciones/communication.tsx',
@@ -163,7 +160,6 @@ export default defineConfig({
       // Effects that do wrap something outside React: an observer, a listener, a timer or
       // animation frame, a request, focus. Add a file only for one of those.
       files: [
-        'apps/extension/src/popup.tsx',
         'apps/web/components/brand/logo-puzle.tsx',
         'apps/web/components/elecciones/could-be.tsx',
         'apps/web/components/elecciones/figures.tsx',
@@ -180,7 +176,6 @@ export default defineConfig({
         'apps/web/components/prompt-composer.tsx',
         'apps/web/components/route-focus.tsx',
         'packages/design/ui/sidebar.tsx',
-        'packages/react/src/index.tsx',
       ],
       rules: { 'eslint-js/no-restricted-syntax': ['error', ...slopSelectors] },
     },
@@ -226,12 +221,7 @@ export default defineConfig({
       },
     },
     {
-      // Code bundled into the extension (popup and content scripts). Tests do not ship.
-      files: [
-        'apps/extension/src/**/*.{ts,tsx}',
-        'packages/{bridge,react,runtime,design,registry}/**/*.{ts,tsx}',
-        'sites/*/src/**/*.{ts,tsx}',
-      ],
+      files: ['packages/design/**/*.{ts,tsx}'],
       excludeFiles: ['**/*.test.{ts,tsx}'],
       rules: {
         'eslint/no-eval': 'error',
@@ -239,7 +229,7 @@ export default defineConfig({
         // globalThis/self would allow computed access such as globalThis['fe' + 'tch'].
         'eslint/no-restricted-globals': [
           'error',
-          ...extensionForbidden,
+          ...designForbidden,
           'Function',
           'open',
           'globalThis',
@@ -247,7 +237,7 @@ export default defineConfig({
         ],
         'eslint/no-restricted-properties': [
           'error',
-          ...[...extensionForbidden, 'sendBeacon', 'cookie'].map((property) => ({ property })),
+          ...[...designForbidden, 'sendBeacon', 'cookie'].map((property) => ({ property })),
           { object: 'window', property: 'open' },
         ],
       },
