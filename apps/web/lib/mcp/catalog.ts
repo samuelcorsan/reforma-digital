@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import cimaEscena from './escenas/cima.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,22 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'cima',
+    name: 'CIMA (AEMPS)',
+    category: 'salud',
+    ambito: { tipo: 'estatal' },
+    // Sin logo que se lea a 36 px: una píldora (Lucide).
+    logo: { src: '/mcp/cima.svg' },
+    escena: cimaEscena,
+    summary:
+      'Los medicamentos autorizados en España: búsqueda por nombre o código ATC y ficha de cada uno con principios activos, condición de prescripción, genéricos, advertencia de conducción y enlaces al prospecto y la ficha técnica oficiales.',
+    examples: [
+      '¿El ibuprofeno necesita receta?',
+      '¿Qué genéricos hay del omeprazol y quién los comercializa?',
+      '¿Puedo conducir si tomo este medicamento?',
     ],
   },
 ];
