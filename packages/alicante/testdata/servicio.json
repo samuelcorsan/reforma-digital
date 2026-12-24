@@ -1,0 +1,18 @@
+[
+  {
+    "id": "R",
+    "nombre": "Tráfico",
+    "direccion": "C/ Capitán Dema 2",
+    "codigoPostal": "03012",
+    "email": "[[CORREO_OCULTO]]",
+    "telefono": "[[TELEFONO_OCULTO]]"
+  },
+  {
+    "id": "Y",
+    "nombre": "Servicios Sociales",
+    "direccion": ".",
+    "codigoPostal": ".    ",
+    "email": ".",
+    "telefono": "."
+  }
+]
