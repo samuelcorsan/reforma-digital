@@ -96,7 +96,7 @@ export async function People({
         <Filters action={href('organigrama')} query={query} />
         <div
           className={
-            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
           }
         >
           {found.rows.map(([id, cargo]) => (
@@ -217,6 +217,20 @@ export async function People({
                 ))}
               </Section>
             )}
+            {extra.bienes?.length ? (
+              <Section title="Declaración de bienes y rentas">
+                <ul className="list-none p-0 [&_li]:py-2 [&_li]:border-b [&_li]:border-b-border">
+                  {extra.bienes.map((b) => (
+                    <li key={`${b.expediente}-${b.pagina}`}>
+                      <a href={b.url} target="_blank" rel="noopener noreferrer">
+                        {b.tipo}
+                        {b.fecha ? ` · ${date(b.fecha)}` : ''} · Pág. {b.pagina}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            ) : null}
           </>
         )}
         <Section title="Cómo votó">
@@ -253,7 +267,7 @@ export async function People({
         <Hemicycle index={index} />
         <div
           className={
-            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 [@media(max-width:_800px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] [@media(max-width:_560px)]:[grid-template-columns:1fr]'
+            'grid [grid-template-columns:repeat(3,_minmax(0,_1fr))] gap-5 max-[800px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))] max-[560px]:[grid-template-columns:1fr]'
           }
         >
           {Object.entries(index.grupos)

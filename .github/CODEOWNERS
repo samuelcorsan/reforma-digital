@@ -1,6 +1,6 @@
 # Changes here need an owner's approval. The last matching line applies, so the risk sections
 # below override the area owners: they define what the CI enforces, what agents are told and
-# run, what the extension may do in official portals, and the database. Everything else
+# run, and the database. Everything else
 # relies on CI.
 
 # Congreso and ingestion
@@ -26,7 +26,6 @@
 tsconfig*.json @samuelcorsan
 /vitest.config.ts @samuelcorsan
 /playwright.config.ts @samuelcorsan
-/scripts/audit-bundle.mjs @samuelcorsan
 /scripts/check-workspaces.mjs @samuelcorsan
 
 # Agent rules, skills and hooks (hooks run on the machine of whoever opens the repo)
@@ -35,11 +34,7 @@ tsconfig*.json @samuelcorsan
 /.agents/ @samuelcorsan
 /.claude/ @samuelcorsan
 
-# Extension security boundary
-/apps/extension/ @samuelcorsan
-/packages/bridge/ @samuelcorsan
-/packages/runtime/ @samuelcorsan
-/scripts/build.mjs @samuelcorsan
+# Security
 /SECURITY.md @samuelcorsan
 
 # Database schema and migrations
