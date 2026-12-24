@@ -36,6 +36,12 @@ def _fechas(desde: date, hasta: date):
 
 
 def actualizar(desde: date, hasta: date, con_ia: bool) -> None:
+    try:  # el BOE es otra fuente: va antes, por si el Congreso no responde
+        boe.actualizar(avisar=lambda t: print("  " + t.strip()))
+    except Exception as e:
+        print(f"· BOE: no se ha podido actualizar ({e})")
+    _candidaturas_si_toca()
+
     print(f"· Votaciones del {desde} al {hasta}")
     for d in _fechas(desde, hasta):
         n = len(votaciones.actualizar_dia(d))
@@ -52,11 +58,6 @@ def actualizar(desde: date, hasta: date, con_ia: bool) -> None:
     print(f"· Preguntas escritas: {len(pr)}, {sum(p['estado'] == 'pendiente' for p in pr)} sin contestar")
     ag = agenda.actualizar()
     print(f"· Agenda: {len(ag['plenos'])} plenos convocados, {len(ag['comisiones'])} sesiones de comisión")
-    try:  # el BOE es otra fuente: si falla, el resto de la actualización sigue
-        boe.actualizar(avisar=lambda t: print("  " + t.strip()))
-    except Exception as e:
-        print(f"· BOE: no se ha podido actualizar ({e})")
-    _candidaturas_si_toca()
 
     mapa = votaciones.mapa_diputados()
     estado = diario.leer_estado()
