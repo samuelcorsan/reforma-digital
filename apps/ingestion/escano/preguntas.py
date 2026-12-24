@@ -75,7 +75,7 @@ def pagina(sesion: requests.Session, n: int, filtros: dict) -> list[dict]:
             return [leer(f) for f in filas if str(f.get("id_iniciativa", "")).startswith("184/")]
         except (requests.RequestException, ValueError):
             time.sleep(2 ** intento * 2)
-    raise RuntimeError(f"No se pudo leer la página {n} de preguntas ({filtros})")
+    raise requests.RequestException(f"No se pudo leer la página {n} de preguntas ({filtros})")
 
 
 def recorrer(sesion: requests.Session, filtros: dict, pausa: float) -> list[dict]:
