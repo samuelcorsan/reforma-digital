@@ -5,6 +5,8 @@ test-results
 playwright-report
 package-lock.json
 .cache
+# Respuestas capturadas de las webs de guardias (packages/farmacias): se conservan tal cual
+packages/farmacias/testdata/
 .astro
 # Foto de los presupuestos generada por packages/mcp/scripts/presupuestos.ts (22 MB en una línea por año)
 packages/mcp/data/presupuestos/
