@@ -4,6 +4,7 @@ export const categories = {
   normativa: { name: 'Normativa' },
   estadistica: { name: 'Estadística' },
   'administracion-local': { name: 'Administración local' },
+  tramites: { name: 'Trámites' },
   consumo: { name: 'Consumo' },
   ayudas: { name: 'Ayudas públicas' },
   vivienda: { name: 'Vivienda' },

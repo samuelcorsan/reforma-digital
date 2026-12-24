@@ -3,6 +3,7 @@ import type { Ambito, Category } from './categorias';
 import { mensajeRpc } from './rpc';
 import { handlers } from './servidores';
 import bancoEspanaEscena from './escenas/banco-espana.png';
+import gencatEscena from './escenas/gencat.png';
 import bceEscena from './escenas/bce.png';
 import cnmvEscena from './escenas/cnmv.png';
 import congresoEscena from './escenas/congreso.png';
@@ -361,6 +362,21 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'gencat',
+    name: 'Trámites de la Generalitat',
+    category: 'tramites',
+    ambito: { tipo: 'autonomico', territorio: 'Cataluña' },
+    logo: { src: '/organismos/gencat.svg' },
+    escena: gencatEscena,
+    summary:
+      'Los trámites de la Generalitat de Catalunya: ayudas, becas, carnés, licencias y registros, con sus requisitos, documentación, tasas, plazos y dónde se hacen.',
+    examples: [
+      '¿Qué necesito para renovar el título de familia numerosa en Cataluña?',
+      '¿Qué ayudas de la Generalitat para empresas están abiertas ahora?',
+      '¿Cómo saco la licencia de pesca en Cataluña?',
     ],
   },
 ];
