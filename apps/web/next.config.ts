@@ -36,6 +36,12 @@ const config: NextConfig = {
       { source: '/propuesta', destination: '/#iniciativa', permanent: true },
       { source: '/congreso/elecciones/calendario', destination: '/elecciones', permanent: true },
       { source: '/congreso/elecciones/:path*', destination: '/elecciones/:path*', permanent: true },
+      // Las encuestas de antes del 29N: queda cuánto acertaron.
+      {
+        source: '/elecciones/:page(encuestas|proyeccion|mercados)',
+        destination: '/elecciones/acierto',
+        permanent: true,
+      },
       // La documentación vive en /developers. Solo /api exacto: /api/congreso sigue siendo la API.
       { source: '/api', destination: '/developers/api', permanent: true },
       { source: '/mcp', destination: '/developers/mcp', permanent: true },

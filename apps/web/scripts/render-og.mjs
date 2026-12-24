@@ -52,9 +52,9 @@ const pages = [
     slug: 'elecciones',
     escena: 'horizonte',
     etiqueta: 'Elecciones generales · 29N',
-    titular: 'Todo lo que hay que saber antes del 29N.',
+    titular: 'Los resultados del 29N, provincia a provincia.',
     texto:
-      'Lo que deja la legislatura, cómo se reparten los 350 escaños, cuarenta y nueve años de elecciones y las encuestas.',
+      'El reparto de los 350 escaños, cuarenta y nueve años de elecciones y cuánto acertaron las encuestas.',
   },
   {
     slug: 'entrevistas',

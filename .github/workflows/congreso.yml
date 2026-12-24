@@ -2,7 +2,6 @@ name: Actualizar los datos del Congreso
 on:
   schedule:
     - cron: '17 5 * * 1-6'
-    - cron: '40 6,19 * * *'
   workflow_dispatch:
     inputs:
       command:
@@ -30,7 +29,7 @@ jobs:
     # Los secretos van solo en los pasos que los usan, no durante las instalaciones.
     env:
       NAN_MODEL: ${{ vars.NAN_MODEL || 'deepseek-v4-flash' }}
-      COMMAND: ${{ inputs.command || (github.event.schedule == '17 5 * * 1-6' && 'update' || 'polls') }}
+      COMMAND: ${{ inputs.command || 'update' }}
       LIMIT: ${{ inputs.limit || '100' }}
       SINCE: ${{ inputs.since }}
     steps:

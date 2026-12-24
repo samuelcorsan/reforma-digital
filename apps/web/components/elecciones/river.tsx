@@ -49,9 +49,9 @@ export function River({
 
   const t0 = time(E[0]?.start ?? '1977-06-15');
   const t1 = time(E.at(-1)?.end ?? '2026-10-06');
-  const xs = [...E.map((e) => e.start), E.at(-1)?.end ?? ''].map(
-    (t) => m.l + ((time(t) - t0) / (t1 - t0)) * (W - m.l - m.r),
-  );
+  // La legislatura en curso, recién empezada, tiene un ancho mínimo para que se vea.
+  const right0 = W - m.r - (narrow ? 14 : 28);
+  const xs = [...E.map((e) => m.l + ((time(e.start) - t0) / (t1 - t0)) * (right0 - m.l)), W - m.r];
   const top = mode === 'seats' ? 350 : 100;
   const y = (v: number) => m.t + (1 - v / top) * (H - m.t - m.b);
   const value = (j: number, f: string) => {

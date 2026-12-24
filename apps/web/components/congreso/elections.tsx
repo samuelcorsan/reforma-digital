@@ -11,19 +11,14 @@ import { Card, CardContent } from '@reforma-digital/design/ui/card';
 import { mapSchema } from '../../lib/congreso/schema';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { getPolls, getGeography, read, slug } from '../../lib/congreso/data';
+import { getGeography, read, slug } from '../../lib/congreso/data';
 import { municipalities } from '../../lib/congreso/queries';
-import { pollsHidden } from '../../lib/congreso/polls';
 import { Intro, Stats, Source, Filters, Pagination, href, number } from './common';
 import { ElectionContext } from './election-context';
-import { ReportIntro } from '../elecciones/report';
 import { The350 } from '../elecciones/the-350';
 import { Election } from '../elecciones/election';
 import { ElectionHistory } from '../elecciones/history';
 import { Accuracy } from '../elecciones/accuracy';
-import { Markets } from '../elecciones/markets';
-import { Polls } from '../elecciones/polls';
-import { Projection } from '../elecciones/projection';
 import { SeatPrice } from '../elecciones/seat-price';
 
 export async function Geography({
@@ -188,20 +183,7 @@ export async function Elections({
   const selected = detail ?? '';
   if (['caducan', 'legislatura', 'repite', 'metricas', 'mapa', 'voto'].includes(selected))
     return <ElectionContext detail={selected} query={query} page={page} />;
-  if (['encuestas', 'proyeccion', 'mercados', 'acierto'].includes(selected)) {
-    const polls = await getPolls();
-    if (pollsHidden(polls.veda))
-      return (
-        <>
-          <ReportIntro title="Encuestas temporalmente ocultas" />
-          <p>La publicación está restringida durante el periodo indicado en la fuente.</p>
-        </>
-      );
-    if (selected === 'proyeccion') return <Projection />;
-    if (selected === 'mercados') return <Markets />;
-    if (selected === 'acierto') return <Accuracy />;
-    return <Polls />;
-  }
+  if (selected === 'acierto') return <Accuracy />;
   if (selected === '350') return <The350 />;
   if (selected === 'historico') return <ElectionHistory election={electionId} />;
   if (/^\d{6}$/.test(selected)) return <Election id={selected} />;

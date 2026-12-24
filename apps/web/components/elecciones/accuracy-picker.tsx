@@ -24,7 +24,7 @@ export type AccuracyElection = {
 const worst = (e: AccuracyElection) =>
   [...e.parties].sort((a, b) => Math.abs(b.average - b.result) - Math.abs(a.average - a.result))[0];
 
-// Las cinco elecciones, a elegir; para la elegida, cada partido con la media de las encuestas
+// Las elecciones, a elegir; para la elegida, cada partido con la media de las encuestas
 // (círculo hueco), lo que votó la gente (lleno) y la última encuesta de cada empresa (puntos).
 export function AccuracyPicker({ elections }: { elections: AccuracyElection[] }) {
   const [chosen, setChosen] = useState(elections[0]?.id ?? '');

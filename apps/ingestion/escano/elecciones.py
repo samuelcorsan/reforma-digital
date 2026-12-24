@@ -67,11 +67,12 @@ def _fichas_diputados() -> dict:
 
 
 def escanos_cambian() -> list[list]:
-    """Provincias cuyo número de diputados cambia respecto a las últimas generales: [código, antes, ahora]."""
+    """Provincias cuyo número de diputados cambia respecto a las generales anteriores: [código, antes, ahora]."""
     ruta = CARPETA / "historico.json"
     if not ruta.exists():
         return []
-    antes = {c: p["e"] for c, p in json.loads(ruta.read_text())["elecciones"][-1]["prov"].items()}
+    anterior = [e for e in json.loads(ruta.read_text())["elecciones"] if e["fecha"] < VOTACION.isoformat()][-1]
+    antes = {c: p["e"] for c, p in anterior["prov"].items()}
     return [[c, antes[c], n] for c, n in ESCANOS.items() if c in antes and antes[c] != n]
 
 

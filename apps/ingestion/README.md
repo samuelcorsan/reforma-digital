@@ -50,7 +50,7 @@ pnpm --filter @reforma-digital/web dev
 
 ## Actualización y recuperación
 
-`.github/workflows/congreso.yml` ejecuta `update` de lunes a sábado a las 05:17 UTC y `polls` a las 06:40 y 19:40 UTC. Configura `CONGRESS_INGESTION_ENABLED=true` como variable del repositorio **después** del bootstrap y de configurar los secretos. Las ejecuciones manuales están disponibles antes. No hace commits, pushes ni redeploys.
+`.github/workflows/congreso.yml` ejecuta `update` de lunes a sábado a las 05:17 UTC. Las encuestas del 29N están cerradas en la víspera de la votación: `polls` solo se lanza a mano, para volver a leerlas. Configura `CONGRESS_INGESTION_ENABLED=true` como variable del repositorio **después** del bootstrap y de configurar los secretos. Las ejecuciones manuales están disponibles antes. No hace commits, pushes ni redeploys.
 
 Cada ejecución restaura el checkpoint privado, recoge datos, valida los conjuntos y publica dentro de una transacción. Un bloqueo de Postgres y la concurrencia del workflow impiden escritores simultáneos. Si falla la recogida o la inferencia, conserva el checkpoint para reanudar y mantiene el snapshot público anterior. Una publicación fallida revierte todas las tablas. El timestamp del snapshot no indica que todas las fuentes estén actualizadas: se conservan sus fechas propias.
 
@@ -65,7 +65,7 @@ El reanálisis es acotado y reanudable:
 
 También se mantienen `geography`, `elections`, `promises` y `reparse`. Los comandos de adquisición individuales siguen disponibles con `python -m escano` desde `apps/ingestion`; para publicarlos con persistencia usa el runner. El bootstrap conserva elecciones, geografía, normalización y promesas previas aunque no llames a un modelo. El juego «¿Quién lo dijo?» está retirado: al archivar o publicar se eliminan sus archivos históricos (`retos.json` y `explora-retos.json`); la publicación también retira el conjunto antiguo de Postgres. Las citas de Explora se conservan.
 
-La política de encuestas importada se aplica tanto en UI como en API; la descarga completa se bloquea durante esa ventana porque contiene encuestas. El recolector deja de actualizarlas desde el inicio de la ventana, como upstream. Al cambiar de convocatoria/legislatura hay que actualizar las constantes de los módulos correspondientes, revisar los parsers y hacer una migración deliberada; no se infiere una legislatura nueva automáticamente.
+La política de encuestas importada se aplica en la API; la descarga completa se bloquea durante esa ventana porque contiene encuestas. Al cambiar de convocatoria/legislatura hay que actualizar las constantes de los módulos correspondientes, revisar los parsers y hacer una migración deliberada; no se infiere una legislatura nueva automáticamente.
 
 Los objetos originales se conservan. Se conservan las siete publicaciones más recientes y el checkpoint de recuperación; el runner elimina snapshots antiguos al publicar. Los originales se conservan por hash con su historial en el manifiesto. Configura el presupuesto de Blob según el histórico y el tráfico. El volumen de una descarga completa crece con el histórico y el coste depende de almacenamiento y transferencia, no del número de ficheros en Git.
 

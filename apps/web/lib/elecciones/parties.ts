@@ -4,6 +4,7 @@
 const shorts: [RegExp, string][] = [
   [/^FA\b|^FRENTE AMPLIO/, 'FA'],
   [/^ADELANTE ANDALUCIA/, 'Adelante Andalucía'],
+  [/^NC-BC/, 'NC-BC'],
   [/SUMAR/, 'Sumar'],
   [/^(EN COMU|ECP)/, 'En Comú'],
   [/^EN MAREA/, 'En Marea'],
@@ -12,6 +13,7 @@ const shorts: [RegExp, string][] = [
   [/^PCE|^PSUC/, 'PCE'],
   [/^(MAS PAIS|MES COMPROM)/, 'Más País'],
   [/^COMPROMIS/, 'Compromís'],
+  [/^ARAMES/, 'Ara Més'],
   [/^PSC/, 'PSC'],
   [/PSOE|^P\.S\.O\.E/, 'PSOE'],
   [/^AP\b|^AP-/, 'AP'],
@@ -54,3 +56,38 @@ const brands: Record<string, string> = {
   'En Marea': 'Podemos',
 };
 export const brand = (short: string) => brands[short] ?? short;
+
+// Los partidos con nombre propio en las encuestas (su `id` en ellas). El PP incluye UPN-PP, y Frente
+// Amplio, sus candidaturas de Aragón y Canarias, como en las encuestas.
+const polled: Record<string, string> = {
+  PP: 'PP',
+  'UPN-PP': 'PP',
+  PSOE: 'PSOE',
+  Vox: 'VOX',
+  FA: 'SUMAR',
+  'Ara Més': 'SUMAR',
+  'NC-BC': 'SUMAR',
+  SALF: 'SALF',
+  ERC: 'ERC',
+  Junts: 'JUNTS',
+  Bildu: 'BILDU',
+  PNV: 'PNV',
+  BNG: 'BNG',
+  CC: 'CC',
+  'Adelante Andalucía': 'AA',
+};
+// El resultado (en % de votos válidos y en escaños) de cada partido de las encuestas.
+export function pollResults(e: {
+  validos: number;
+  partidos: [string, string, string, number, number][];
+}) {
+  const results: Record<string, { vote: number; seats: number }> = {};
+  for (const [siglas, , , votes, seats] of e.partidos) {
+    const id = polled[shortParty(siglas)];
+    if (!id) continue;
+    const r = (results[id] ??= { vote: 0, seats: 0 });
+    r.vote += (votes / e.validos) * 100;
+    r.seats += seats;
+  }
+  return results;
+}

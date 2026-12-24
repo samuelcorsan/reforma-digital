@@ -9,9 +9,6 @@ export const decimal = (n: number, digits = 1) =>
 export const percent = (share: number, digits = 1) => `${decimal(share * 100, digits)}\u00a0%`;
 // «+1,2», «−0,4» o «±0,0».
 export const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${decimal(Math.abs(n))}`;
-// Lo probable que es algo, sin decir nunca 0 ni 100 %.
-export const chance = (p: number) =>
-  p >= 0.995 ? '> 99\u00a0%' : p <= 0.005 ? '< 1\u00a0%' : `${Math.round(p * 100)}\u00a0%`;
 
 // «04:05» o «1:02:03»: un segundo de un vídeo.
 export function minute(second: number) {
@@ -74,3 +71,6 @@ export const electionLabel = (all: { fecha: string }[], fecha: string) =>
   all.filter((x) => x.fecha.slice(0, 4) === fecha.slice(0, 4)).length > 1
     ? `${fecha.slice(0, 4)} ${shortMonth.format(new Date(`${fecha}T00:00:00Z`))}`
     : fecha.slice(0, 4);
+// Un cambio, con «=» si no hay: puntos (`digits` 1) o escaños (0).
+export const change = (n: number, digits = 0) =>
+  n ? `${n > 0 ? '+' : '−'}${decimal(Math.abs(n), digits)}` : '=';

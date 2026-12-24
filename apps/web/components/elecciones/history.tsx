@@ -11,6 +11,7 @@ import { Hemicycle, ProvinceSection } from './province-section';
 import { ProvinceTable } from './province-table';
 import { Cell, Grid, Legend, ReportIntro, SectionHeading, Stat } from './report';
 import { River, type RiverElection } from './river';
+import { SeatBars } from './seat-bars';
 import { Tips } from './tips';
 import { Years } from './years';
 
@@ -28,8 +29,7 @@ const milestones: [string, string][] = [
 // cada una en cada elección y la tabla de circunscripciones. Estructura de Escaño Abierto.
 export async function ElectionHistory({ election }: { election?: string }) {
   const [data, geography] = await Promise.all([electionData(election), getGeography()]);
-  const { history, E, k, e, color, label, codes, name, provinceHref, winners, topName, provinces } =
-    data;
+  const { history, E, k, e, label, codes, name, provinceHref, winners, topName, provinces } = data;
   const yearHref = (x: (typeof E)[number]) => `${electionsHref('historico')}?eleccion=${x.id}`;
 
   const { withSeats, largest, majority, president } = data;
@@ -87,42 +87,7 @@ export async function ElectionHistory({ election }: { election?: string }) {
               caption={`mayoría absoluta${majority && largest ? ` (${shortParty(largest[0])})` : ''}`}
             />
           </div>
-          <ul className="relative m-0 grid list-none gap-1.5 p-0 text-sm">
-            {withSeats.slice(0, 7).map(([s, full, f, v, n]) => (
-              <li
-                key={s}
-                title={full}
-                className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_2.5rem_3.5rem] items-center gap-2"
-              >
-                <span className="font-medium break-words">{shortParty(s)}</span>
-                <span className="relative h-3 rounded-xs bg-muted">
-                  <i
-                    className="absolute inset-y-0 left-0 block rounded-xs w-(--w) bg-(--bg)"
-                    style={{ '--w': `${(n / 350) * 100}%`, '--bg': color(f) }}
-                  />
-                  <i
-                    className="absolute -inset-y-1 block w-px border-l border-dashed border-foreground left-(--left)"
-                    style={{ '--left': `${(176 / 350) * 100}%` }}
-                  />
-                </span>
-                <b className="text-right font-mono font-medium tabular-nums">{n}</b>
-                <span className="text-right font-mono text-muted-foreground tabular-nums">
-                  {percent(v / e.validos)}
-                </span>
-              </li>
-            ))}
-            <li className="grid grid-cols-[minmax(0,5.5rem)_minmax(0,1fr)_2.5rem_3.5rem] gap-2">
-              <span />
-              <span className="relative h-5">
-                <span
-                  className="absolute -translate-x-1/2 font-mono text-sm whitespace-nowrap text-muted-foreground left-(--left)"
-                  style={{ '--left': `${(176 / 350) * 100}%` }}
-                >
-                  176 · mayoría absoluta
-                </span>
-              </span>
-            </li>
-          </ul>
+          <SeatBars data={data} limit={7} />
           <ButtonLink
             render={<Link href={electionsHref(e.id)} />}
             variant="outline"
@@ -136,8 +101,8 @@ export async function ElectionHistory({ election }: { election?: string }) {
 
       <section className="mt-16 grid gap-6">
         <SectionHeading title="Composición del Congreso por legislatura">
-          De 1977 a la disolución de {E.at(-1)?.hasta.slice(0, 4)}, con el nombre de la candidatura
-          más votada de cada familia en cada elección.
+          De {E[0]?.fecha.slice(0, 4)} a {E.at(-1)?.fecha.slice(0, 4)}, con el nombre de la
+          candidatura más votada de cada familia en cada elección.
         </SectionHeading>
         <Grid>
           <Cell>
@@ -267,8 +232,9 @@ export async function ElectionHistory({ election }: { election?: string }) {
         <p className="m-0 max-w-[65ch] text-sm text-muted-foreground">
           Fuente: Ministerio del Interior, resultados oficiales de las elecciones al Congreso. Las
           candidaturas se agrupan con su cabecera nacional y cada una se asigna a una familia con
-          reglas fijas, iguales para las {E.length} elecciones. Votos válidos en {label(e)}:{' '}
-          {thousands(e.validos)}.
+          reglas fijas, iguales para las {E.length} elecciones. Votos válidos en {label(e)}
+          {e.sin_cera && ', sin el voto de los residentes en el extranjero'}: {thousands(e.validos)}
+          .
         </p>
       </section>
     </>

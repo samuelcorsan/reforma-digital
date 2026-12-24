@@ -304,6 +304,9 @@ export const historySchema = z.object({
         pedersen: z.number().optional(),
         sin_escano: count,
       }),
+      // Solo si los votos son los de la noche electoral, sin los residentes en el extranjero: la
+      // participación de la elección anterior contada igual.
+      sin_cera: z.object({ participacion_anterior: z.number().min(0).max(1) }).optional(),
     }),
   ),
 });
@@ -510,7 +513,7 @@ export const projectionSchema = z.object({
   serie: z.array(z.tuple([date, z.record(z.string(), count)])),
 });
 
-export const marketsSchema = z.object({
+const marketsSchema = z.object({
   actualizado: date,
   veda: z.tuple([date, z.string()]),
   mercados: z.array(
@@ -570,11 +573,6 @@ export const accuracySchema = z.object({
       elecciones: z.array(z.object({ id: z.string(), mae: z.number() })),
     }),
   ),
-  // La proyección de hoy corregida con el error de cada elección.
-  escenarios: z.record(
-    z.string(),
-    z.object({ escanos: z.record(z.string(), count), ppvox: count }),
-  ),
 });
 
 // El viaje de cada proyecto y proposición de ley de la legislatura: las fechas de cada etapa
@@ -625,7 +623,7 @@ export const mapSchema = z.object({
   ),
 });
 
-export const electionResultsSchema = z.object({
+const electionResultsSchema = z.object({
   id: z.string(),
   fecha: date,
   fuente: z.string(),

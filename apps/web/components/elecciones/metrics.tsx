@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { getHistory } from '../../lib/congreso/data';
-import { electionLabel, longDate, time } from '../../lib/elecciones/format';
+import { electionLabel, longDate, percent, time } from '../../lib/elecciones/format';
 import { electionsHref, electionPages } from '../../lib/elecciones/pages';
 import { Cell, Grid, Heading, ReportIntro } from './report';
 import { Trend, type TrendPoint } from './trend';
@@ -30,6 +30,7 @@ function Card({
 export async function Metrics() {
   const history = await getHistory();
   const E = history.elecciones;
+  const last = E.at(-1);
   const color = Object.fromEntries(history.familias.map((f) => [f.id, f.color]));
   const points: TrendPoint[] = E.map((e) => ({
     id: e.id,
@@ -67,6 +68,8 @@ export async function Metrics() {
           }
         >
           Votantes sobre el censo, incluido el voto desde el extranjero.
+          {last?.sin_cera &&
+            ` En ${last.fecha.slice(0, 4)}, sin ese voto; contada igual, la elección anterior fue del ${percent(last.sin_cera.participacion_anterior)}.`}
         </Card>
         <Card
           title="Escaños de la fuerza más votada"

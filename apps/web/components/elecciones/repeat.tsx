@@ -1,36 +1,17 @@
-import { deputyName, getElections, getIndex, read, slug } from '../../lib/congreso/data';
+import { deputyName, getIndex, read, slug } from '../../lib/congreso/data';
 import { balanceSchema } from '../../lib/congreso/schema';
-import { shortDate, thousands, toDay } from '../../lib/elecciones/format';
-import { Empty, href } from '../congreso/common';
+import { shortDate, thousands } from '../../lib/elecciones/format';
+import { href } from '../congreso/common';
 import { Relevos, type Departure, type RelevoSeat } from './relevos';
-import { Cell, Grid, ReportIntro, SectionHeading } from './report';
+import { Grid, ReportIntro } from './report';
 import { electionPages } from '../../lib/elecciones/pages';
 
-const longDate = new Intl.DateTimeFormat('es-ES', {
-  day: 'numeric',
-  month: 'long',
-  timeZone: 'UTC',
-});
-const dateOf = (iso: string) => new Date(`${iso}T00:00:00Z`);
-
-// «¿Repite?»: hasta que se publiquen las listas, cuánto falta y los relevos de la legislatura
-// (quién dejó el escaño y quién entró por la lista). Estructura de Escaño Abierto.
+// Los relevos de la XV legislatura: quién dejó el escaño y quién entró por la lista. Estructura de Escaño Abierto.
 export async function Repeat() {
-  const [election, source, index] = await Promise.all([
-    getElections(),
+  const [source, index] = await Promise.all([
     read('elecciones/elecciones.json', balanceSchema),
     getIndex(),
   ]);
-  const today = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Europe/Madrid',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(new Date());
-  const lists = election.calendario.find((m) => m.hito.startsWith('Listas presentadas'));
-  const proclaimed = election.calendario.find((m) => m.hito.startsWith('Proclamación'));
-  const left = lists ? toDay(lists.fecha) - toDay(today) : 0;
-
   // Cada escaño con la cadena de quienes lo ocuparon: se siguen los relevos hasta quien lo ocupa hoy.
   const byName = new Map(index.diputados.map((d) => [d.nombre, d]));
   const next = new Map(source.relevos.salidas.map(([out, entry]) => [out, entry]));
@@ -70,7 +51,7 @@ export async function Repeat() {
       changed: chain.length > 1,
       title: `${current?.provincia ?? ''} · ${group?.nombre ?? current?.grupo ?? ''}`,
       chain: chain
-        .map((p) => `${deputyName(p.name)} (${when(p.from)} – ${p.to ? when(p.to) : 'hoy'})`)
+        .map((p) => `${deputyName(p.name)} (${when(p.from)} – ${p.to ? when(p.to) : 'disolución'})`)
         .join(' → '),
       href: href(`diputado/${slug(current?.nombre ?? '')}`),
     };
@@ -108,57 +89,14 @@ export async function Repeat() {
     <>
       <ReportIntro title={electionPages.repite.title}>
         <p>
-          Diputados de la XV legislatura incluidos en las candidaturas, con su puesto y su
-          circunscripción.
+          {thousands(source.relevos.personas)} personas ocuparon los 350 escaños.{' '}
+          {source.relevos.salidas.length} diputados causaron baja y les sustituyó el siguiente
+          candidato de su lista.
         </p>
       </ReportIntro>
       <Grid>
-        {source.hay.candidaturas ? (
-          <Cell>
-            <Empty>
-              Las candidaturas están disponibles en los conjuntos de datos públicos de la
-              convocatoria.
-            </Empty>
-          </Cell>
-        ) : (
-          <Cell className="sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-center sm:gap-8">
-            <p className="m-0 grid gap-1">
-              <b className="font-heading text-6xl leading-none font-normal tabular-nums">
-                {left > 0 ? left : lists ? shortDate(lists.fecha) : '—'}
-              </b>
-              <span className="text-sm text-muted-foreground">
-                {left > 1
-                  ? 'días para la publicación de las candidaturas'
-                  : left === 1
-                    ? 'día para la publicación de las candidaturas'
-                    : 'publicación de las candidaturas en el BOE'}
-              </span>
-            </p>
-            <div className="grid gap-2">
-              <h2 className="m-0 font-heading text-2xl leading-tight font-normal">
-                Candidaturas pendientes de publicación
-              </h2>
-              <p className="m-0 max-w-[75ch] text-muted-foreground [&_b]:font-medium [&_b]:text-foreground">
-                Las candidaturas presentadas se publican en el BOE el{' '}
-                <b>{lists ? longDate.format(dateOf(lists.fecha)) : '—'}</b>; las Juntas Electorales
-                las proclaman el{' '}
-                <b>{proclaimed ? longDate.format(dateOf(proclaimed.fecha)) : '—'}</b> y el BOE las
-                publica al día siguiente.
-              </p>
-            </div>
-          </Cell>
-        )}
+        <Relevos seats={seats} box={box} departures={departures} span={span} />
       </Grid>
-      <section className="mt-16 grid gap-6">
-        <SectionHeading title="Relevos durante la legislatura">
-          {thousands(source.relevos.personas)} personas han ocupado los 350 escaños de la XV
-          legislatura. {source.relevos.salidas.length} diputados causaron baja y les sustituyó el
-          siguiente candidato de su lista.
-        </SectionHeading>
-        <Grid>
-          <Relevos seats={seats} box={box} departures={departures} span={span} />
-        </Grid>
-      </section>
     </>
   );
 }

@@ -169,11 +169,7 @@ export function Reparto({
           </svg>
         </Tips>
         <div className="grid content-start gap-5" aria-live="polite">
-          <Label>
-            {e.long}
-            {Object.values(e.prov).every((p) => !Object.keys(p.fam).length) &&
-              ' · pendiente de votación'}
-          </Label>
+          <Label>{e.long}</Label>
           {previous && (
             <div className="grid gap-2">
               <h3 className="m-0 font-heading text-xl font-normal">Respecto a {previous.short}</h3>

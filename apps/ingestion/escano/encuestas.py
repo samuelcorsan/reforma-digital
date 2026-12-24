@@ -1,18 +1,13 @@
-"""Encuestas, proyección y mercados para las generales del 29N.
+"""Encuestas y proyección de las generales del 29N, cerradas en la víspera de la votación.
 
 - `encuestas.json`: las encuestas publicadas desde las generales de 2023 (la tabla «Voting intention estimates» de
   Wikipedia, que recoge la estimación de voto y de escaños de cada encuestadora) y la media de todas ellas día a día.
-- `proyeccion.json`: los escaños que salen de esa media (proyeccion.py): la proyección central, las simulaciones y
+- `proyeccion.json`: los escaños que salían de esa media (proyeccion.py): la proyección central, las simulaciones y
   la central semana a semana.
-- `mercados.json`: lo que apuestan en Polymarket (quién gana, quién preside, cuándo se va Sánchez), hoy y día a día.
-- `aciertos.json`: cuánto acertaron las encuestas en las generales de 2015 a 2023 (aciertos.py), y la proyección de
-  hoy si fallaran como entonces.
+- `aciertos.json`: cuánto acertaron las encuestas en las generales de 2015 a 2026 (aciertos.py).
+- `mercados.json`: lo que se apostaba en Polymarket. Se quedó en su última descarga antes de votar; ya no se actualiza.
 
-    python -m escano.encuestas        # descarga lo último y escribe data/encuestas/*.json
-
-La ley electoral (LOREG, art. 69.7) prohíbe publicar, difundir o reproducir encuestas los cinco días anteriores a
-la votación: del 24 de noviembre a las 20.00 del 29, la web no las enseña (lo decide la propia página con la fecha
-de hoy) y este script no actualiza nada.
+    python -m escano.encuestas        # vuelve a leer Wikipedia y escribe data/encuestas/*.json
 """
 from __future__ import annotations
 
@@ -21,7 +16,7 @@ import math
 import re
 import shutil
 import sys
-from datetime import date, datetime, timedelta, timezone, UTC
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import requests
@@ -36,6 +31,7 @@ WIKIPEDIA_2023_2024 = ("https://en.wikipedia.org/w/api.php?action=parse"
                        "&page=Nationwide_opinion_polling_for_the_2026_Spanish_general_election_(2023%E2%80%932024)"
                        "&prop=text&format=json&formatversion=2&redirects=1")
 ELECCION = date(2026, 11, 29)
+VISPERA = ELECCION - timedelta(days=1)   # la media y la proyección se quedan en el día antes de votar
 VEDA = (date(2026, 11, 24), datetime(2026, 11, 29, 20, 0))   # del 24-N a las 20.00 del 29-N, hora peninsular
 
 # Partidos de la tabla: el rótulo de su columna en Wikipedia → id, nombre y color (los de la web). Frente Amplio (FA)
@@ -223,64 +219,6 @@ def media(encuestas: list[dict], hasta: date, desde: date = date(2023, 8, 1), ta
     return {"dias": dias, "partidos": series}
 
 
-# ---------- los mercados (Polymarket) ----------
-
-POLYMARKET = "https://gamma-api.polymarket.com/events?slug={}"
-HISTORIA = "https://clob.polymarket.com/prices-history?market={}&interval=max&fidelity=1440"
-# Los mercados abiertos sobre las generales: su pregunta en castellano y qué es cada uno.
-MERCADOS = [
-    ("spain-general-election-winner", "¿Qué partido gana las elecciones?", "ganador"),
-    ("next-prime-minister-of-spain-20260625005215443", "¿Quién será el próximo presidente del Gobierno?", "presidente"),
-    ("pedro-snchez-out-as-pm-of-spain-by", "¿Deja Sánchez de ser presidente antes de 2027?", "fuera"),
-]
-MESES_EN = {m: i for i, m in enumerate(("January", "February", "March", "April", "May", "June", "July", "August", "September",
-                                         "October", "November", "December"), 1)}
-MESES_ES = ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-
-
-def _opcion_es(nombre: str) -> str:
-    """«December 31, 2026» → «31 de diciembre de 2026»; los nombres de personas y partidos, igual."""
-    m = re.fullmatch(r"([A-Z][a-z]+) (\d{1,2}), (\d{4})", nombre or "")
-    return f"{int(m.group(2))} de {MESES_ES[MESES_EN[m.group(1)] - 1]} de {m.group(3)}" if m and m.group(1) in MESES_EN else nombre
-
-
-def mercados() -> list[dict]:
-    """Cada mercado: la probabilidad que le dan las apuestas a cada opción hoy, su historia día a día y el dinero
-    apostado. Solo las opciones que alguien ha apostado y que siguen abiertas."""
-    out = []
-    for slug, pregunta, tipo in MERCADOS:
-        try:
-            ev = json.loads(_bajar(POLYMARKET.format(slug)))[0]
-        except Exception as e:   # sin red o sin mercado: se queda fuera, sin romper lo demás
-            print(f"Polymarket: no se ha podido leer {slug} ({e})")
-            continue
-        opciones = []
-        for m in ev.get("markets", []):
-            if float(m.get("volume") or 0) <= 0 or m.get("closed"):
-                continue
-            precio = float(json.loads(m.get("outcomePrices") or "[0]")[0])
-            token = (json.loads(m.get("clobTokenIds") or "[]") or [None])[0]
-            opciones.append({"nombre": _opcion_es(m.get("groupItemTitle") or m.get("question")), "p": round(precio, 4),
-                             "vol": round(float(m.get("volume") or 0)), "token": token})
-        opciones.sort(key=lambda o: -o["p"])
-        for o in opciones[:6]:   # la historia, de las que cuentan
-            try:
-                h = json.loads(_bajar(HISTORIA.format(o["token"]))).get("history", [])
-                dias = {}
-                for x in h:
-                    dias[datetime.fromtimestamp(x["t"], UTC).date().isoformat()] = round(float(x["p"]), 4)
-                o["hist"] = sorted(dias.items())
-            except Exception:
-                o["hist"] = []
-        for o in opciones:
-            o.pop("token", None)
-        out.append({"slug": slug, "pregunta": pregunta, "tipo": tipo, "titulo": ev.get("title"),
-                    "url": f"https://polymarket.com/event/{slug}", "volumen": round(float(ev.get("volume") or 0)),
-                    "inicio": (ev.get("creationDate") or ev.get("startDate") or "")[:10], "fin": (ev.get("endDate") or "")[:10],
-                    "opciones": opciones})
-    return out
-
-
 # ---------- escribir ----------
 
 def _bajar(url: str) -> str:
@@ -289,50 +227,24 @@ def _bajar(url: str) -> str:
     return r.text
 
 
-def en_veda(ahora: datetime | None = None) -> bool:
-    ahora = ahora or datetime.now(timezone(timedelta(hours=1)))   # noviembre: hora peninsular de invierno
-    return VEDA[0] <= ahora.date() and ahora.replace(tzinfo=None) < VEDA[1]
-
-
-def construir_datos(hoy: date | None = None) -> dict:
-    hoy = hoy or date.today()
+def construir_datos() -> dict:
     html = "".join(json.loads(_bajar(url))["parse"]["text"] for url in (WIKIPEDIA, WIKIPEDIA_2023_2024))
     encuestas, resultado = leer_wikipedia(html)
     return {
-        "actualizado": hoy.isoformat(), "eleccion": ELECCION.isoformat(), "veda": [VEDA[0].isoformat(), VEDA[1].isoformat(timespec="minutes")],
+        "actualizado": VISPERA.isoformat(), "eleccion": ELECCION.isoformat(), "veda": [VEDA[0].isoformat(), VEDA[1].isoformat(timespec="minutes")],
         "fuente": "https://en.wikipedia.org/wiki/Opinion_polling_for_the_2026_Spanish_general_election",
         "partidos": [{"id": pid, "nombre": nom, "color": col} for pid, nom, col in dict.fromkeys(PARTIDOS.values())],
         "resultado2023": resultado, "encuestas": encuestas,
-        "media": media(encuestas, min(hoy, ELECCION)),
+        "media": media(encuestas, VISPERA),
     }
 
 
-def congeladas(ahora: datetime | None = None) -> bool:
-    """Desde el 24-N no se actualiza nada: primero la veda; después, ya hay resultados y las encuestas son historia."""
-    ahora = ahora or datetime.now(timezone(timedelta(hours=1)))
-    return ahora.date() >= VEDA[0]
-
-
 def escribir_datos() -> dict:
-    if congeladas():
-        print("Encuestas congeladas desde el 24-N (veda electoral, LOREG art. 69.7, y después los resultados): no se actualizan.")
-        return json.loads((CARPETA / "encuestas.json").read_text())
     datos = construir_datos()
     CARPETA.mkdir(parents=True, exist_ok=True)
     (CARPETA / "encuestas.json").write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")))
-    merc = mercados()
-    if merc:
-        (CARPETA / "mercados.json").write_text(json.dumps({"actualizado": datos["actualizado"], "veda": datos["veda"], "mercados": merc},
-                                                           ensure_ascii=False, separators=(",", ":")))
-    from . import aciertos     # cuánto acertaron las encuestas de 2015 a 2023 (páginas que ya no cambian: caché)
-    try:
-        ac = aciertos.analizar()
-        hoy_m = {p: s["m"][-1] for p, s in datos["media"]["partidos"].items() if s["m"] and s["m"][-1]}
-        ac["escenarios"] = aciertos.escenarios(ac, hoy_m)
-        (CARPETA / "aciertos.json").write_text(json.dumps(ac, ensure_ascii=False, separators=(",", ":")))
-    except Exception as e:
-        print(f"Aciertos: no se ha podido analizar ({e})")
-    from . import proyeccion   # la proyección de escaños, con la media de hoy
+    from . import aciertos, proyeccion
+    (CARPETA / "aciertos.json").write_text(json.dumps(aciertos.analizar(), ensure_ascii=False, separators=(",", ":")))
     proy = proyeccion.construir(datos["media"], [p["id"] for p in datos["partidos"]], datos["actualizado"])
     (CARPETA / "proyeccion.json").write_text(json.dumps(proy, ensure_ascii=False, separators=(",", ":")))
     return datos

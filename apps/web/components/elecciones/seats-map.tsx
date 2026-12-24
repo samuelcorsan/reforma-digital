@@ -65,7 +65,7 @@ export function SeatsMap({
           <TabsTrigger value="hemiciclo">Hemiciclo</TabsTrigger>
         </TabsList>
       </div>
-      {/* Los escaños no entran en el orden de tabulación: cada diputado está en las listas de su provincia y de su grupo. */}
+      {/* Los escaños no entran en el orden de tabulación: el reparto de cada provincia está en el buscador de la portada. */}
       <Tips className="relative z-10 mx-auto w-full max-w-3xl">
         <svg
           ref={svg}
@@ -86,9 +86,9 @@ export function SeatsMap({
             <path d={canarias} fill="none" className="stroke-border" strokeWidth={0.8} />
           </g>
           <g className="stroke-background">
-            {seats.map((s) => (
+            {seats.map((s, i) => (
               <a
-                key={s.href}
+                key={i}
                 href={s.href}
                 tabIndex={-1}
                 data-tip={s.name}
