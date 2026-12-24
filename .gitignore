@@ -15,3 +15,4 @@ test-results/
 coverage/
 *.tsbuildinfo
 .vercel
+apps/municipios-cms/next-env.d.ts

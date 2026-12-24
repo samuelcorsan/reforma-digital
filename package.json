@@ -27,7 +27,17 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "db:migrate": "tsx --env-file-if-exists=.env packages/db/src/migrate.ts",
-    "dev:data": "bash scripts/dev-data.sh"
+    "dev:data": "bash scripts/dev-data.sh",
+    "municipios:dev": "pnpm --dir apps/municipios dev",
+    "municipios:cms": "pnpm --dir apps/municipios-cms dev",
+    "municipios:new": "pnpm --dir apps/municipios run new",
+    "municipios:build": "pnpm --dir apps/municipios build",
+    "municipios:check": "pnpm --dir apps/municipios check",
+    "municipios:setup": "pnpm --dir apps/municipios-cms run setup",
+    "municipios:export": "pnpm --dir apps/municipios-cms export:site",
+    "municipios:restore": "pnpm --dir apps/municipios-cms run restore",
+    "municipios:seed": "pnpm --dir apps/municipios-cms run seed",
+    "municipios:publish": "pnpm --dir apps/municipios-cms publish:site"
   },
   "dependencies": {
     "react": "catalog:",
@@ -49,7 +59,8 @@
     "turbo": "^2.5.8",
     "typescript": "7.0.2",
     "ultracite": "7.12.2",
-    "vitest": "5.0.0"
+    "vitest": "5.0.0",
+    "@axe-core/playwright": "4.14.1"
   },
   "packageManager": "pnpm@11.1.1"
 }

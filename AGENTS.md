@@ -15,6 +15,11 @@
 - Shared capabilities belong in `packages/`, and application composition in `apps/`. Import other workspaces through their public exports and respect the existing dependency checks.
 - Keep server dependencies out of browser code. Use the shared design components and tokens before adding new ones.
 
+## Web design
+
+- When creating or redesigning a website, page, or screen, start with [DESIGN.md](DESIGN.md) and the shared components in `packages/design`. Write labels that name the action or destination. Use status indicators only when they reflect real state.
+- Before taking final screenshots, run [Unslop UI](.agents/skills/unslop-ui/SKILL.md) with `--surface` on the UI you changed. Check the result on mobile and desktop. Follow `DESIGN.md` where the skill conflicts with the design system. Preserve accessible names, official terminology, source credits, dates, and required notices.
+
 ## Writing code
 
 `pnpm check` (oxlint with types and anti-slop rules, then knip) and ruff in CI enforce most of this; the rest is for review.

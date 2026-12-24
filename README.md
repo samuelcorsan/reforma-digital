@@ -42,6 +42,7 @@ Una interfaz más clara puede ahorrar dudas a quien hace un trámite, trabajo re
 
 ## Proyectos
 
+- [Reforma Digital Municipios](docs/municipios/README.md) permite gestionar varios portales en una instalación autoalojada con cuentas independientes por municipio. Higuera de Albalat es la primera propuesta independiente.
 - [El Congreso](https://reforma-digital.es/congreso) explica debates y votaciones con datos de Escaño Abierto.
 - [Elecciones](https://reforma-digital.es/elecciones) reúne resultados, encuestas y entrevistas.
 - [API pública](https://reforma-digital.es/developers/api) y [biblioteca MCP](https://reforma-digital.es/developers/mcp) para consultar y reutilizar datos.
@@ -63,9 +64,11 @@ Puedes [abrir una propuesta en GitHub](https://github.com/samuelcorsan/reforma-d
 
 [apps/web](apps/web) sirve la web y los endpoints con Next.js. [apps/ingestion](apps/ingestion) carga datos del Congreso en PostgreSQL. [packages](packages) contiene el sistema de diseño, la conexión a datos, MCP y las integraciones con Renfe y Alsa. Las [CLI](clis) se conservan como submódulos independientes.
 
+El [portal estático](apps/municipios) y el [editor municipal](apps/municipios-cms) se despliegan por separado de la web principal. Para ver Higuera usa Node 24 y `pnpm municipios:dev`.
+
 ## Desarrollo
 
-Requiere **Node.js 22.18+** y **pnpm 11**. Desde la raíz:
+Usa **Node.js 24** y **pnpm 11**. Las comprobaciones completas requieren al menos Node 22.23.4 por Astro. Desde la raíz:
 
 ```sh
 pnpm install --frozen-lockfile

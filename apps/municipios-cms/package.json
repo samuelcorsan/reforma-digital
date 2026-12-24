@@ -1,0 +1,35 @@
+{
+  "name": "@reforma-digital/municipios-cms",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev --webpack -p 3100 -H 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start -p 3100",
+    "typecheck": "tsc -p tsconfig.json",
+    "seed": "tsx scripts/seed.ts",
+    "publish:site": "tsx scripts/publish.ts",
+    "export:site": "tsx scripts/export.ts",
+    "restore": "tsx scripts/setup.ts --restore",
+    "setup": "tsx scripts/setup.ts"
+  },
+  "dependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "@reforma-digital/design": "workspace:*",
+    "@reforma-digital/municipios": "workspace:*",
+    "next": "catalog:",
+    "sharp": "0.35.5",
+    "@tailwindcss/postcss": "catalog:",
+    "age-encryption": "0.3.1",
+    "better-auth": "1.7.30",
+    "kysely": "0.29.9",
+    "pg": "8.23.1",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@types/pg": "8.23.1"
+  }
+}

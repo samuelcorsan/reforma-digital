@@ -1,0 +1,61 @@
+---
+import { Input } from '@reforma-digital/design/ui/input';
+import { Button } from '@reforma-digital/design/ui/button';
+---
+<div data-archive hidden data-pagefind-ignore>
+  <label>Buscar en el archivo<Input type="search" /></label>
+  <label hidden>Año<select><option value="">Todos los años</option></select></label>
+  <Button type="button" variant="outline">Limpiar filtros</Button>
+  <span role="status"></span>
+</div>
+
+<script>
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+
+  for (const archive of document.querySelectorAll<HTMLElement>('[data-archive]')) {
+    const input = archive.querySelector('input')!;
+    const select = archive.querySelector('select')!;
+    const reset = archive.querySelector('button')!;
+    const status = archive.querySelector('[role=status]')!;
+    const candidates = document.querySelectorAll<HTMLElement>(
+      '[data-article] :is([data-document], [data-year] [data-slot="municipal-link"], [data-slot="municipal-entry"])',
+    );
+    if (candidates.length < 6) continue;
+    const groups = new Set<HTMLElement>();
+    const rows = Array.from(candidates, (row) => {
+      const section = row.closest('section');
+      if (section) groups.add(section);
+      const year = row.querySelector('time')?.dateTime.slice(0, 4) ?? section?.dataset.year;
+      return { row, block: section ?? row, year, text: normalize(row.innerText) };
+    });
+    const years = [...new Set(rows.flatMap(({year}) => year ? [year] : []))].sort().reverse();
+    if (years.length > 1) {
+      for (const year of years) select.add(new Option(year, year));
+      select.closest('label')!.hidden = false;
+    }
+    const filter = () => {
+      let count = 0;
+      const terms = normalize(input.value).trim().split(/\s+/);
+      for (const {row, year, text} of rows) {
+        row.hidden = (select.value !== '' && select.value !== year) || !terms.every(term => text.includes(term));
+        if (!row.hidden) count++;
+      }
+      for (const group of groups) {
+        group.hidden = !group.querySelector('a:not([hidden]):not(nav a)');
+        const nav = group.querySelector('nav');
+        if (nav) nav.hidden = count !== rows.length;
+      }
+      status.textContent = count ? `${count} de ${rows.length}` : 'Sin resultados. Prueba con otra palabra o año.';
+    };
+    rows[0]!.block.before(archive);
+    archive.hidden = false;
+    input.addEventListener('input', filter);
+    select.addEventListener('change', filter);
+    reset.addEventListener('click', () => {
+      input.value = select.value = '';
+      filter();
+      input.focus();
+    });
+    filter();
+  }
+</script>
