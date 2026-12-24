@@ -155,3 +155,4 @@ export { createBormeMcp } from './borme';
 export { createPresupuestosMcp } from './presupuestos';
 export { createSerpaviMcp } from './serpavi';
 export { createBancoEspanaMcp } from './banco-espana';
+export { createJcylMcp } from './jcyl';

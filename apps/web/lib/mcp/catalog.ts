@@ -13,6 +13,7 @@ import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
 import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
+import jcylEscena from './escenas/jcyl.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
 import contratacionEscena from './escenas/contratacion.png';
@@ -113,6 +114,21 @@ const servidores: Servidor[] = [
       '¿Cuál es la última tasa de inflación en Gipuzkoa?',
       '¿Cuántas pernoctaciones turísticas hubo en Bizkaia el último mes?',
       '¿Cuál es la tasa de paro en Gipuzkoa?',
+    ],
+  },
+  {
+    id: 'jcyl',
+    name: 'Junta de Castilla y León',
+    category: 'estadistica',
+    ambito: { tipo: 'autonomico', territorio: 'Castilla y León' },
+    logo: { src: '/organismos/jcyl.png' },
+    escena: jcylEscena,
+    summary:
+      'Los datos abiertos de Castilla y León: paro, afiliación y contratos por provincia, calidad del aire de hoy y ofertas de empleo del ECYL.',
+    examples: [
+      '¿Cuánto paro hay en Zamora?',
+      '¿Cómo está el aire hoy en Burgos?',
+      '¿Qué ofertas de empleo hay de cocineros en Palencia?',
     ],
   },
   {
