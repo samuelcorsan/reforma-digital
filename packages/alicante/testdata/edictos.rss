@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+	<channel>
+		<title>Sede Electrónica del Ayuntamiento de Alicante - Tablón de Anuncios y Edictos</title>
+		<link>https://sedeelectronica.alicante.es/edictos.php</link>
+		<description>Desde el Registro Municipal del Ayuntamiento se informa de los anuncios y edictos, tanto municipales como de otros organismos, en período de exposición pública.</description>
+		<language>es-ES</language>
+		<pubDate>Thu, 10 Dec 2026 00:00:00 +0100</pubDate>
+		<image>
+			<title>Banner del tablón de anuncios</title>
+			<link>https://sedeelectronica.alicante.es/edictos.php</link>
+		</image>
+		<item>
+			<title>Anuncio de rectificación de error en el anuncio relativo a la convocatoria para la provisión, mediante libre designación, de un puesto reservado a funcionarios de Administración Local con habilitación de carácter nacional</title>
+			<description>Edicto del Ayuntamiento de Alicante. En período de exposición pública desde el 10/12/2026 hasta el 22/12/2026</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000001&amp;externo=0</link>
+			<pubDate>Thu, 10 Dec 2026 00:00:00 +0100</pubDate>
+			<category domain="sedeelectronica.alicante.es">Edictos Municipales</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000001&amp;externo=0</guid>
+		</item>
+		<item>
+			<title>Edicto de notificación colectiva de las liquidaciones tributarias periódicas del padrón de la Tasa por Ocupación Temporal de Terrenos de Uso Público</title>
+			<description>Edicto del Ayuntamiento de Alicante. En período de exposición pública desde el 09/12/2026 hasta el 11/01/2027</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000002&amp;externo=0</link>
+			<pubDate>Wed, 09 Dec 2026 00:00:00 +0100</pubDate>
+			<category domain="sedeelectronica.alicante.es">Edictos Municipales</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000002&amp;externo=0</guid>
+		</item>
+		<item>
+			<title>Anuncio de solicitud de autorización para ejercer la actividad de lavadero de vehículos en C/ [[CALLE_SINTETICA]], 99. Expte. DEMO-2026000001</title>
+			<description>Edicto del Ayuntamiento de Alicante. En período de exposición pública desde el 07/12/2026 hasta el 08/01/2027</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000003&amp;externo=0</link>
+			<pubDate>Mon, 07 Dec 2026 00:00:00 +0100</pubDate>
+			<category domain="sedeelectronica.alicante.es">Edictos Municipales</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000003&amp;externo=0</guid>
+		</item>
+		<item>
+			<title>Edicto de formalización de inventario de la herencia testada de [[INICIALES_OCULTAS]]</title>
+			<description>Edicto publicado por: NOTARIA DE [[NOMBRE_OCULTO]]. En período de exposición pública desde el 07/12/2026 hasta el 05/03/2027</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000004&amp;externo=1</link>
+			<pubDate>Mon, 07 Dec 2026 00:00:00 +0100</pubDate>
+			<category domain="sedeelectronica.alicante.es">Edictos publicados por otros organismos</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000004&amp;externo=1</guid>
+		</item>
+		<item>
+			<title>Edicto del expediente DEMO/2026/03/014/0008/00 de obras</title>
+			<description>Edicto del Ayuntamiento de Alicante. En período de exposición pública desde el 06/12/2026 hasta el 05/01/2027</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000005&amp;externo=0</link>
+			<pubDate>Sun, 06 Dec 2026 00:00:00 +0100</pubDate>
+			<category domain="sedeelectronica.alicante.es">Edictos Municipales</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000005&amp;externo=0</guid>
+		</item>
+		<item>
+			<title>Anuncio de prueba sin fecha de publicación</title>
+			<description>Edicto del Ayuntamiento de Alicante sin fecha en el feed</description>
+			<link>https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000006&amp;externo=0</link>
+			<category domain="sedeelectronica.alicante.es">Edictos Municipales</category>
+			<guid isPermaLink="true">https://sedeelectronica.alicante.es/documento_edicto.php?guid=00000000-0000-4000-8000-000000000006&amp;externo=0</guid>
+		</item>
+	</channel>
+</rss>
