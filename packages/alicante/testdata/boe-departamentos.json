@@ -1,0 +1,11 @@
+{
+  "status": {
+    "code": "200",
+    "text": "ok"
+  },
+  "data": {
+    "9525": "Administración Local",
+    "4510": "Ministerio Fiscal",
+    "5140": "Ministerio de Hacienda"
+  }
+}
