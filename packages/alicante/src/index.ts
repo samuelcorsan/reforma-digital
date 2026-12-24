@@ -1,0 +1,413 @@
+// Servidor MCP del Ayuntamiento de Alicante: un port a TypeScript de la parte de lectura de
+// alicante-cli (https://github.com/aam9063/alicante-cli, MIT, v0.2.0, commit d94f25c).
+// Porta la cita previa, el catálogo de trámites, las fichas y el enlace de la carpeta
+// ciudadana, y reutiliza sus capturas anonimizadas en testdata/.
+import { READ_ONLY_EXTERNAL, run, server, type Fetch } from '@reforma-digital/mcp/comun';
+import { z } from 'zod';
+import { crearClienteActualidad, SOURCE_AGENDA, SOURCE_NOTICIAS } from './actualidad';
+import { crearClienteCita, SOURCE } from './cita';
+import type {
+  Atribucion,
+  HuecoCita,
+  Meta,
+  RespuestaHuecos,
+  RespuestaServicios,
+  ServicioCita,
+} from './cita-tipos';
+import { crearClienteNormativa, SOURCE_NORMATIVA, SOURCE_PROYECTOS } from './normativa';
+import type { Evento, Noticia, RespuestaEventos, RespuestaNoticias } from './actualidad-tipos';
+import { crearClienteTramites, SOURCE_CARPETA, SOURCE_TRAMITES } from './tramites';
+import type {
+  FaseProyecto,
+  Norma,
+  Proyecto,
+  RespuestaNormas,
+  RespuestaProyectos,
+  RespuestaUrbanismo,
+  TipoNorma,
+} from './normativa-tipos';
+import type {
+  AuthTramite,
+  DocumentoRef,
+  EnlaceCarpeta,
+  Handoff,
+  MetodoHandoff,
+  RespuestaEnlaceCarpeta,
+  RespuestaTramite,
+  RespuestaTramites,
+  Tramite,
+} from './tramites-tipos';
+
+export type {
+  Atribucion,
+  Evento,
+  FaseProyecto,
+  Norma,
+  Noticia,
+  RespuestaEventos,
+  RespuestaNoticias,
+  Proyecto,
+  RespuestaNormas,
+  RespuestaProyectos,
+  RespuestaUrbanismo,
+  TipoNorma,
+  AuthTramite,
+  DocumentoRef,
+  EnlaceCarpeta,
+  Handoff,
+  HuecoCita,
+  Meta,
+  MetodoHandoff,
+  RespuestaEnlaceCarpeta,
+  RespuestaHuecos,
+  RespuestaServicios,
+  RespuestaTramite,
+  RespuestaTramites,
+  ServicioCita,
+  Tramite,
+};
+
+const INSTRUCCIONES = `Ayuntamiento de Alicante: cita previa, catálogo de trámites, fichas de trámites y enlace a la carpeta ciudadana.
+- servicios_cita lista las gestiones con su área, cola, oficina y horizonte de reserva. El servicio se escribe ÁREA-COLA, por ejemplo R-A.
+- huecos_cita da las horas libres de un día de una gestión; un día sin huecos es una lista vacía, no un error. Valida que la gestión exista y rechaza fechas pasadas; si la fecha supera el horizonte de la gestión, lo avisa en meta.aviso.
+- proximo_hueco recorre día a día el horizonte de la gestión y devuelve el primer hueco que encaja: manana son las horas anteriores a las 14:00 y tarde las de las 14:00 en adelante; antes_de incluye ese día. Mira como máximo 31 días por llamada; si no encuentra hueco, el aviso dice hasta qué fecha ha mirado y con qué «desde» seguir. Si la gestión es solo por teléfono, el aviso lo indica.
+- buscar_tramites busca en el catálogo de trámites por texto y área; cada fila trae su ficha o su trámite online con el handoff de identificación.
+- ver_tramite da la ficha de un trámite: descripción, documentos, lugares y el enlace del trámite online con su handoff. El identificador sale de buscar_tramites.
+- enlace_carpeta da el enlace de entrada a la carpeta ciudadana para una sección (tributos, empadronamiento, multas, expedientes): devuelve el handoff; la identificación la hace la persona.
+- regs_list lista las ordenanzas, reglamentos y ordenanzas fiscales del portal con su tipo en dos niveles; los filtros area, kind, year y grep se aplican sobre el listado.
+- regs_drafts lista los proyectos de reglamentos en tramitación con su fase, plazo y enlace.
+- urban_regs_search lista la normativa urbanística municipal (ordenanzas, instrucciones y criterios interpretativos).
+- news lista las noticias del Ayuntamiento con su entradilla y su fecha de publicación; los filtros since, until, grep y limit se aplican sobre el listado.
+- events lista la agenda municipal: un evento de varios días entra en la ventana si se solapa con ella; los filtros since, until, grep y limit se aplican sobre la agenda.
+- Este servidor no reserva ni anula citas ni envía documentos a la fuente. Tampoco abre el tramitador ni la identificación de la carpeta ciudadana: para reservar, anular o identificarse, usa el enlace oficial.
+- Cada respuesta dice cuándo se consultó la fuente y si vino de la caché en memoria.
+${SOURCE}
+${SOURCE_TRAMITES}
+${SOURCE_CARPETA}
+${SOURCE_NORMATIVA}
+${SOURCE_PROYECTOS}
+${SOURCE_NOTICIAS}
+${SOURCE_AGENDA}`;
+
+export function createAlicanteMcp(fetchImpl: Fetch = fetch) {
+  const cliente = crearClienteCita(fetchImpl);
+  const tramites = crearClienteTramites(fetchImpl);
+  const normativa = crearClienteNormativa(fetchImpl);
+  const actualidad = crearClienteActualidad(fetchImpl);
+
+  return server(
+    { name: 'reforma-digital-alicante', title: 'Ayuntamiento de Alicante' },
+    INSTRUCCIONES,
+    (s) => {
+      s.registerTool(
+        'servicios_cita',
+        {
+          title: 'Listar gestiones con cita previa',
+          description:
+            'Gestiones del Ayuntamiento con cita previa online: listado con su servicio, oficina, teléfono y horizonte de reserva.',
+          inputSchema: z.strictObject({
+            area: z
+              .string()
+              .optional()
+              .describe(
+                'Solo las gestiones de esta área (la letra de la cita previa, por ejemplo R).',
+              ),
+            limite: z
+              .number()
+              .int()
+              .default(0)
+              .describe('Máximo de gestiones a devolver; 0 sin límite (0).'),
+            refrescar: z
+              .boolean()
+              .default(false)
+              .describe('Ignora la caché del proceso y vuelve a consultar la fuente.'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ area, limite, refrescar }) =>
+          run(SOURCE, () => cliente.servicios({ area, limite, refrescar })),
+      );
+
+      s.registerTool(
+        'huecos_cita',
+        {
+          title: 'Horas libres de un día',
+          description:
+            'Horas libres de un día para una gestión con cita previa. El servicio se escribe ÁREA-COLA (por ejemplo R-A).',
+          inputSchema: z.strictObject({
+            servicio: z.string().describe('La gestión, en la forma ÁREA-COLA (por ejemplo R-A).'),
+            fecha: z.string().describe('El día de las horas libres, AAAA-MM-DD.'),
+            limite: z
+              .number()
+              .int()
+              .default(0)
+              .describe('Máximo de horas a devolver; 0 sin límite (0).'),
+            refrescar: z
+              .boolean()
+              .default(false)
+              .describe('Ignora la caché del proceso y vuelve a consultar la fuente.'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ servicio, fecha, limite, refrescar }) =>
+          run(SOURCE, () => cliente.huecos({ servicio, fecha, limite, refrescar })),
+      );
+
+      s.registerTool(
+        'proximo_hueco',
+        {
+          title: 'Primer hueco libre',
+          description:
+            'Primer hueco libre que encaja para una gestión con cita previa: el servicio se escribe ÁREA-COLA, y mañana son las horas anteriores a las 14:00.',
+          inputSchema: z.strictObject({
+            servicio: z.string().describe('La gestión, en la forma ÁREA-COLA (por ejemplo R-A).'),
+            antes_de: z.string().optional().describe('No buscar más allá de este día, AAAA-MM-DD.'),
+            desde: z
+              .string()
+              .optional()
+              .describe('Día en que empezar la búsqueda, AAAA-MM-DD (por defecto, mañana).'),
+            manana: z
+              .boolean()
+              .default(false)
+              .describe('Solo horas de mañana (antes de las 14:00).'),
+            tarde: z.boolean().default(false).describe('Solo horas de tarde (desde las 14:00).'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ servicio, antes_de, desde, manana, tarde }) =>
+          run(SOURCE, () =>
+            cliente.proximoHueco({
+              servicio,
+              antesDe: antes_de,
+              desde,
+              manana,
+              tarde,
+            }),
+          ),
+      );
+
+      s.registerTool(
+        'buscar_tramites',
+        {
+          title: 'Buscar trámites del Ayuntamiento',
+          description:
+            'Catálogo de trámites del Ayuntamiento: busca por texto y área; cada fila trae su ficha o su trámite online con el handoff de identificación.',
+          inputSchema: z.strictObject({
+            texto: z
+              .string()
+              .optional()
+              .describe('Texto de búsqueda sobre el título, sin expresiones regulares.'),
+            area: z.string().optional().describe('Filtra por el epígrafe del catálogo.'),
+            grep: z
+              .string()
+              .optional()
+              .describe('Filtra por texto sobre el título, sin expresiones regulares.'),
+            limite: z
+              .number()
+              .int()
+              .default(0)
+              .describe('Máximo de trámites a devolver; 0 sin límite (0).'),
+            refrescar: z
+              .boolean()
+              .default(false)
+              .describe('Ignora la caché del proceso y vuelve a consultar la fuente.'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ texto, area, grep, limite, refrescar }) =>
+          run(SOURCE_TRAMITES, () => tramites.buscar({ texto, area, grep, limite, refrescar })),
+      );
+
+      s.registerTool(
+        'ver_tramite',
+        {
+          title: 'Ver la ficha de un trámite',
+          description:
+            'La ficha completa de un trámite: descripción, documentos, lugares y el enlace del trámite online con su handoff (la identificación la hace la persona). El identificador sale de buscar_tramites.',
+          inputSchema: z.strictObject({
+            id: z.string().describe('El identificador de la ficha (sale de buscar_tramites).'),
+            refrescar: z
+              .boolean()
+              .default(false)
+              .describe('Ignora la caché del proceso y vuelve a consultar la fuente.'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ id, refrescar }) => run(SOURCE_TRAMITES, () => tramites.ver({ id, refrescar })),
+      );
+
+      s.registerTool(
+        'regs_list',
+        {
+          title: 'Listar la normativa municipal',
+          description:
+            'Ordenanzas, reglamentos y ordenanzas fiscales del Ayuntamiento: el listado del portal con su tipo en dos niveles. Las referencias del boletín llegan con `regs sync`, no con el listado.',
+          inputSchema: z.strictObject({
+            area: z
+              .string()
+              .optional()
+              .describe('solo las normas de esta área del portal (el slug, por ejemplo hacienda)'),
+            kind: z
+              .string()
+              .optional()
+              .describe(
+                'filtra por tipo: ordenanza_fiscal, ordenanza, reglamento, estatutos, instruccion, criterio_urbanistico, decreto, otra',
+              ),
+            year: z.number().int().default(0).describe('solo normas de este año'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de normas a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ area, kind, year, grep, limit, refresh, offline }) =>
+          run(SOURCE_NORMATIVA, () =>
+            normativa.regsList({ area, kind, year, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'regs_drafts',
+        {
+          title: 'Proyectos de reglamentos en tramitación',
+          description:
+            'Proyectos de reglamentos del Ayuntamiento y su fase de tramitación (consulta previa, exposición pública, aprobación inicial o definitiva), con el plazo y el enlace de cada fase.',
+          inputSchema: z.strictObject({
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ refresh, offline }) =>
+          run(SOURCE_PROYECTOS, () => normativa.regsDrafts({ refresh, offline })),
+      );
+
+      s.registerTool(
+        'urban_regs_search',
+        {
+          title: 'Buscar normativa urbanística municipal',
+          description:
+            'Normativa urbanística del Ayuntamiento: ordenanzas urbanísticas, instrucciones y criterios interpretativos de la página de contenidos del portal. La referencia del BOP no sale del listado: la versión oficial es la publicada.',
+          inputSchema: z.strictObject({
+            kind: z
+              .string()
+              .optional()
+              .describe('filtra por tipo: ordenanza, instruccion, criterio_urbanistico'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de normas a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ kind, grep, limit, refresh }) =>
+          run(SOURCE_NORMATIVA, () => normativa.urbanRegsSearch({ kind, grep, limit, refresh })),
+      );
+
+      s.registerTool(
+        'enlace_carpeta',
+        {
+          title: 'Enlace a la carpeta ciudadana',
+          description:
+            'Enlace de entrada a la carpeta ciudadana de la Sede Electrónica para una sección (tributos, empadronamiento, multas, expedientes): devuelve el handoff. La identificación la hace la persona; este servidor nunca sigue el enlace.',
+          inputSchema: z.strictObject({
+            seccion: z
+              .string()
+              .describe(
+                'Una palabra que identifique la sección (por ejemplo padron, tributos, multas o expedientes).',
+              ),
+            refrescar: z
+              .boolean()
+              .default(false)
+              .describe('Ignora la caché del proceso y vuelve a consultar la fuente.'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ seccion, refrescar }) =>
+          run(SOURCE_CARPETA, () => tramites.enlaceCarpeta({ seccion, refrescar })),
+      );
+
+      s.registerTool(
+        'news',
+        {
+          title: 'Noticias del Ayuntamiento',
+          description:
+            'Noticias del Ayuntamiento con su entradilla y su fecha de publicación, con filtros de fecha, texto y límite.',
+          inputSchema: z.strictObject({
+            since: z
+              .string()
+              .optional()
+              .describe('solo noticias publicadas desde esta fecha, AAAA-MM-DD'),
+            until: z
+              .string()
+              .optional()
+              .describe('solo noticias publicadas hasta esta fecha, AAAA-MM-DD'),
+            grep: z
+              .string()
+              .optional()
+              .describe('filtra por texto en el título y la entradilla, sin expresiones regulares'),
+            limit: z.number().int().default(0).describe('máximo de noticias a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ since, until, grep, limit, refresh, offline }) =>
+          run(SOURCE_NOTICIAS, () =>
+            actualidad.news({ since, until, grep, limit, refresh, offline }),
+          ),
+      );
+
+      s.registerTool(
+        'events',
+        {
+          title: 'Agenda municipal',
+          description:
+            'Agenda municipal: qué pasa y cuándo, con filtros de ventana (un evento de varios días entra si se solapa), texto y límite.',
+          inputSchema: z.strictObject({
+            since: z
+              .string()
+              .optional()
+              .describe('desde esta fecha, AAAA-MM-DD (un evento entra si su ventana se solapa)'),
+            until: z.string().optional().describe('hasta esta fecha, AAAA-MM-DD'),
+            grep: z
+              .string()
+              .optional()
+              .describe(
+                'filtra por texto en el título y la descripción, sin expresiones regulares',
+              ),
+            limit: z.number().int().default(0).describe('máximo de eventos a devolver'),
+            refresh: z
+              .boolean()
+              .default(false)
+              .describe('ignora la caché del proceso y vuelve a consultar la fuente'),
+            offline: z.boolean().default(false).describe('usa solo la caché del proceso, sin red'),
+          }),
+          annotations: READ_ONLY_EXTERNAL,
+        },
+        ({ since, until, grep, limit, refresh, offline }) =>
+          run(SOURCE_AGENDA, () =>
+            actualidad.events({ since, until, grep, limit, refresh, offline }),
+          ),
+      );
+    },
+  );
+}

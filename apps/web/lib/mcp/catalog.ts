@@ -23,6 +23,7 @@ import idescatEscena from './escenas/idescat.png';
 import bormeEscena from './escenas/borme.png';
 import presupuestosEscena from './escenas/presupuestos.png';
 import serpaviEscena from './escenas/serpavi.png';
+import alicanteEscena from './escenas/alicante.png';
 
 /** Lo que el servidor no sabe de sí mismo; las herramientas se le preguntan a él (`servers()`). */
 type Servidor = {
@@ -361,6 +362,24 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'alicante',
+    name: 'Ayuntamiento de Alicante',
+    category: 'administracion-local',
+    ambito: { tipo: 'local', territorio: 'Alicante' },
+    // Sin logo propio: un castillo (Lucide), como el de Santa Bárbara.
+    logo: { src: '/mcp/alicante.svg' },
+    escena: alicanteEscena,
+    summary:
+      'La cita previa, el catálogo de trámites y la carpeta ciudadana del Ayuntamiento de Alicante: las gestiones que se pueden pedir con cita en línea, las horas libres de un día y el próximo hueco, las fichas de trámites con sus documentos y lugares, y el enlace de acceso a la carpeta ciudadana. Solo lectura: para identificarse, reservar o tramitar, enlaces oficiales.',
+    examples: [
+      '¿Qué gestiones se pueden pedir con cita previa en el Ayuntamiento de Alicante?',
+      '¿Cuándo es el próximo hueco para Altas y modificaciones de padrón?',
+      '¿Qué horas libres hay el viernes para una cita de sanciones de tráfico?',
+      '¿Qué trámites hay para el empadronamiento en el Ayuntamiento de Alicante?',
+      '¿Cómo accedo a la carpeta ciudadana para ver mis tributos?',
     ],
   },
 ];
