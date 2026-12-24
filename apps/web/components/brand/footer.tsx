@@ -21,7 +21,7 @@ export function Footer() {
     <footer className={'max-w-none p-2 border-t-0'} aria-labelledby="pie-titulo">
       <div
         className={
-          'flex flex-col gap-10 pt-fluid-48-112 px-gutter-wide pb-10 rounded-28 bg-(image:--footer-gradient) text-foreground [@media(max-width:_720px)]:gap-8'
+          'flex flex-col gap-10 pt-fluid-48-112 px-gutter-wide pb-10 rounded-28 bg-(image:--footer-gradient) text-foreground max-[720px]:gap-8'
         }
       >
         <h2 id="pie-titulo" className={'m-0 [max-width:20ch] text-fluid-32-56 leading-none'}>
@@ -29,7 +29,7 @@ export function Footer() {
         </h2>
         <div
           className={
-            'flex flex-wrap gap-3 [@media(max-width:_720px)]:[&_:is([data-slot=button][data-variant=sunset],_[data-slot=button][data-variant=outline])]:w-full'
+            'flex flex-wrap gap-3 max-[720px]:[&_:is([data-slot=button][data-variant=sunset],_[data-slot=button][data-variant=outline])]:w-full'
           }
         >
           <ButtonLink href="/#participar" variant="sunset" size="xl">
@@ -44,7 +44,7 @@ export function Footer() {
         </div>
         <div
           className={
-            'grid [grid-template-columns:1fr_auto] items-center gap-y-2 gap-x-8 pt-6 border-t border-t-tinta-sol/18 text-15 [&_ul]:flex [&_ul]:flex-wrap [&_ul]:[justify-content:flex-end] [&_ul]:gap-y-0 [&_ul]:gap-x-1 [&_ul]:[margin:0_calc(-1_*_8px)] [&_ul]:p-0 [&_ul]:list-none [&_a]:inline-flex [&_a]:items-center [&_a]:min-h-11 [&_a]:px-2 [&_a]:rounded-12 [&_a]:text-foreground [&_a]:underline [&_a]:decoration-tinta-sol/35 [&_a]:decoration-from-font [&_a]:underline-offset-em-25 [@media(hover:_hover)_and_(pointer:_fine)]:[&_a:hover]:decoration-current [@media(max-width:_720px)]:[grid-template-columns:minmax(0,_1fr)] [@media(max-width:_720px)]:[&_ul]:justify-start'
+            'grid [grid-template-columns:1fr_auto] items-center gap-y-2 gap-x-8 pt-6 border-t border-t-tinta-sol/18 text-15 [&_ul]:flex [&_ul]:flex-wrap [&_ul]:[justify-content:flex-end] [&_ul]:gap-y-0 [&_ul]:gap-x-1 [&_ul]:[margin:0_calc(-1_*_8px)] [&_ul]:p-0 [&_ul]:list-none [&_a]:inline-flex [&_a]:items-center [&_a]:min-h-11 [&_a]:px-2 [&_a]:rounded-12 [&_a]:text-foreground [&_a]:underline [&_a]:decoration-tinta-sol/35 [&_a]:decoration-from-font [&_a]:underline-offset-em-25 [@media(hover:_hover)_and_(pointer:_fine)]:[&_a:hover]:decoration-current max-[720px]:[grid-template-columns:minmax(0,_1fr)] max-[720px]:[&_ul]:justify-start'
           }
         >
           <span role="img" aria-label="Reforma Digital" className={'inline-flex'}>
