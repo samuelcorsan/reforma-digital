@@ -1,19 +1,13 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "treatConfigHintsAsErrors": true,
+  "ignoreIssues": { "clis/*/upstream/**": ["unlisted"] },
   "workspaces": {
     ".": {
-      "entry": ["scripts/lib/flow.ts"],
-      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}", "!.claude/**"]
-    },
-    "apps/extension": {
-      "entry": ["src/content.ts", "src/popup.tsx"]
+      "project": ["**/*.{js,mjs,cjs,jsx,ts,tsx,mts,cts}", "!.claude/**", "!clis/*/upstream/**"]
     },
     "apps/web": {
       "entry": ["scripts/*.{mjs,ts}"]
-    },
-    "sites/*": {
-      "entry": ["flow.ts"]
     }
   }
 }
