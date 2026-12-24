@@ -156,10 +156,11 @@ type JsonStat = {
 };
 
 // Una serie por combinación de valores, con sus datos del periodo más reciente al más antiguo. La
-// dimensión de contenido (`metric`) repite el título de la tabla: no entra en el nombre.
+// dimensión de contenido (`metric`) repite el título de la tabla y no entra en el nombre, salvo
+// cuando tiene más de un valor: entonces hay que etiquetar cada medida o se mezclarían.
 function series(data: JsonStat) {
   const time = data.role.time?.[0];
-  const metric = data.role.metric ?? [];
+  const metric = new Set(data.role.metric ?? []);
   const labels = data.id.map((id) => {
     const { index, label } = data.dimension[id]!.category;
     const out: string[] = [];
@@ -176,7 +177,7 @@ function series(data: JsonStat) {
       const label = labels[d]![rest % size]!;
       rest = Math.floor(rest / size);
       if (data.id[d] === time) periodo = label;
-      else if (!metric.includes(data.id[d]!)) name.unshift(label);
+      else if (!metric.has(data.id[d]!) || size > 1) name.unshift(label);
     }
     const key = name.join(' · ') || data.label;
     const datos = byName.get(key) ?? [];
