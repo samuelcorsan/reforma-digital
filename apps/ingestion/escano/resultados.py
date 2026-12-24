@@ -32,6 +32,10 @@ FUENTE = "Ministerio del Interior"
 ID = "202611"
 ELECCION_CONGRESO = 2
 CONVOCATORIA = "11-26"
+# Interior se quedó en la noche electoral. El voto CERA cambió un escaño en el escrutinio general: el último de
+# A Coruña pasó del BNG al PSdeG (https://www.rtve.es/noticias/20261205/psoe-arrebata-escano-bng-117-congreso/17345968.html).
+# Provincia -> {cabecera nacional: escaños definitivos}. Los votos siguen siendo los de Interior.
+ESCANOS_DEFINITIVOS = {"15": {"PSOE": 3, "BNG": 1}}
 
 
 def _pro(x):
@@ -55,7 +59,7 @@ def _partidos_nombres(colores: dict) -> dict[str, dict]:
         partidos = e["convocatoria"][CONVOCATORIA]["partidos"]
         # La familia sale de la cabecera nacional (`agrupacion`), como en el histórico: el PSC o el PSdeG son PSOE.
         cabecera = {cod: partidos.get(str(p.get("agrupacion")), p) for cod, p in partidos.items()}
-        return {cod: {"siglas": p["siglas"], "nombre": p["nombre"],
+        return {cod: {"siglas": p["siglas"], "nombre": p["nombre"], "cabecera": cabecera[cod]["siglas"],
                       "familia": familia(cabecera[cod]["siglas"], cabecera[cod]["nombre"])} for cod, p in partidos.items()}
     raise ValueError("Interior no trae los partidos del Congreso del 29N")
 
@@ -67,7 +71,7 @@ def _lista(partidos: list, nombres: dict[str, dict]) -> list[dict]:
         if not votos and not escanos:
             continue
         cod = str(p["codigo"])
-        meta = nombres.get(cod, {"siglas": cod, "nombre": cod, "familia": "OTROS"})
+        meta = nombres.get(cod, {"siglas": cod, "nombre": cod, "cabecera": cod, "familia": "OTROS"})
         out.append({**meta, "votos": int(votos), "escanos": int(escanos)})
     return out
 
@@ -97,6 +101,12 @@ def leer(home: dict, colores: dict) -> dict:
             continue
         pe = p["escrutinio"]
         lista = _lista(pe["partidos"], nombres)
+        definitivos = ESCANOS_DEFINITIVOS.get(p["codigo"], {})
+        for x in lista:
+            cambio = definitivos.get(x["cabecera"], x["escanos"]) - x["escanos"]
+            if cambio:
+                x["escanos"] += cambio
+                next(n for n in nacional if n["cabecera"] == x["cabecera"])["escanos"] += cambio
         validos_p = int(_pro(pe["votosValidos"]))
         prov[p["codigo"]] = {
             "e": int(pe["cargos"]), "censo": int(p["censoNoche"]),
