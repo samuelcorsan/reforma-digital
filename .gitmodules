@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/oepm/upstream"]
+	path = clis/oepm/upstream
+	url = https://github.com/AbrahamCete/oepm-cli.git
+	branch = main
