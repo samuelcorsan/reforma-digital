@@ -29,7 +29,9 @@ export async function Polls() {
   });
   today.sort((a, b) => b.now - a.now);
   const recent = new Set(
-    valid.filter((p) => toDay(polls.actualizado) - toDay(p.fin) <= 45).map((p) => p.empresa),
+    valid
+      .filter((p) => p.fin <= polls.actualizado && toDay(polls.actualizado) - toDay(p.fin) <= 45)
+      .map((p) => p.empresa),
   ).size;
   // El gráfico: los partidos que pasan del 1 % al final, con su media y cada encuesta.
   const shown = today.filter((p) => p.now >= 1);
@@ -51,7 +53,8 @@ export async function Polls() {
       <section className="grid gap-6">
         <SectionHeading title="Última media y resultado">
           Media de la última encuesta de cada una de las {recent} empresas que publicaron en los 45
-          días anteriores a la votación. El PP incluye UPN-PP.
+          días anteriores a la votación. El PP incluye UPN-PP, y Frente Amplio, sus candidaturas de
+          Aragón y Canarias.
         </SectionHeading>
         <Grid>
           {today.slice(0, 6).map((p) => {
@@ -144,8 +147,8 @@ export async function Polls() {
           La media usa la última encuesta de cada empresa en los 45 días anteriores. El peso de cada
           encuesta se reduce a la mitad cada dos semanas y aumenta con el tamaño de la muestra. Se
           excluyen el CIS y los agregadores. {polls.encuestas.length} encuestas recopiladas de
-          Wikipedia hasta el {longDate(polls.actualizado)}. Las de la última semana se publicaron al
-          cerrar las urnas: la LOREG prohíbe difundir encuestas los cinco días anteriores.
+          Wikipedia hasta el {longDate(polls.actualizado)}. La LOREG prohíbe difundir encuestas en
+          España los cinco días anteriores a la votación.
         </p>
         <Source url={polls.fuente}>Fuente: Wikipedia</Source>
       </section>

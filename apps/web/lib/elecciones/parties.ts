@@ -4,6 +4,7 @@
 const shorts: [RegExp, string][] = [
   [/^FA\b|^FRENTE AMPLIO/, 'FA'],
   [/^ADELANTE ANDALUCIA/, 'Adelante Andalucía'],
+  [/^NC-BC/, 'NC-BC'],
   [/SUMAR/, 'Sumar'],
   [/^(EN COMU|ECP)/, 'En Comú'],
   [/^EN MAREA/, 'En Marea'],
@@ -56,14 +57,16 @@ const brands: Record<string, string> = {
 };
 export const brand = (short: string) => brands[short] ?? short;
 
-// Los partidos con nombre propio en las encuestas (su `id` en ellas). El PP incluye UPN-PP, como en
-// las encuestas.
+// Los partidos con nombre propio en las encuestas (su `id` en ellas). El PP incluye UPN-PP, y Frente
+// Amplio, sus candidaturas de Aragón y Canarias, como en las encuestas.
 const polled: Record<string, string> = {
   PP: 'PP',
   'UPN-PP': 'PP',
   PSOE: 'PSOE',
   Vox: 'VOX',
   FA: 'SUMAR',
+  'Ara Més': 'SUMAR',
+  'NC-BC': 'SUMAR',
   SALF: 'SALF',
   ERC: 'ERC',
   Junts: 'JUNTS',

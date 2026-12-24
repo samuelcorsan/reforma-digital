@@ -5,7 +5,7 @@ import { ButtonLink } from '@reforma-digital/design/ui/button-link';
 import { getElections, getIndex, getPolls, read } from '../../lib/congreso/data';
 import { accuracySchema, balanceSchema, projectionSchema } from '../../lib/congreso/schema';
 import { candidates } from '../../lib/elecciones/candidates';
-import { decimal, formatDate, percent, thousands } from '../../lib/elecciones/format';
+import { change, decimal, formatDate, percent, thousands } from '../../lib/elecciones/format';
 import { origins } from '../../lib/elecciones/laws';
 import { electionPages, electionsHref, type ElectionPage } from '../../lib/elecciones/pages';
 import { pollResults, shortParty } from '../../lib/elecciones/parties';
@@ -20,10 +20,6 @@ import { SeatBars } from './seat-bars';
 import { SeatChange } from './seat-change';
 import { SeatsCard } from './seats-card';
 import { Tips } from './tips';
-
-// Una diferencia, con los decimales que traiga la cifra: puntos (1) o escaños (0).
-const signed = (n: number, digits: number) =>
-  n ? `${n > 0 ? '+' : '−'}${decimal(Math.abs(n), digits)}` : '=';
 
 const chapters = [
   { id: 'tu-provincia', title: 'Resultados por provincia' },
@@ -190,7 +186,7 @@ function Compared({
               {decimal(r.real, digits)}
             </td>
             <td className="py-2 text-right font-mono tabular-nums">
-              {signed(Number((r.real - r.polled).toFixed(digits)), digits)}
+              {change(Number((r.real - r.polled).toFixed(digits)), digits)}
             </td>
           </tr>
         ))}
@@ -228,7 +224,7 @@ export async function ElectionsHome() {
         name: p.name,
         seats: p.seats,
         note: change
-          ? `${Math.abs(change) === 1 ? 'Un escaño' : `${Math.abs(change)} escaños`} ${change > 0 ? 'más' : 'menos'} que en ${data.label(previous)}, por población (${election.decreto.rd}).`
+          ? `${Math.abs(change) === 1 ? 'Un escaño' : `${Math.abs(change)} escaños`} ${change > 0 ? 'más' : 'menos'} que en ${data.label(previous)}${last.fecha === election.votacion ? `, por población (${election.decreto.rd})` : ''}.`
           : `Mismo número de escaños que en ${data.label(previous)}.`,
         stats: [
           {
@@ -261,7 +257,11 @@ export async function ElectionsHome() {
     })
     .sort((a, b) => a.name.localeCompare(b.name, 'es'));
 
-  const changes = election.escanos_cambian.filter(([id]) => map.provincias[id]);
+  // El reparto por población es el de las elecciones convocadas; no vale para las anteriores.
+  const changes =
+    last.fecha === election.votacion
+      ? election.escanos_cambian.filter(([id]) => map.provincias[id])
+      : [];
   const changesText = new Intl.ListFormat('es', { type: 'conjunction' }).format(
     changes.map(([id, before, after]) => {
       const n = Math.abs(after - before);
@@ -532,7 +532,7 @@ export async function ElectionsHome() {
             <>
               En {lastAccuracy.fecha.slice(0, 4)}, la media de las encuestas falló{' '}
               <b>{decimal(lastAccuracy.media_mae, 2)} puntos por partido</b>. En las tablas, el PP
-              incluye UPN-PP.
+              incluye UPN-PP, y Frente Amplio, sus candidaturas de Aragón y Canarias.
             </>
           )
         }

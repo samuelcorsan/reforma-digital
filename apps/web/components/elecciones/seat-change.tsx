@@ -1,9 +1,8 @@
 import { cn } from '@reforma-digital/design/lib/utils';
+import { change } from '../../lib/elecciones/format';
 import type { ElectionData } from './election-data';
 import { Heading } from './report';
 import { Tips } from './tips';
-
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '=');
 
 // Los escaños que gana o pierde cada familia de partidos respecto a la elección anterior. La usan la
 // portada y la página de cada elección.
@@ -11,14 +10,14 @@ export function SeatChange({ data }: { data: ElectionData }) {
   const { history, E, k, e, label } = data;
   const previous = E[k - 1];
   if (!previous) return null;
-  const change = history.familias
+  const rows = history.familias
     .map((f) => {
       const now = e.fam[f.id]?.[1] ?? 0;
       const then = previous.fam[f.id]?.[1] ?? 0;
       return { f, now, then, d: now - then };
     })
     .filter((x) => x.now || x.then);
-  const biggest = Math.max(1, ...change.map((x) => Math.abs(x.d)));
+  const biggest = Math.max(1, ...rows.map((x) => Math.abs(x.d)));
   return (
     <>
       <Heading title={`Variación de escaños respecto a ${label(previous)}`}>
@@ -26,7 +25,7 @@ export function SeatChange({ data }: { data: ElectionData }) {
       </Heading>
       <Tips>
         <ul className="m-0 grid list-none gap-1 p-0 text-sm">
-          {change.map(({ f, now, then, d }) => (
+          {rows.map(({ f, now, then, d }) => (
             <li
               key={f.id}
               tabIndex={0}
@@ -58,7 +57,7 @@ export function SeatChange({ data }: { data: ElectionData }) {
                   d > 0 ? 'text-sube' : d < 0 ? 'text-brand' : 'text-muted-foreground',
                 )}
               >
-                {signed(d)}
+                {change(d)}
               </span>
             </li>
           ))}

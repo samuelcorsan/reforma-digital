@@ -15,7 +15,7 @@ export const electionPages = {
   caducan: {
     short: 'Iniciativas que caducan',
     title: 'Iniciativas que caducan con la disolución',
-    text: 'Proyectos y proposiciones de ley que quedan sin tramitar y decretos-leyes pendientes ante la Diputación Permanente.',
+    text: 'Proyectos y proposiciones de ley que quedaron sin tramitar y decretos-leyes sin convalidar al disolverse las Cortes.',
     cta: 'Consultar las iniciativas',
   },
   legislatura: {
@@ -81,7 +81,7 @@ export const electionPages = {
   acierto: {
     short: 'Precisión de las encuestas',
     title: 'Precisión de las encuestas',
-    text: 'Error de las encuestas frente al resultado en las seis últimas elecciones generales, incluido el 29N, por encuestadora, magnitud y sentido.',
+    text: 'Error de las encuestas frente al resultado en las últimas elecciones generales, por encuestadora, magnitud y sentido.',
     cta: 'Consultar la clasificación',
   },
   // Viven en su propia ruta (/elecciones/entrevistas/...), con candidatos y entrevistas debajo.

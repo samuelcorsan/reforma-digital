@@ -210,7 +210,8 @@ export async function Projection() {
 
       <section className="mt-16 grid gap-6">
         <SectionHeading title="Escaños por partido">
-          Escala de raíz cuadrada. El PP incluye UPN-PP.
+          Escala de raíz cuadrada. El PP incluye UPN-PP, y Frente Amplio, sus candidaturas de Aragón
+          y Canarias.
         </SectionHeading>
         <Grid>
           <Cell>

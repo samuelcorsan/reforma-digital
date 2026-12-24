@@ -131,8 +131,9 @@ def leer(home: dict, colores: dict) -> dict:
         "participacion_anterior": round(float(_pro(anterior["participacion"])) / 100, 4),
         "censo": censo, "votantes": votantes, "validos": validos, "blancos": blancos, "nulos": nulos,
         "escanos": escanos,
+        # Desde el 0,25 % para que entre NC-BC: las encuestas la suman a Frente Amplio.
         "partidos": [[x["siglas"], x["nombre"], x["familia"], x["votos"], x["escanos"]] for x in partidos
-                     if x["escanos"] or x["votos"] >= 0.01 * validos],
+                     if x["escanos"] or x["votos"] >= 0.0025 * validos],
         "fam": _fam(nacional),
         # Todas las candidaturas, también las que no llegan al 1 %: para los índices del histórico.
         "candidaturas": [[x["cabecera"], x["familia"], x["votos"], x["escanos"]] for x in partidos],

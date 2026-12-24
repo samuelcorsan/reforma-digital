@@ -226,11 +226,11 @@ export async function Expiring() {
         </Cell>
       </Grid>
       {convalidar.length > 0 && (
-        <ReportSection title="Decretos-leyes pendientes de convalidación">
+        <ReportSection title="Decretos-leyes sin convalidar al disolverse las Cortes">
           <p className="m-0 mb-6 max-w-[65ch] text-muted-foreground">
-            Publicados poco antes de la disolución y pendientes de votación. Corresponde a la
-            Diputación Permanente convalidarlos o derogarlos hasta la constitución de las nuevas
-            Cortes.
+            Publicados poco antes de la disolución, sin votar en el Pleno. Entre la disolución y la
+            constitución de las nuevas Cortes, convalidarlos o derogarlos correspondía a la
+            Diputación Permanente.
           </p>
           <ul className="m-0 grid list-none gap-4 p-0 md:grid-cols-2">
             {convalidar.map((d) => (

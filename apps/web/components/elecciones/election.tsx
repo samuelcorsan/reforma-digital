@@ -9,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from '@reforma-digital/design/ui/table';
-import { decimal, longDate, percent, thousands } from '../../lib/elecciones/format';
+import { change, decimal, longDate, percent, thousands } from '../../lib/elecciones/format';
 import { electionsHref } from '../../lib/elecciones/pages';
 import { shortParty } from '../../lib/elecciones/parties';
 import { Icon } from '../brand/icon';
@@ -21,7 +21,6 @@ import { SeatChange } from './seat-change';
 import { Tips } from './tips';
 
 const millions = (n: number) => `${decimal(n / 1e6, 2)} M`;
-const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '=');
 // Lo que duró una legislatura, en años y meses.
 const duration = (from: string, to: string) => {
   const [y1 = 0, m1 = 0, d1 = 0] = from.split('-').map(Number);
@@ -46,11 +45,19 @@ export async function Election({ id }: { id: string }) {
   const turnout = e.votantes / e.censo;
   const { withSeats, summary, legislature, president, turnoutBefore } = data;
 
-  // Resultados: candidaturas con escaño o con el 0,5 %, y su cambio con el mismo nombre (las siglas
-  // varían: «JxCAT - JUNTS» en 2023 es «JxCat» en 2026).
+  // Resultados: candidaturas con escaño o con el 0,5 %, y su cambio con las mismas siglas o, si
+  // varían («JxCAT - JUNTS» en 2023, «JxCat» en 2026), con el mismo nombre cuando no se repite.
   const rows = e.partidos.filter(([, , , v, s]) => s > 0 || v >= e.validos * 0.005);
   const most = Math.max(...rows.map(([, , , v]) => v / e.validos));
-  const before = Object.fromEntries((previous?.partidos ?? []).map((p) => [shortParty(p[0]), p]));
+  const before = (siglas: string) => {
+    const named = (parties: typeof e.partidos) =>
+      parties.filter((p) => shortParty(p[0]) === shortParty(siglas));
+    const then = previous?.partidos ?? [];
+    return (
+      then.find((p) => p[0] === siglas) ??
+      (named(e.partidos).length === 1 && named(then).length === 1 ? named(then)[0] : undefined)
+    );
+  };
 
   // Votos y escaños: la parte de cada uno, para las candidaturas con escaño.
   const pairs = withSeats.slice(0, 14).map(([siglas, full, f, v, s]) => ({
@@ -175,7 +182,7 @@ export async function Election({ id }: { id: string }) {
             </TableHeader>
             <TableBody>
               {rows.map(([siglas, full, f, v, s]) => {
-                const then = before[shortParty(siglas)];
+                const then = before(siglas);
                 return (
                   <TableRow key={`${siglas}-${full}`}>
                     <TableCell title={full}>
@@ -211,7 +218,7 @@ export async function Election({ id }: { id: string }) {
                         }
                       >
                         {then ? (
-                          signed(s - then[4])
+                          change(s - then[4])
                         ) : (
                           <span className="text-muted-foreground">–</span>
                         )}
@@ -345,7 +352,7 @@ export async function Election({ id }: { id: string }) {
         candidaturas se agrupan en familias con reglas fijas, iguales para las {E.length}{' '}
         elecciones.
         {e.sin_cera &&
-          ` Los escaños son los definitivos. Los votos y la participación, de esta elección y de la anterior al compararlas, no incluyen el voto de los residentes en el extranjero.`}
+          ` Los escaños son los definitivos. Los votos, la participación y los márgenes son los de la noche electoral, sin el voto de los residentes en el extranjero; la participación se compara con la de la elección anterior sin ese voto.`}
       </p>
     </>
   );

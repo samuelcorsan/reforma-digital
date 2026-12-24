@@ -74,3 +74,6 @@ export const electionLabel = (all: { fecha: string }[], fecha: string) =>
   all.filter((x) => x.fecha.slice(0, 4) === fecha.slice(0, 4)).length > 1
     ? `${fecha.slice(0, 4)} ${shortMonth.format(new Date(`${fecha}T00:00:00Z`))}`
     : fecha.slice(0, 4);
+// Un cambio, con «=» si no hay: puntos (`digits` 1) o escaños (0).
+export const change = (n: number, digits = 0) =>
+  n ? `${n > 0 ? '+' : '−'}${decimal(Math.abs(n), digits)}` : '=';
