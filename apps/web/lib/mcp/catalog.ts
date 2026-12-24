@@ -13,6 +13,7 @@ import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
 import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
+import farmaciasEscena from './escenas/farmacias.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
 import contratacionEscena from './escenas/contratacion.png';
@@ -361,6 +362,22 @@ const servidores: Servidor[] = [
       '¿Cuánto es la deuda pública sobre el PIB?',
       '¿Cómo ha evolucionado el Euríbor a un año este año?',
       '¿Cuánta deuda tienen las comunidades autónomas?',
+    ],
+  },
+  {
+    id: 'farmacias',
+    name: 'Farmacias de guardia',
+    category: 'consumo',
+    ambito: { tipo: 'estatal' },
+    // Sin logo propio: cada provincia tiene su colegio. Una cruz de farmacia (Lucide).
+    logo: { src: '/mcp/farmacias.svg' },
+    escena: farmaciasEscena,
+    summary:
+      'Las farmacias de guardia de un municipio en una fecha, con dirección, teléfono, horario y si están abiertas ahora, leídas de las webs oficiales de los colegios de farmacéuticos. Lee los turnos de 18 provincias; en las demás da el enlace a la web oficial de su colegio.',
+    examples: [
+      '¿Qué farmacia está de guardia esta noche en Marbella?',
+      '¿Qué farmacias de Toledo están abiertas ahora?',
+      '¿Qué farmacia hay de guardia en Sevilla el día de Nochebuena?',
     ],
   },
 ];

@@ -1,0 +1,85 @@
+
+			<div class="row" style="">
+				<div >
+					<hr />
+					<h2>
+							MARBELLA     15/12/2026
+					</h2>
+				</div>
+			</div>
+
+    <div class="accordion">
+
+			<div class="accordion-item">
+			  <a href="#" class="icon-arrow js--open-accordion" id="primerItemAccordion">GUARDIAS DE D&Iacute;A</a>
+			  <div class="accordion-content">
+<div style="width:100%; border-bottom: solid 1px; font-size:20; padding-bottom: 10px;">De 9:30 a 22:00</div><div style="width:100%; font-size:18; padding-left: 20px; padding-top: 30px; font-weight:550;">MARBELLA</div><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000437,0)> PZ. PUENTE DE MALAGA - MARBELLA</a></li><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000437,0)> PZ. PUENTE DE MALAGA - MARBELLA</a></li><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000627,0)> C/CAMILO JOSE CELA, 13 - MARBELLA</a></li>
+			</div></div>
+				
+			<div class="accordion-item">
+			  <a href="#" class="icon-arrow js--open-accordion">GUARDIAS TODO EL D&Iacute;A</a>
+			  <div class="accordion-content">
+<div style="width:100%; border-bottom: solid 1px; font-size:20; padding-bottom: 10px;">De 9:30 de hoy a 9:30 de ma&#241;ana</div><div style="width:100%; font-size:18; padding-left: 20px; padding-top: 30px; font-weight:550;">MARBELLA</div><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000164,0)> AV. RICARDO SORIANO, 4 - MARBELLA</a></li><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000344,0)> AVDA. RICARDO SORIANO, 44 - MARBELLA</a></li><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000538,0)> CRTA DE CADIZ KM 194 URB ARTOLA, 2 - MARBELLA</a></li><li style="padding-left: 25px; "><a href=javascript:abbre(29,29000581,0)> CENTRO COMERCIAL TEMBO, LOCAL 1 - MARBELLA</a></li>
+			</div></div>
+				
+	</div>
+
+
+
+<script language="JavaScript">
+	$(document).ready(function() {
+			$('.accordion a.js--open-accordion').on('click', function(e){
+				console.log('aquí-en open accordion');
+				e.preventDefault();
+				var target = $(this);
+				target.toggleClass('active').next('.accordion-content').slideToggle();
+			});
+
+			$('.js--collapse').on('click', function(e){
+				console.log('aquí-en collapse accordion');
+				e.preventDefault();
+				$(this).toggleClass('active').next('.filter-box_options').slideToggle();
+			});
+			$('#primerItemAccordion').trigger('click');
+	});
+
+    function abbre(VarProvincia, VarFarmacia, VarTipo) {
+        if (VarTipo == "0") {
+            var Vstring = "../datosNew.asp?id=" + VarFarmacia
+            var Vposicion = "width=520,height=285,screenX=0,screenY=0"
+            //var phervar = window.open(Vstring, VarFarmacia, Vposicion)
+			window.location = Vstring
+        }
+
+        if (VarTipo == "1") {
+            var Vstring = "zona.asp?id=" + VarFarmacia + "&pr=" + VarProvincia
+            Vstring = Vstring + "&vZonaAlto="
+            Vstring = Vstring + "&vZonaAncho="
+            Vstring = Vstring + "&vSituAlto="
+            Vstring = Vstring + "&vSituAncho="
+            var Vposicion = "width=500,height=200,screenX=0,screenY=0"
+            var phervar = window.open(Vstring, VarFarmacia, Vposicion)
+        }
+
+        if (VarTipo == "2") {
+            var Vstring = "situacion.asp?id=" + VarFarmacia + "&pr=" + VarProvincia
+            Vstring = Vstring + "&vSituAlto="
+            Vstring = Vstring + "&vSituAncho="
+            var Vposicion = "width=500,height=200,screenX=0,screenY=0"
+            var phervar = window.open(Vstring, VarFarmacia, Vposicion)
+        }
+
+
+        if (VarTipo == "3") {
+            var Vstring = "" + VarFarmacia
+            var Vposicion = "width=720,height=620,screenX=0,screenY=0"
+
+            window.location = Vstring
+
+        }
+    } 
+	
+</script>
+			<!-- div style="width:90%; margin:0 auto; text-align: right;">
+				<image border="0" src="images/volver.jpg" onclick="javascript:window.history.back()" />
+			</div -->    
