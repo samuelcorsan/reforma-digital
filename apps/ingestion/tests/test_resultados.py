@@ -1,8 +1,10 @@
 """El JSON de Interior se traduce al conjunto de la web, sin rellenar escaños."""
+import json
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from escano import resultados
 from escano.resultados import leer
 
 
@@ -120,3 +122,19 @@ def test_el_voto_cera_cambia_el_ultimo_escano_de_a_coruna():
         assert datos["escanos"] == 8
         assert datos["fam"] == {"BNG": [45, 1], "PSOE": [70, 3], "PP": [100, 4]}
         assert datos["prov"]["15"]["fam"] == datos["fam"]
+
+
+def test_se_publican_los_resultados_guardados_sin_pedirlos_a_interior(monkeypatch, tmp_path):
+    def sin_red(*a, **k):
+        raise AssertionError("Interior rechaza a los servidores de GitHub")
+    monkeypatch.setattr(resultados._sesion, "get", sin_red)
+    monkeypatch.setattr(resultados, "CARPETA", tmp_path / "elecciones")
+
+    resultados.publicar()
+
+    datos = json.loads((tmp_path / "elecciones" / "resultados.json").read_text())
+    assert datos["escanos"] == sum(p["e"] for p in datos["prov"].values()) == 350
+    assert (datos["fam"]["PSOE"][1], datos["fam"]["BNG"][1]) == (117, 2)
+    # Cada familia suma lo mismo en España y en las provincias.
+    for f, (_, escanos) in datos["fam"].items():
+        assert sum(p["fam"].get(f, [0, 0])[1] for p in datos["prov"].values()) == escanos

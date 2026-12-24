@@ -1,20 +1,23 @@
-"""Escrutinio provisional del 29N según la web oficial del Ministerio del Interior.
+"""Resultados del 29N, según la web oficial del Ministerio del Interior y el escrutinio general.
 
     https://resultados.29neleccionesgenerales.es/backend-difu/scope/data/getHome/2
     https://resultados.29neleccionesgenerales.es/backend-difu/nomenclator/getPartidosColorAgrup
 
-El recuento de la noche cambia: no se cachea. Si Interior no responde o el JSON no encaja, no se
-escribe nada (la web conserva la publicación anterior, con su hora, o sigue sin resultados).
+Ya no cambian y esa web rechaza a los servidores de GitHub (403), así que van guardados en `resultados-29n.json`:
+
+    python -m escano resultados     # los vuelve a bajar y rehace el fichero; desde un ordenador, no desde Actions
+    pnpm exec prettier --write apps/ingestion/escano/resultados-29n.json
 """
 from __future__ import annotations
 
 import json
+import shutil
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
+from pathlib import Path
 
 import requests
 
-from .config import DATOS
 from .elecciones import CARPETA, VOTACION
 from .historico import ORDEN, familia
 
@@ -28,6 +31,7 @@ _sesion.headers["User-Agent"] = (
 BASE = "https://resultados.29neleccionesgenerales.es"
 URL_CONGRESO = f"{BASE}/backend-difu/scope/data/getHome/2"
 URL_COLORES = f"{BASE}/backend-difu/nomenclator/getPartidosColorAgrup"
+FICHERO = Path(__file__).with_name("resultados-29n.json")
 FUENTE = "Ministerio del Interior"
 ID = "202611"
 ELECCION_CONGRESO = 2
@@ -132,12 +136,9 @@ def leer(home: dict, colores: dict) -> dict:
 
 
 def _get(url: str) -> dict:
-    """JSON de Interior, sin caché: el escrutinio de la noche cambia."""
     for intento in range(3):
         try:
             r = _sesion.get(url, timeout=60)
-            if r.status_code == 404:
-                raise FileNotFoundError(url)
             r.raise_for_status()
             return r.json()
         except (requests.RequestException, json.JSONDecodeError):
@@ -147,23 +148,14 @@ def _get(url: str) -> dict:
     raise RuntimeError(url)
 
 
-def actualizar(hoy: date | None = None) -> dict | None:
-    """Descarga el escrutinio del Congreso y lo escribe en data/elecciones/resultados.json."""
-    if (hoy or date.today()) < VOTACION:
-        return None
-    try:
-        home, colores = _get(URL_CONGRESO), _get(URL_COLORES)
-    except FileNotFoundError:
-        print("· Resultados 29N: Interior no ha publicado el escrutinio")
-        return None
-    datos = leer(home, colores)
+def descargar() -> None:
+    """Baja el escrutinio del Congreso y lo guarda en el repositorio. Se ejecuta a mano: el resultado ya no cambia."""
+    datos = leer(_get(URL_CONGRESO), _get(URL_COLORES))
+    FICHERO.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")) + "\n")
+    print(f"· Resultados 29N: {datos['escanos']} escaños, escrutado {datos['escrutado']:.2%}, {FICHERO}")
+
+
+def publicar() -> None:
+    """Pone los resultados guardados entre los datos de la web."""
     CARPETA.mkdir(parents=True, exist_ok=True)
-    ruta = CARPETA / "resultados.json"
-    ruta.write_text(json.dumps(datos, ensure_ascii=False, separators=(",", ":")))
-    print(f"· Resultados 29N: {datos['escanos']} escaños, escrutado {datos['escrutado']:.2%}, {ruta}")
-    return datos
-
-
-if __name__ == "__main__":
-    actualizar()
-    print((DATOS / "elecciones" / "resultados.json").read_text()[:200] if (DATOS / "elecciones" / "resultados.json").exists() else "sin fichero")
+    shutil.copyfile(FICHERO, CARPETA / "resultados.json")
