@@ -1,0 +1,12 @@
+[
+  {
+    "id": "K",
+    "idServicio": "Y",
+    "nombre": "REGISTRO ZONA CENTRO - PLAYAS (C/ SANTOS MÉDICOS, 8)",
+    "descripcion": "C/ Santos Médicos, 8 - 03002<br>Tel.: [[TELEFONO_OCULTO]]<br>Email: [[CORREO_OCULTO]]<p><FONT COLOR=\"RED\"><STRONG>ESTA CITA ES ÚNICAMENTE PARA PRESENTAR DOCUMENTACIÓN EN EL REGISTRO DE BIENESTAR SOCIAL</STRONG></FONT><p>No se atenderá SIN CITA. Los datos de la persona solicitante de la cita deben coincidir con la persona que se presente a la misma, o en su defecto, presentar su correspondiente autorización de representación.<p>En los registros habilitados en los Centros Sociales únicamente se registra documentación relacionada con los Servicios Sociales. Para otro tipo de solicitudes debe dirigirse a las <a href=\"https://www.alicante.es/es/contenidos/oficinas-atencion-ciudadana-oac\"><FONT COLOR=\"BLUE\">Oficinas de Atención Ciudadana</a></FONT>, donde es posible presentar todo tipo de documentación siempre que se trate de persona física.",
+    "maxCitas": 15,
+    "motivo": true,
+    "bono": false,
+    "colaRestringida": false
+  }
+]
