@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/aesan/upstream"]
+	path = clis/aesan/upstream
+	url = https://github.com/AbrahamCete/aesan-cli.git
+	branch = main
