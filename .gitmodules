@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/bibliotecas/upstream"]
+	path = clis/bibliotecas/upstream
+	url = https://github.com/AbrahamCete/bibliotecas-cli.git
+	branch = main
