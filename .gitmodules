@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/huella-carbono/upstream"]
+	path = clis/huella-carbono/upstream
+	url = https://github.com/AbrahamCete/huella-carbono-cli.git
+	branch = main
