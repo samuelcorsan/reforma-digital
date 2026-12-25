@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/prtr/upstream"]
+	path = clis/prtr/upstream
+	url = https://github.com/AbrahamCete/prtr-cli.git
+	branch = main
