@@ -1,56 +1,53 @@
 # natura2000-cli
 
-[natura2000-cli](https://github.com/AbrahamCete/natura2000-cli), de AbrahamCete (MIT): consulta la
-Red Natura 2000 (1.862 espacios LIC, ZEC y ZEPA) y los Espacios Naturales Protegidos de España
-(1.934 ENP, incluidos los Parques Nacionales) mediante extractos normalizados sin geometrías del
-servicio público OGC GeoServer WFS 2.0.0 del Inventario Español del Patrimonio Natural y de la
-Biodiversidad (MITECO [IEPNB](https://iepnb.gob.es/aviso-legal), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
-Emite JSON por defecto en órdenes de datos y versión (texto plano en ayuda), ofrece `--human`
-saneado con atribución y aviso de pruebas locales, y usa códigos de salida estables (`0` éxito,
-`1` red/upstream/403/429, `2` validación o configuración, `3` código no encontrado en `site`).
-Incluye `check`, `rn2000`, `enp`, `site`, `layers` y servidor `mcp`. Genera binarios Go autónomos
-(`CGO_ENABLED=0`) sin dependencias externas para Linux, macOS y Windows; sigue su README.
+[natura2000-cli](https://github.com/AbrahamCete/natura2000-cli), de AbrahamCete (MIT), consulta la
+Red Natura 2000, los Espacios Naturales Protegidos (ENP), los montes, las vías pecuarias, los
+humedales y el inventario forestal de España. Usa el servicio público WFS del Inventario Español
+del Patrimonio Natural y de la Biodiversidad (IEPNB), del MITECO. No requiere cuenta ni clave de API.
 
-No requiere cuenta ni clave de API ni guarda sesiones, cookies o ficheros locales. Solo realiza
-peticiones HTTP `GET` de lectura: ninguna orden modifica datos. No instala servicios ni abre
-navegadores, exige mismo origen, ruta canónica y parámetros WFS intactos en redirecciones, y nunca
-desactiva la verificación TLS (`InsecureSkipVerify`) ni intenta eludir controles anti-bot.
+| Orden                            | Contenido                                                 | Registros (24-12-2026) |
+| -------------------------------- | --------------------------------------------------------- | ---------------------- |
+| `check`, `rn2000`, `enp`, `site` | Red Natura 2000 (LIC, ZEC y ZEPA) y ENP                   | 1.862 / 1.934          |
+| `forests`                        | Propiedades forestales y montes de utilidad pública (MUP) | 29.840 (16.627 MUP)    |
+| `vias`                           | Vías pecuarias de la red general                          | 33.056                 |
+| `inventory`                      | Parcelas del Cuarto Inventario Forestal Nacional (IFN4)   | 60.606                 |
+| `wetlands`                       | Inventario Español de Zonas Húmedas (IEZH)                | 1.425                  |
+| `designations`                   | Sitios Ramsar, reservas de la biosfera y geoparques       | 76 / 55 / 18           |
 
-`natura2000 mcp` expone un servidor MCP por stdio con cinco herramientas de solo lectura
-(`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: true`):
-`natura2000_check_point`, `natura2000_search_rn2000`, `natura2000_search_enp`,
-`natura2000_get_site` y `natura2000_list_layers`. Un agente lo arranca en local con
-`{"command": "natura2000", "args": ["mcp"]}`.
+La salida es JSON; `--human` muestra texto con la fuente citada. `layers` lista las capas y su
+cobertura sin usar la red. Códigos de salida: `0` éxito, `1` red o servicio, `2` argumentos o
+configuración y `3` código no encontrado. Son binarios Go sin dependencias para Linux, macOS y Windows.
 
-## Límites y fuente de datos
+## Servidor MCP
 
-- Usa únicamente los endpoints WFS 2.0.0 verificados del MITECO IEPNB en `https://iepnb.gob.es`:
-  `/geoserver/RN2000/wfs` (`RN2000:rn2000_2024`, 1.862 espacios) y `/geoserver/ENP/wfs`
-  (`ENP:enp_2024`, 1.934 espacios). Solicita atributos `propertyName` sin geometrías y excluye los
-  campos de serialización Java (`list_ids_ccaa`, `list_normas`) para evitar descargas pesadas y
-  artefactos `[Ljava.lang...`. No consulta `pro.iepnb.gob.es` ni `geoserver.iepnb.es`. Respeta
-  `HTTP_PROXY`/`HTTPS_PROXY` hacia `iepnb.gob.es`; `NATURA2000_BASE_URL` se limita a `localhost`
-  ASCII o IPs loopback sin proxy, marca `local_test_override` y falla en cerrado si está vacío.
-- **Cribado informativo, no certificado legal**: `check` lanza consultas WFS `bbox` (`CRS:84`)
-  concurrentes con cotas elipsoidales WGS 84 (`tolerance_m` 1–5000 m, defecto 10 m) que evalúan
-  envolvente espacial y pueden coincidir fuera del límite exacto de un multipolígono irregular.
-  `has_protected_matches` y `layers[].in_protected_bbox_matches` son triestado (`true`, `false` o
-  `null` si hay truncado o falta `numberMatched`, sin usar `totalFeatures` como respaldo), mientras
-  `matched_layer_count` indica cuántas capas (0–2) tuvieron evidencia positiva. Verifique límites
-  legales en el visor oficial del IEPNB o ante la autoridad ambiental competente.
-- Valida límites exactos de España (`lat [26, 45]`, `lon [-20, 6]`) con aritmética decimal exacta
-  antes de red, rechaza comodines e inyección CQL, banderas repetidas y filtros vacíos, acota las
-  respuestas a 16 MiB, redacta URLs/filtros en `ExceptionReport` y reintenta a lo sumo una vez solo
-  en `503` (si `Retry-After` falta o es único `<= 5 s`; presente en blanco, en conflicto o `> 5 s`
-  falla en cerrado sin reintento) o fallo transitorio de red (nunca en error TLS ni gzip corrupto).
+`natura2000 mcp` ofrece por stdio diez herramientas de solo lectura: `natura2000_check_point`,
+`natura2000_search_rn2000`, `natura2000_search_enp`, `natura2000_get_site`,
+`natura2000_list_layers`, `natura2000_search_forests`, `natura2000_search_vias_pecuarias`,
+`natura2000_search_wetlands`, `natura2000_search_designations` y `natura2000_search_inventory`.
+Se configura con `{"command": "natura2000", "args": ["mcp"]}`.
 
-## Solapes
+## Límites
 
-No existe otro CLI ni MCP para Red Natura 2000 y Espacios Naturales Protegidos del IEPNB en
-`packages/` ni en `clis/`.
+- **Sin valor jurídico.** Las búsquedas por punto comparan rectángulos envolventes y pueden incluir
+  registros fuera del límite real o del radio. En `check`, `has_protected_matches` es `null` si el
+  resultado está incompleto. Los límites y la titularidad se confirman ante la autoridad competente.
+- **Cobertura desigual.** Hay vías pecuarias de 37 provincias, parcelas del IFN4 de 42 (ninguna
+  andaluza) y humedales de 10 comunidades. No obtener resultados no prueba que no existan.
+- **Datos ausentes.** Los valores en blanco se omiten. Una superficie catalogada de 0 en origen
+  significa «no consta», por lo que tampoco se muestra.
+- **Unidades del IFN4.** Son inferidas a partir del inventario publicado; el servicio no las indica.
+- **Sin geometrías.** No descarga polígonos ni líneas; solo incluye el punto de cada parcela del IFN4.
+- **Solo lectura.** Realiza peticiones `GET` a `https://iepnb.gob.es/geoserver`, de 16 MiB como
+  máximo, y no guarda datos. `NATURA2000_BASE_URL` solo admite direcciones locales, para pruebas.
 
 ## Al mover `upstream/`
 
-`upstream/` fija el último commit revisado de natura2000-cli. En cada bump, verifica que
-`listTools()`, `handleToolCall()` (`internal/mcp/server.go`) e `internal/iepnb/client.go` son de
-solo lectura y que `go.mod` sigue sin dependencias externas.
+`upstream/` fija el último commit revisado. En cada cambio, verifica que `internal/mcp/server.go`,
+`internal/mcp/forestry.go` e `internal/iepnb/client.go` siguen siendo de solo lectura y que `go.mod`
+no tiene dependencias externas.
+
+## Licencia y atribución
+
+El código tiene licencia MIT. Los datos son de **IEPNB / MITECO**, con licencia
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) salvo que el
+[aviso legal del IEPNB](https://iepnb.gob.es/aviso-legal) indique otra cosa. Conserve la atribución.
