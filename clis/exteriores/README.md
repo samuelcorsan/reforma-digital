@@ -23,7 +23,9 @@ respalda.
 - `countries`: países y territorios con recomendación de viaje.
 - `embassies`: embajadas, consulados y representaciones permanentes.
 - `nearby`: delegaciones cercanas a unas coordenadas, ordenadas por distancia.
-- `contact`: dirección, teléfonos y correos de la página de una delegación.
+- `contact`: dirección, teléfonos y correos de la página de una delegación. Solo está
+  disponible en la línea de comandos: se omite del servidor MCP de forma intencionada,
+  porque sus datos se extraen de texto libre y conviene comprobarlos en la página oficial.
 
 ## Advertencias sobre los datos
 
