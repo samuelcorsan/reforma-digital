@@ -30,8 +30,12 @@ fuera del mismo origen, ruta o consulta, y nunca intenta sortear controles anti-
   reutilización queda sujeta al aviso legal del Ministerio de Sanidad
   (`https://www.sanidad.gob.es/avisoLegal/home.htm`). Los ficheros se decodifican desde ISO-8859-1
   (Latin-1) a UTF-8 sin dependencias externas, validando cabeceras y columnas exactas y omitiendo
-  valores faltantes o `DC` sin fabricar ceros. En SIAP, Ceuta y Melilla comparten código CCAA `18`
-  (separables por provincia `51`/`52`).
+  valores faltantes o `DC` sin fabricar ceros. En SIAP, Ceuta y Melilla comparten código CCAA `18`;
+  `--ccaa Ceuta` o `--ccaa Melilla` las separa por provincia (`51`/`52`).
+- **Filtros de lugar**: aceptan nombres completos en cualquier lengua oficial (`Bizkaia`, `Vizcaya`),
+  el código INE de 5 dígitos (`28079`) o el del Ministerio de 6 (`280796`, INE más dígito de control),
+  con sus ceros iniciales. Un lugar desconocido da error (código `2`) o, en `hospitals`, un aviso si
+  el municipio no figura.
 - **Seguridad, caché y red**: respeta `HTTPS_PROXY`/`HTTP_PROXY` en tráfico real;
   `SANIDAD_CENTROS_BASE_URL` solo admite orígenes loopback (`localhost`, `127.0.0.1`, `[::1]`) sin
   proxy y falla cerrado (código `2`) si está vacío. Caché ZIP en memoria (TTL 30 min, 8 entradas,
