@@ -28,6 +28,8 @@ SEPE. `sepe-cli` no está afiliado al SEPE.
   `TOTAL` mensual (publicada desde 2019) se conserva marcada con `is_total: true`.
 - Filtros de municipio, provincia, comunidad autónoma y mes sin distinguir mayúsculas ni tildes;
   `A Coruña` encuentra `Coruña, A`. Los años incompletos (como 2013 y 2020) incluyen un aviso.
+- Admite nombres habituales (`Vizcaya`, `Euskadi`, `Villarreal`). Una provincia o comunidad desconocida
+  es un error (código `2`); un municipio desconocido o que coincide con varios genera un aviso.
 
 ## CLI y servidor MCP
 
@@ -43,7 +45,7 @@ SEPE. `sepe-cli` no está afiliado al SEPE.
 
 - `SEPE_BASE_URL` solo admite orígenes loopback (`localhost`, `127.0.0.1`, `[::1]`) sin proxy y
   falla cerrado (código `2`) si está vacío o no es loopback.
-- Caché CSV en memoria: TTL de 30 minutos, máximo 6 entradas y 48 MiB, con coalescencia de
+- `fetched_at` indica cuándo se descargó el fichero. Caché CSV en memoria: TTL de 30 minutos, máximo 6 entradas y 48 MiB, con coalescencia de
   peticiones simultáneas; no cachea errores ni peticiones canceladas.
 - Tope de 32 MiB por respuesta, redirecciones solo al mismo origen y ruta exacta, sin reintentos
   en `403`/`429`/`404`/`500`/`502`/`504`, TLS o descompresión, y como máximo un reintento acotado
