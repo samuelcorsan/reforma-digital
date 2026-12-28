@@ -33,10 +33,15 @@ Electrónica en <https://administracionelectronica.gob.es/ctt/dir3/descargas>.
 - **Facturación**: los listados UGEP no indican si una unidad es Oficina Contable, Órgano
   Gestor o Unidad Tramitadora. Conviene confirmar la combinación con el organismo.
 - **Provincia**: solo consta en las unidades locales y en las oficinas integradas en SIR.
+  Sin `--scope`, `search --province` solo consulta las entidades locales y lo avisa.
+- **Unidades sin provincia**: el libro local deja la provincia en blanco en 231 de 26 606
+  filas (libro del 29 de junio de 2026), incluidas las 122 comarcas. `search --province` no puede
+  encontrarlas; el aviso `units_without_province` indica cuántas se han omitido.
 - **Jerarquía incompleta**: algunas unidades de Justicia figuran como superiores de sí
   mismas y algunas unidades superiores no aparecen en el listado.
 - **Estado en SIR**: si dos listados oficiales discrepan sobre una oficina, `get` lo avisa.
 - **Fechas de creación**: se conservan como `DD/MM/AA`, porque no se publica el siglo.
+  El valor `99/99/99` significa «sin fecha» y se devuelve como `null`.
 
 ## Límites
 
