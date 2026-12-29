@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/indicadores-sns/upstream"]
+	path = clis/indicadores-sns/upstream
+	url = https://github.com/AbrahamCete/indicadores-sns-cli.git
+	branch = main
