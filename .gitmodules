@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/transparencia/upstream"]
+	path = clis/transparencia/upstream
+	url = https://github.com/AbrahamCete/transparencia-cli.git
+	branch = main
