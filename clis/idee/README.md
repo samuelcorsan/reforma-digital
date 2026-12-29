@@ -40,8 +40,9 @@ dos herramientas de solo lectura para asistentes compatibles con MCP.
 - Las cotas y longitudes de coronación inverosímiles de algunas presas se omiten con una nota.
 - Los totales y los resultados parciales se declaran en `number_matched` y `truncated`.
 - Los hitos y los tramos de carretera exigen una zona o un filtro, por su gran volumen.
-- La mayoría de las presas y los humedales no tienen nombre en la IDEE: conviene buscarlos
-  por zona.
+- Los nombres se comparan sin distinguir tildes, guiones ni topónimos cooficiales comunes
+  (Alicante/Alacant). La mayoría de las presas y los humedales no tienen nombre en la IDEE:
+  conviene buscarlos por zona; una búsqueda sin resultados lo explica en `notes`.
 - Los hitos incluyen identificadores internos de vía, no nombres como A-4.
 
 ## Fuente y licencia de los datos
@@ -49,3 +50,9 @@ dos herramientas de solo lectura para asistentes compatibles con MCP.
 Datos: **IGN / IDEE**, con licencia CC-BY 4.0. Al reutilizarlos debe mantenerse esta
 atribución, que aparece en todos los resultados. Condiciones de uso:
 <https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf>
+
+## Al mover upstream/
+
+Conviene revisar en el diff las órdenes, los códigos de salida y los campos JSON; los nombres
+y argumentos de las dos herramientas MCP; el único destino de red (`api-features.idee.es`);
+que `go.mod` siga sin dependencias; y que este README siga siendo correcto.
