@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/seguridad-social/upstream"]
+	path = clis/seguridad-social/upstream
+	url = https://github.com/AbrahamCete/seguridad-social-cli.git
+	branch = main
