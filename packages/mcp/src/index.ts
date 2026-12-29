@@ -145,6 +145,7 @@ export { createCnmvMcp } from './cnmv';
 export { createContratacionMcp } from './contratacion';
 export { createEurostatMcp } from './eurostat';
 export { createEustatMcp } from './eustat';
+export { createGencatMcp } from './gencat';
 export { createIneMcp } from './ine';
 export { createRedElectricaMcp } from './red-electrica';
 export { createTraficoMcp } from './trafico';
