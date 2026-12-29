@@ -138,3 +138,7 @@
 	path = clis/igme/upstream
 	url = https://github.com/AbrahamCete/igme-cli.git
 	branch = main
+[submodule "clis/banda-ancha/upstream"]
+	path = clis/banda-ancha/upstream
+	url = https://github.com/AbrahamCete/banda-ancha-cli.git
+	branch = main
