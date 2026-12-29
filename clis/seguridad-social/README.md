@@ -43,6 +43,12 @@ escribe nada en disco. El libro de 25 MB solo se descarga para la consulta de se
 
 La variable `SEGURIDAD_SOCIAL_BASE_URL` solo admite direcciones de bucle local para pruebas.
 
+## Al mover upstream
+
+Al actualizar el submódulo se debe comprobar, según `clis/README.md`, que el cliente y el
+servidor MCP siguen siendo de solo lectura y que `go.mod` no tiene dependencias externas.
+Configuración MCP: `{"command": "seguridad-social", "args": ["mcp"]}`.
+
 ## Licencia del software
 
 El código se distribuye bajo licencia MIT. Esta licencia no modifica las condiciones de
