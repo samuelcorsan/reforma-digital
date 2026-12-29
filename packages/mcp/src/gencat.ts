@@ -1,8 +1,9 @@
 // Servidor MCP de los trámites de la Generalitat de Catalunya: el catálogo de la Sede electrónica
-// que se publica cada día como datos abiertos (Socrata, sin clave), con una fila por trámite,
-// idioma, modalidad, paso y enlace. La fecha de inicio de los plazos sale a menudo un día antes de
-// la que dice el texto oficial («Del 7 al 28 de septiembre» llega como 6 de septiembre), y no
-// siempre: aquí nunca se da como exacta.
+// publicado como datos abiertos (Socrata, sin clave), con una fila por trámite, idioma, modalidad,
+// paso y enlace. La fuente dice que se actualiza cada día, pero en diciembre de 2026 pasó casi dos
+// semanas sin hacerlo: cada respuesta lleva la fecha de los datos. La fecha de inicio de los plazos
+// sale a menudo un día antes de la que dice el texto oficial («Del 7 al 28 de septiembre» llega como
+// 6 de septiembre), y no siempre: aquí nunca se da como exacta.
 import { z } from 'zod';
 import {
   decode,
@@ -29,6 +30,7 @@ const INSTRUCTIONS = `Los trámites de la Generalitat de Catalunya (unos 2.400):
 - Con solo_abiertos, buscar_tramite deja fuera los plazos de justificar, aportar documentación o recurrir. En ver_tramite salen todos: mira de qué modalidad y paso es cada uno.
 - Una modalidad con sin_titulo es una fase que la fuente no nombra: no digas de qué son sus plazos y remite a la ficha oficial.
 - No digas a nadie que tiene derecho a una ayuda: da los requisitos publicados y el enlace a la ficha. Este servidor no presenta solicitudes ni consulta expedientes.
+- catalogo_actualizado es el día de los datos, que puede no ser hoy. Si hay «aviso», dilo siempre que hables de plazos o de qué se puede pedir.
 - No están los trámites del Estado (DNI, NIE, permiso de conducir, pensiones, paro, renta) y apenas los de los ayuntamientos (padrón, obras).
 - Las fichas en castellano pueden traer partes en catalán, y algunos trámites solo están en catalán (solo_en_catalan).
 ${SOURCE}`;
@@ -44,7 +46,8 @@ async function filas<T>(fetchImpl: Fetch, fila: z.ZodType<T>, params: Record<str
   const response = await get(fetchImpl, `${API}?${query}`);
   const rows = z.array(fila).safeParse(await response.json());
   if (!rows.success || rows.data.length === MAX_FILAS) throw ilegible();
-  return rows.data;
+  // Sin la cabecera queda NaN: la fecha no se sabe.
+  return { rows: rows.data, modificado: Date.parse(response.headers.get('last-modified') ?? '') };
 }
 
 function agrupar<T>(items: T[], clave: (item: T) => string) {
@@ -58,6 +61,27 @@ function agrupar<T>(items: T[], clave: (item: T) => string) {
 }
 
 const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
+
+const MAX_ATRASO = 3 * 24 * 60 * 60 * 1000;
+/** De cuándo son los datos, con un aviso si no son recientes. De varias consultas, la más antigua. */
+function frescura(...modificados: number[]) {
+  const modificado = Math.min(...modificados);
+  const riesgo =
+    'Pueden faltar convocatorias nuevas y haber cambiado plazos: compruébalo en la Sede electrónica.';
+  if (Number.isNaN(modificado))
+    return {
+      catalogo_actualizado: 'La fuente no indica la fecha.',
+      aviso: `No se sabe de cuándo es el catálogo. ${riesgo}`,
+    };
+  const dia = madrid.format(modificado);
+  return {
+    catalogo_actualizado: dia,
+    aviso:
+      Date.now() - modificado > MAX_ATRASO
+        ? `Los datos del catálogo son del ${dia}, no de hoy. ${riesgo}`
+        : undefined,
+  };
+}
 
 // Las fechas se comparan como texto: con otro formato saldrían estados falsos.
 const fecha = z
@@ -129,7 +153,7 @@ const raices = (text: string) =>
 
 async function cargarIndice(fetchImpl: Fetch) {
   const campos = Object.keys(filaIndice.shape).join(',');
-  const rows = await filas(fetchImpl, filaIndice, {
+  const { rows, modificado } = await filas(fetchImpl, filaIndice, {
     $select: campos,
     $where: "idioma in('es','ca')",
     $group: campos,
@@ -160,10 +184,10 @@ async function cargarIndice(fetchImpl: Fetch) {
   for (const t of tramites)
     for (const w of new Set([...t.titulo, ...t.resto]))
       frecuencia.set(w, (frecuencia.get(w) ?? 0) + 1);
-  return { tramites, frecuencia };
+  return { tramites, frecuencia, modificado };
 }
 
-// El catálogo cambia una vez al día: el índice (una petición de unos 2 s) vale una hora.
+// El índice es una petición de unos 2 s y el catálogo no cambia cada hora: vale una hora.
 const TTL = 60 * 60 * 1000;
 const indices = new WeakMap<Fetch, { at: number; data: ReturnType<typeof cargarIndice> }>();
 function indice(fetchImpl: Fetch) {
@@ -192,7 +216,7 @@ const POSTERIOR =
 /** Los plazos de solicitud abiertos hoy, por trámite. Los que no publican fechas no salen. */
 async function abiertos(fetchImpl: Fetch) {
   const campos = Object.keys(filaPlazo.shape).join(',');
-  const rows = await filas(fetchImpl, filaPlazo, {
+  const { rows, modificado } = await filas(fetchImpl, filaPlazo, {
     $select: campos,
     $where: `idioma in('es','ca') and pas_termini1_inici is not null`,
     $group: campos,
@@ -217,7 +241,7 @@ async function abiertos(fetchImpl: Fetch) {
         },
       })),
   );
-  return agrupar(abiertas, (a) => a.clave);
+  return { porClave: agrupar(abiertas, (a) => a.clave), modificado };
 }
 
 export async function buscarTramite(
@@ -228,7 +252,7 @@ export async function buscarTramite(
 ) {
   const buscadas = [...raices(q)];
   if (!buscadas.length) throw new SourceError(`«${q}» no tiene ninguna palabra que buscar.`);
-  const [{ tramites, frecuencia }, plazosAbiertos] = await Promise.all([
+  const [{ tramites, frecuencia, modificado }, plazosAbiertos] = await Promise.all([
     indice(fetchImpl),
     soloAbiertos ? abiertos(fetchImpl) : undefined,
   ]);
@@ -241,16 +265,17 @@ export async function buscarTramite(
         ficha: t.ficha,
         completo: halladas.length === buscadas.length,
         puntos: halladas.reduce((n, w) => n + peso(w) * (t.titulo.has(w) ? 3 : 1), 0),
-        plazos_abiertos: plazosAbiertos
-          ?.get(`${t.ficha.id} ${t.ficha.solo_en_catalan ? 'ca' : 'es'}`)
+        plazos_abiertos: plazosAbiertos?.porClave
+          .get(`${t.ficha.id} ${t.ficha.solo_en_catalan ? 'ca' : 'es'}`)
           ?.map((a) => a.datos),
       };
     })
     .filter((t) => t.puntos > 0 && (!soloAbiertos || (t.completo && t.plazos_abiertos)))
     .sort((a, b) => Number(b.completo) - Number(a.completo) || b.puntos - a.puntos);
   return {
+    ...frescura(modificado, ...(plazosAbiertos ? [plazosAbiertos.modificado] : [])),
     nota: soloAbiertos
-      ? 'Abiertos según las fechas publicadas. El plazo que vale es el texto oficial («plazo»): si no cuadran, dilo.'
+      ? 'Abiertos según las fechas publicadas. El plazo que vale es el texto oficial («plazo»): si no cuadran, dilo. No salen los trámites sin fechas o sin fecha de cierre, y alguno puede estar abierto: búscalos sin solo_abiertos.'
       : undefined,
     total_con_todas_las_palabras: encontrados.filter((t) => t.completo).length,
     tramites: encontrados.slice(0, limite).map((t) => ({
@@ -381,9 +406,9 @@ export async function verTramite(
       $where: `id='${id}' and idioma='${lengua}'`,
       $order: ':id',
     });
-  let rows = await pedir(idioma);
+  let { rows, modificado } = await pedir(idioma);
   const soloCatalan = !rows.length && idioma === 'es';
-  if (soloCatalan) rows = await pedir('ca');
+  if (soloCatalan) ({ rows, modificado } = await pedir('ca'));
   const f = rows[0];
   if (!f)
     throw new SourceError(`No hay ningún trámite con el id ${id}. Búscalo con buscar_tramite.`);
@@ -404,6 +429,7 @@ export async function verTramite(
       `El trámite ${id} no tiene la modalidad «${modalidad}». Tiene: ${modalidades.map((x) => `«${x.nombre}»`).join(', ')}.`,
     );
   return {
+    ...frescura(modificado),
     id,
     nombre: decode(f.t_tol),
     solo_en_catalan: soloCatalan ? true : undefined,

@@ -11,10 +11,13 @@ function catalogo({
   indice = [],
   plazos = [],
   fichas = {},
+  modificado = () => 'Mon, 21 Dec 2026 17:02:28 GMT',
 }: {
   indice?: Fila[];
   plazos?: Fila[];
   fichas?: Record<string, Fila[]>;
+  /** El `Last-Modified` de la respuesta a cada `$where`. */
+  modificado?: (where: string) => string | undefined;
 }) {
   return vi.fn<typeof fetch>(async (input) => {
     const params = new URL(input instanceof Request ? input.url : input).searchParams;
@@ -22,8 +25,10 @@ function catalogo({
     const [, id, idioma] = /^id='(\d+)' and idioma='(\w+)'$/.exec(where) ?? [];
     // Sin orden, la API no garantiza que los pasos lleguen seguidos.
     if (id) expect(params.get('$order')).toBe(':id');
-    if (id) return Response.json(fichas[`${id} ${idioma}`] ?? []);
-    return Response.json(where.includes('pas_termini1_inici') ? plazos : indice);
+    const fecha = modificado(where);
+    const init = { headers: fecha ? { 'Last-Modified': fecha } : undefined };
+    if (id) return Response.json(fichas[`${id} ${idioma}`] ?? [], init);
+    return Response.json(where.includes('pas_termini1_inici') ? plazos : indice, init);
   });
 }
 
@@ -196,6 +201,49 @@ describe('buscar_tramite', () => {
     expect((await abiertos('caza mayor', desde, hasta)).tramites).toEqual([]);
     await expect(abiertos('caza', '01/12/2026', '31/01/2027')).rejects.toThrow('formato esperado');
   });
+
+  it('gives the date of the data, and warns when it is old or unknown', async () => {
+    const buscar = (modificado: () => string | undefined) =>
+      buscarTramite(catalogo({ indice, modificado }), 'caza', false, 10);
+    // 23:30 UTC del 18 es 19 en Madrid, y hace justo tres días.
+    const reciente = await buscar(() => 'Fri, 18 Dec 2026 23:30:00 GMT');
+    expect(reciente.catalogo_actualizado).toBe('2026-12-19');
+    expect(reciente.aviso).toBeUndefined();
+    const antiguo = await buscar(() => 'Fri, 18 Dec 2026 23:29:59 GMT');
+    expect(antiguo.aviso).toContain('son del 2026-12-19, no de hoy');
+    const sinFecha = await buscar(() => undefined);
+    expect(sinFecha.catalogo_actualizado).toBe('La fuente no indica la fecha.');
+    expect(sinFecha.aviso).toContain('No se sabe de cuándo es');
+  });
+
+  it('with solo_abiertos and no results, gives the oldest date and says what is left out', async () => {
+    const cerrado = {
+      id: '8308',
+      idioma: 'es',
+      modalitat_titol: 'Solicitar',
+      pas_termini1_inici: '2026-01-01T00:00:00.000',
+      pas_termini1_fi: '2026-01-31T00:00:00.000',
+    };
+    const [viejo, nuevo] = ['Wed, 16 Dec 2026 17:02:28 GMT', 'Mon, 21 Dec 2026 17:02:28 GMT'];
+    // El índice guardado puede ser anterior a los plazos, o al revés.
+    for (const [delIndice, deLosPlazos] of [
+      [nuevo, viejo],
+      [viejo, nuevo],
+    ]) {
+      const modificado = (where: string) =>
+        where.includes('pas_termini1_inici') ? deLosPlazos : delIndice;
+      const result = await buscarTramite(
+        catalogo({ indice, plazos: [cerrado], modificado }),
+        'caza',
+        true,
+        10,
+      );
+      expect(result.tramites).toEqual([]);
+      expect(result.catalogo_actualizado).toBe('2026-12-16');
+      expect(result.aviso).toContain('Pueden faltar convocatorias nuevas');
+      expect(result.nota).toContain('No salen los trámites sin fechas');
+    }
+  });
 });
 
 describe('ver_tramite', () => {
@@ -364,6 +412,22 @@ describe('ver_tramite', () => {
     const fetchImpl = catalogo({ fichas: { '24738 ca': [{ ...solicitar, pas_id: '1' }] } });
     expect(await verTramite(fetchImpl, '24738', 'es')).toMatchObject({ solo_en_catalan: true });
     await expect(verTramite(fetchImpl, '99999', 'es')).rejects.toThrow('ningún trámite con el id');
+  });
+
+  it('gives the date of the data it shows, and warns when it is old', async () => {
+    const fetchImpl = catalogo({
+      fichas: { '247 es': beca, '24738 ca': beca },
+      modificado: (where) =>
+        where.includes("idioma='ca'")
+          ? 'Wed, 16 Dec 2026 17:02:28 GMT'
+          : 'Mon, 21 Dec 2026 17:02:28 GMT',
+    });
+    const reciente = await verTramite(fetchImpl, '247', 'es');
+    expect(reciente.catalogo_actualizado).toBe('2026-12-21');
+    expect(reciente.aviso).toBeUndefined();
+    const antigua = await verTramite(fetchImpl, '24738', 'es');
+    expect(antigua.catalogo_actualizado).toBe('2026-12-16');
+    expect(antigua.aviso).toContain('son del 2026-12-16, no de hoy');
   });
 
   it('marks the texts it cuts', async () => {
