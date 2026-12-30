@@ -1,0 +1,55 @@
+/* `main` es la página. No usamos :not() sobre body: reestilaba todo el árbol. */
+main {
+  view-transition-name: pagina;
+}
+
+main[data-vt-lite] {
+  view-transition-name: none;
+}
+
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root) {
+  display: none;
+}
+
+::view-transition-new(root),
+::view-transition-group(root),
+::view-transition-group(pagina),
+::view-transition-old(*),
+::view-transition-new(*),
+::view-transition-group(*) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-new(pagina),
+  ::view-transition-new(.equipo-entra) {
+    animation: sol-pagina-sale 200ms var(--ease-brand) both reverse;
+  }
+
+  ::view-transition-old(pagina),
+  ::view-transition-old(.equipo-sale) {
+    animation: sol-pagina-sale 160ms var(--ease-brand) both;
+  }
+
+  ::view-transition-group(.mcp-abre) {
+    animation: revert;
+    z-index: 1;
+    animation-duration: 120ms;
+    animation-timing-function: var(--ease-brand);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(pagina),
+  ::view-transition-new(pagina),
+  ::view-transition-group(pagina),
+  ::view-transition-new(.equipo-entra),
+  ::view-transition-old(.equipo-sale),
+  ::view-transition-group(.mcp-abre) {
+    animation: none;
+  }
+}

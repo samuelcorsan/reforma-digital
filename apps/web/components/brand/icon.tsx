@@ -13,7 +13,6 @@ import {
   IconCircleHalfDottedCheckOutline18,
   IconCircleInfoOutline18,
   IconClipboardOutline18,
-  IconCreditCardOutline18,
   IconHandOutline18,
   IconHouse2Outline18,
   IconLightbulb3Outline18,
@@ -21,14 +20,11 @@ import {
   IconFileContentOutline18,
   IconInboxArrowDownOutline18,
   IconLinkOutline18,
-  IconLocation2Outline18,
-  IconLockOutline18,
   IconMagnifierOutline18,
   IconMapOutline18,
   IconMicrophoneOutline18,
   IconMicrophoneSlashOutline18,
   IconMsgsOutline18,
-  IconPhoneOutline18,
   IconPresentationScreenOutline18,
   IconRefresh2Outline18,
   IconScaleOutline18,
@@ -54,13 +50,9 @@ const iconos = {
   info: IconCircleInfoOutline18,
   nunca: IconXmarkOutline18,
   hecho: IconCheckOutline18,
-  candado: IconLockOutline18,
   calendario: IconCalendarOutline18,
   documento: IconFileContentOutline18,
-  ubicacion: IconLocation2Outline18,
   usuario: IconUserOutline18,
-  tarjeta: IconCreditCardOutline18,
-  telefono: IconPhoneOutline18,
   // Las marcas de la línea de tiempo de las entrevistas.
   estrella: IconStarOutline18,
   diana: IconTargetOutline18,
@@ -106,7 +98,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   if (name === 'mas') {
     return (
       <svg
-        className={'icono shrink-0'}
+        className={'shrink-0'}
         width={size}
         height={size}
         viewBox="0 0 15 15"
@@ -121,7 +113,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   if (isGlyph(name)) {
     return (
       <svg
-        className={'icono shrink-0'}
+        className={'shrink-0'}
         width={size}
         height={size}
         viewBox="0 0 16 16"
@@ -136,7 +128,7 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
   if (isPixel(name)) {
     return (
       <svg
-        className={'icono shrink-0'}
+        className={'shrink-0'}
         width={size}
         height={size}
         viewBox="0 0 16 16"
@@ -152,5 +144,5 @@ export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
     );
   }
   const Componente: Svg = iconos[name];
-  return <Componente size={size} className="icono" aria-hidden />;
+  return <Componente size={size} aria-hidden />;
 }

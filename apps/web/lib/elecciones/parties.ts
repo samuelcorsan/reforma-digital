@@ -2,6 +2,8 @@
 // (PSC, PSdeG-PSOE, AP-PDP, JxCAT-JUNTS, ERC-CATSÍ…) y se reconocen por su comienzo. Si no se
 // reconoce, las siglas tal cual.
 const shorts: [RegExp, string][] = [
+  [/^FA\b|^FRENTE AMPLIO/, 'FA'],
+  [/^ADELANTE ANDALUCIA/, 'Adelante Andalucía'],
   [/SUMAR/, 'Sumar'],
   [/^(EN COMU|ECP)/, 'En Comú'],
   [/^EN MAREA/, 'En Marea'],
@@ -28,7 +30,7 @@ const shorts: [RegExp, string][] = [
   [/^HB\b/, 'HB'],
   [/PNV/, 'PNV'],
   [/^(BNG|B\.N\.G)/, 'BNG'],
-  [/^(CC|CCA)\b|^CC-|^CCA-/, 'CC'],
+  [/^(CC|CCA)\b|^CC-|^CCA-|^CCA/, 'CC'],
   [/^UCD/, 'UCD'],
   [/^(CDS|C\.D\.S)/, 'CDS'],
   [/^UPN-PP/, 'UPN-PP'],

@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description: election
       ? `El resultado de las generales de ${election}, la legislatura que salió de ellas, cada provincia y los últimos escaños más ajustados.`
       : (page?.text ??
-        'Lo que deja la legislatura, cómo se reparten los 350 escaños, cuarenta y nueve años de elecciones y las encuestas, con datos oficiales.'),
+        'El escrutinio del 29N, lo que deja la legislatura, el reparto de escaños, cuarenta y nueve años de elecciones y las encuestas, con datos oficiales.'),
     path: electionsHref(path?.join('/')),
     og: 'elecciones',
   });

@@ -1,7 +1,0 @@
-@import 'tailwindcss' source(none);
-@import 'tw-animate-css';
-@import './theme.css';
-@source '../../../apps/playground/index.html';
-@source '../../../apps/playground/src/**/*.{ts,tsx}';
-@source '../ui/**/*.{ts,tsx}';
-@source '../../react/src/**/*.{ts,tsx}';

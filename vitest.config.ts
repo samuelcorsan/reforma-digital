@@ -4,15 +4,15 @@ export default defineConfig({
     projects: [
       {
         test: {
-          name: 'extension',
+          name: 'packages',
           environment: 'jsdom',
-          include: ['packages/**/*.test.ts', 'sites/**/*.test.ts'],
+          include: ['packages/**/*.test.ts'],
           restoreMocks: true,
         },
       },
       {
         test: {
-          name: 'search',
+          name: 'web',
           environment: 'node',
           include: ['tests/*.test.ts'],
           restoreMocks: true,

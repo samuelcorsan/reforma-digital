@@ -1,7 +1,0 @@
-{
-  "finalEvidenceCount": 8,
-  "generationModel": "deepseek-v4-flash",
-  "judgeModel": "glm5.3-flash",
-  "reasoningEffort": "high",
-  "promptVersion": "evidence-v2"
-}

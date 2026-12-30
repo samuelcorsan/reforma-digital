@@ -1,0 +1,1474 @@
+{
+  "id": "202611",
+  "fecha": "2026-11-29",
+  "fuente": "Ministerio del Interior",
+  "url": "https://resultados.29neleccionesgenerales.es/",
+  "provisional": true,
+  "actualizado": "2026-11-30T02:12:39Z",
+  "escrutado": 0.9999,
+  "mesas": 0.9999,
+  "participacion": 0.7952,
+  "censo": 35958965,
+  "votantes": 28593848,
+  "validos": 28290539,
+  "blancos": 359232,
+  "nulos": 303309,
+  "escanos": 350,
+  "partidos": [
+    ["PP", "PARTIDO POPULAR", "PP", 9203551, 132],
+    ["PSOE", "PARTIDO SOCIALISTA OBRERO ESPAÑOL", "PSOE", 8168941, 117],
+    ["VOX", "VOX", "VOX", 4555225, 52],
+    ["ERC", "ESQUERRA REPUBLICANA DE CATALUNYA", "ERC", 849520, 11],
+    ["FA", "FRENTE AMPLIO", "IZQ", 1358628, 9],
+    ["EH BILDU", "EUSKAL HERRIA BILDU", "BILDU", 514281, 7],
+    ["JxCat", "JUNTS PER CATALUNYA", "CIU", 428895, 5],
+    ["ADELANTE ANDALUCÍA", "ADELANTE ANDALUCÍA", "IZQ", 541427, 4],
+    ["COMPROMIS-EUPV-PODEM-ERPV", "COMPROMÍS: FRONT VALENCIÀ", "IZQ", 395727, 3],
+    ["EAJ-PNV", "EUZKO ALDERDI JELTZALEA-PARTIDO NACIONALISTA VASCO", "PNV", 257067, 3],
+    ["BNG", "BLOQUE NACIONALISTA GALEGO", "BNG", 287072, 2],
+    ["CCa-1ºCAN", "COALICIÓN CANARIA-MUNICIPALISTAS PRIMERO CANARIAS", "CC", 129066, 2],
+    ["UPN-PP", "UNIÓN DEL PUEBLO NAVARRO EN COALICIÓN CON EL PARTIDO POPULAR", "PP", 118540, 2],
+    ["ARAMÉS-EU-MS", "ARAMÉS-FRONT AMPLI", "OTROS", 76139, 1],
+    ["SALF", "SE ACABÓ LA FIESTA", "OTROS", 462618, 0]
+  ],
+  "fam": {
+    "IZQ": [2394359, 16],
+    "BILDU": [514281, 7],
+    "ERC": [849520, 11],
+    "BNG": [287072, 2],
+    "PSOE": [8168941, 117],
+    "PNV": [257067, 3],
+    "CIU": [428895, 5],
+    "CC": [129066, 2],
+    "PP": [9322091, 134],
+    "VOX": [4555225, 52],
+    "OTROS": [1024790, 1]
+  },
+  "prov": {
+    "01": {
+      "e": 4,
+      "censo": 256972,
+      "votantes": 205528,
+      "validos": 203852,
+      "blancos": 1777,
+      "nulos": 1676,
+      "fam": {
+        "IZQ": [5738, 0],
+        "BILDU": [54179, 1],
+        "PSOE": [59970, 2],
+        "PNV": [26726, 0],
+        "PP": [40739, 1],
+        "VOX": [10632, 0],
+        "OTROS": [4091, 0]
+      },
+      "c": [
+        ["PSE-EE (PSOE)", "PSOE", 59970, 2],
+        ["EH BILDU", "BILDU", 54179, 1],
+        ["PP", "PP", 40739, 1],
+        ["EAJ-PNV", "PNV", 26726, 0],
+        ["VOX", "VOX", 10632, 0],
+        ["FRENTE AMPLIO-FRONTE ZABALA", "IZQ", 5062, 0],
+        ["SALF", "OTROS", 1484, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 810, 0],
+        ["PODEMOS", "IZQ", 676, 0],
+        ["PACMA", "OTROS", 658, 0],
+        ["FO", "OTROS", 524, 0],
+        ["MUNDO+JUSTO", "OTROS", 309, 0],
+        ["PCTE/ELAK", "OTROS", 156, 0],
+        ["PFAC", "OTROS", 150, 0]
+      ]
+    },
+    "02": {
+      "e": 4,
+      "censo": 299574,
+      "votantes": 246034,
+      "validos": 242635,
+      "blancos": 3935,
+      "nulos": 3399,
+      "fam": {
+        "IZQ": [6513, 0],
+        "PSOE": [77440, 1],
+        "PP": [98758, 2],
+        "VOX": [50556, 1],
+        "OTROS": [5433, 0]
+      },
+      "c": [
+        ["PP", "PP", 98758, 2],
+        ["PSOE", "PSOE", 77440, 1],
+        ["VOX", "VOX", 50556, 1],
+        ["FA", "IZQ", 5808, 0],
+        ["SALF", "OTROS", 3318, 0],
+        ["PACMA", "OTROS", 1027, 0],
+        ["PODEMOS", "IZQ", 705, 0],
+        ["FO", "OTROS", 637, 0],
+        ["MUNDO+JUSTO", "OTROS", 451, 0]
+      ]
+    },
+    "03": {
+      "e": 12,
+      "censo": 1303600,
+      "votantes": 1037170,
+      "validos": 1025774,
+      "blancos": 12501,
+      "nulos": 11396,
+      "fam": {
+        "IZQ": [101615, 1],
+        "PSOE": [283722, 3],
+        "PP": [372744, 5],
+        "VOX": [215610, 3],
+        "OTROS": [39582, 0]
+      },
+      "c": [
+        ["PP", "PP", 372744, 5],
+        ["PSOE", "PSOE", 283722, 3],
+        ["VOX", "VOX", 215610, 3],
+        ["COMPROMIS-EUPV-PODEM-ERPV", "IZQ", 101615, 1],
+        ["SALF", "OTROS", 23405, 0],
+        ["PACMA", "OTROS", 6782, 0],
+        ["FO", "OTROS", 6133, 0],
+        ["PCTE", "OTROS", 1726, 0],
+        ["PARTIDO AUTÓNOMOS", "OTROS", 1536, 0]
+      ]
+    },
+    "04": {
+      "e": 6,
+      "censo": 487818,
+      "votantes": 379787,
+      "validos": 376992,
+      "blancos": 3158,
+      "nulos": 2795,
+      "fam": {
+        "IZQ": [13882, 0],
+        "PSOE": [103836, 2],
+        "PP": [146997, 2],
+        "VOX": [98326, 2],
+        "OTROS": [10793, 0]
+      },
+      "c": [
+        ["PP", "PP", 146997, 2],
+        ["PSOE", "PSOE", 103836, 2],
+        ["VOX", "VOX", 98326, 2],
+        ["ADELANTE ANDALUCÍA", "IZQ", 8007, 0],
+        ["SALF", "OTROS", 7914, 0],
+        ["FA", "IZQ", 5128, 0],
+        ["PACMA", "OTROS", 1111, 0],
+        ["PODEMOS", "IZQ", 747, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 744, 0],
+        ["FO", "OTROS", 529, 0],
+        ["MUNDO+JUSTO", "OTROS", 262, 0],
+        ["PCTE", "OTROS", 233, 0]
+      ]
+    },
+    "05": {
+      "e": 3,
+      "censo": 127005,
+      "votantes": 103841,
+      "validos": 102388,
+      "blancos": 1531,
+      "nulos": 1453,
+      "fam": {
+        "IZQ": [2300, 0],
+        "PSOE": [29989, 1],
+        "PP": [46088, 2],
+        "VOX": [20561, 0],
+        "OTROS": [1919, 0]
+      },
+      "c": [
+        ["PP", "PP", 46088, 2],
+        ["PSOE", "PSOE", 29989, 1],
+        ["VOX", "VOX", 20561, 0],
+        ["FA", "IZQ", 1892, 0],
+        ["SALF", "OTROS", 1213, 0],
+        ["PODEMOS", "IZQ", 408, 0],
+        ["FO", "OTROS", 264, 0],
+        ["MUNDO+JUSTO", "OTROS", 196, 0],
+        ["P.D.S.J.E.", "OTROS", 141, 0],
+        ["PCTE", "OTROS", 105, 0]
+      ]
+    },
+    "06": {
+      "e": 5,
+      "censo": 538978,
+      "votantes": 430052,
+      "validos": 421943,
+      "blancos": 5894,
+      "nulos": 8109,
+      "fam": {
+        "IZQ": [11144, 0],
+        "PSOE": [158903, 2],
+        "PP": [164729, 2],
+        "VOX": [70863, 1],
+        "OTROS": [10410, 0]
+      },
+      "c": [
+        ["PP", "PP", 164729, 2],
+        ["PSOE", "PSOE", 158903, 2],
+        ["VOX", "VOX", 70863, 1],
+        ["FA", "IZQ", 9473, 0],
+        ["SALF", "OTROS", 6159, 0],
+        ["NEX", "OTROS", 2636, 0],
+        ["PODEMOS", "IZQ", 1671, 0],
+        ["FO", "OTROS", 872, 0],
+        ["MUNDO+JUSTO", "OTROS", 743, 0]
+      ]
+    },
+    "07": {
+      "e": 8,
+      "censo": 828558,
+      "votantes": 602136,
+      "validos": 595456,
+      "blancos": 9181,
+      "nulos": 6680,
+      "fam": { "PSOE": [163370, 2], "PP": [205728, 3], "VOX": [120627, 2], "OTROS": [96550, 1] },
+      "c": [
+        ["PP", "PP", 205728, 3],
+        ["PSIB-PSOE", "PSOE", 163370, 2],
+        ["VOX", "VOX", 120627, 2],
+        ["ARAMÉS-EU-MS", "OTROS", 76139, 1],
+        ["SALF", "OTROS", 16065, 0],
+        ["FO", "OTROS", 3030, 0],
+        ["PCTE", "OTROS", 1316, 0]
+      ]
+    },
+    "08": {
+      "e": 32,
+      "censo": 4133310,
+      "votantes": 3234356,
+      "validos": 3207147,
+      "blancos": 39085,
+      "nulos": 27209,
+      "fam": {
+        "IZQ": [312642, 3],
+        "ERC": [621012, 7],
+        "PSOE": [951757, 10],
+        "CIU": [282308, 3],
+        "PP": [550894, 6],
+        "VOX": [328180, 3],
+        "OTROS": [121269, 0]
+      },
+      "c": [
+        ["PSC", "PSOE", 951757, 10],
+        ["ERC", "ERC", 621012, 7],
+        ["PP", "PP", 550894, 6],
+        ["VOX", "VOX", 328180, 3],
+        ["COMUNS-FRONT AMPLI", "IZQ", 312642, 3],
+        ["JxCat", "CIU", 282308, 3],
+        ["SALF", "OTROS", 53423, 0],
+        ["ALHORA", "OTROS", 40980, 0],
+        ["D21", "OTROS", 11384, 0],
+        ["FO", "OTROS", 10839, 0],
+        ["PCTC", "OTROS", 4643, 0]
+      ]
+    },
+    "09": {
+      "e": 4,
+      "censo": 278688,
+      "votantes": 223891,
+      "validos": 220961,
+      "blancos": 4155,
+      "nulos": 2930,
+      "fam": {
+        "IZQ": [7538, 0],
+        "PSOE": [77382, 2],
+        "PP": [88831, 2],
+        "VOX": [37819, 0],
+        "OTROS": [5236, 0]
+      },
+      "c": [
+        ["PP", "PP", 88831, 2],
+        ["PSOE", "PSOE", 77382, 2],
+        ["VOX", "VOX", 37819, 0],
+        ["FA", "IZQ", 6593, 0],
+        ["SALF", "OTROS", 2781, 0],
+        ["FO", "OTROS", 992, 0],
+        ["MUNDO+JUSTO", "OTROS", 965, 0],
+        ["PODEMOS", "IZQ", 945, 0],
+        ["PCTE", "OTROS", 498, 0]
+      ]
+    },
+    "10": {
+      "e": 4,
+      "censo": 321086,
+      "votantes": 255837,
+      "validos": 251261,
+      "blancos": 3320,
+      "nulos": 4576,
+      "fam": {
+        "IZQ": [6439, 0],
+        "PSOE": [96047, 2],
+        "PP": [95708, 2],
+        "VOX": [43715, 0],
+        "OTROS": [6032, 0]
+      },
+      "c": [
+        ["PSOE", "PSOE", 96047, 2],
+        ["PP", "PP", 95708, 2],
+        ["VOX", "VOX", 43715, 0],
+        ["FA", "IZQ", 5268, 0],
+        ["SALF", "OTROS", 3176, 0],
+        ["NEX", "OTROS", 2010, 0],
+        ["PODEMOS", "IZQ", 1171, 0],
+        ["FO", "OTROS", 606, 0],
+        ["PCTE", "OTROS", 240, 0]
+      ]
+    },
+    "11": {
+      "e": 8,
+      "censo": 1007119,
+      "votantes": 763646,
+      "validos": 756604,
+      "blancos": 8902,
+      "nulos": 7042,
+      "fam": {
+        "IZQ": [133650, 1],
+        "PSOE": [195205, 2],
+        "PP": [241889, 3],
+        "VOX": [149781, 2],
+        "OTROS": [27177, 0]
+      },
+      "c": [
+        ["PP", "PP", 241889, 3],
+        ["PSOE", "PSOE", 195205, 2],
+        ["VOX", "VOX", 149781, 2],
+        ["ADELANTE ANDALUCÍA", "IZQ", 117288, 1],
+        ["SALF", "OTROS", 21244, 0],
+        ["FA", "IZQ", 14768, 0],
+        ["PACMA", "OTROS", 3218, 0],
+        ["PODEMOS", "IZQ", 1594, 0],
+        ["FO", "OTROS", 1337, 0],
+        ["MUNDO+JUSTO", "OTROS", 799, 0],
+        ["PCTE", "OTROS", 579, 0]
+      ]
+    },
+    "12": {
+      "e": 5,
+      "censo": 435069,
+      "votantes": 352258,
+      "validos": 348174,
+      "blancos": 4584,
+      "nulos": 4084,
+      "fam": {
+        "IZQ": [40258, 0],
+        "PSOE": [103030, 2],
+        "PP": [117506, 2],
+        "VOX": [70908, 1],
+        "OTROS": [11888, 0]
+      },
+      "c": [
+        ["PP", "PP", 117506, 2],
+        ["PSOE", "PSOE", 103030, 2],
+        ["VOX", "VOX", 70908, 1],
+        ["COMPROMIS-EUPV-PODEM-ERPV", "IZQ", 40258, 0],
+        ["SALF", "OTROS", 7287, 0],
+        ["PACMA", "OTROS", 1756, 0],
+        ["FO", "OTROS", 1456, 0],
+        ["PARTIDO AUTÓNOMOS", "OTROS", 636, 0],
+        ["PCTE", "OTROS", 425, 0],
+        ["FE de las JONS", "OTROS", 328, 0]
+      ]
+    },
+    "13": {
+      "e": 5,
+      "censo": 385603,
+      "votantes": 312385,
+      "validos": 306955,
+      "blancos": 5309,
+      "nulos": 5430,
+      "fam": {
+        "IZQ": [8234, 0],
+        "PSOE": [100872, 2],
+        "PP": [130827, 2],
+        "VOX": [60371, 1],
+        "OTROS": [1342, 0]
+      },
+      "c": [
+        ["PP", "PP", 130827, 2],
+        ["PSOE", "PSOE", 100872, 2],
+        ["VOX", "VOX", 60371, 1],
+        ["FA", "IZQ", 7259, 0],
+        ["FO", "OTROS", 1342, 0],
+        ["PODEMOS", "IZQ", 975, 0]
+      ]
+    },
+    "14": {
+      "e": 6,
+      "censo": 627856,
+      "votantes": 506230,
+      "validos": 499549,
+      "blancos": 5738,
+      "nulos": 6681,
+      "fam": {
+        "IZQ": [67066, 0],
+        "PSOE": [138949, 2],
+        "PP": [183775, 3],
+        "VOX": [89237, 1],
+        "OTROS": [14784, 0]
+      },
+      "c": [
+        ["PP", "PP", 183775, 3],
+        ["PSOE", "PSOE", 138949, 2],
+        ["VOX", "VOX", 89237, 1],
+        ["ADELANTE ANDALUCÍA", "IZQ", 48715, 0],
+        ["FA", "IZQ", 17172, 0],
+        ["SALF", "OTROS", 10362, 0],
+        ["PACMA", "OTROS", 1467, 0],
+        ["PODEMOS", "IZQ", 1179, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 986, 0],
+        ["FO", "OTROS", 937, 0],
+        ["PCTE", "OTROS", 678, 0],
+        ["FE de las JONS", "OTROS", 354, 0]
+      ]
+    },
+    "15": {
+      "e": 8,
+      "censo": 928107,
+      "votantes": 740016,
+      "validos": 733009,
+      "blancos": 9758,
+      "nulos": 7007,
+      "fam": {
+        "IZQ": [14158, 0],
+        "BNG": [135365, 1],
+        "PSOE": [201429, 3],
+        "PP": [304829, 4],
+        "VOX": [59774, 0],
+        "OTROS": [7696, 0]
+      },
+      "c": [
+        ["PP", "PP", 304829, 4],
+        ["PSdeG-PSOE", "PSOE", 201429, 3],
+        ["B.N.G.", "BNG", 135365, 1],
+        ["VOX", "VOX", 59774, 0],
+        ["FRENTE AMPLIO-FRONTE AMPLA", "IZQ", 12507, 0],
+        ["SALF", "OTROS", 5735, 0],
+        ["PODEMOS", "IZQ", 1651, 0],
+        ["FO", "OTROS", 1451, 0],
+        ["PCTG", "OTROS", 510, 0]
+      ]
+    },
+    "16": {
+      "e": 3,
+      "censo": 147729,
+      "votantes": 121483,
+      "validos": 119685,
+      "blancos": 1869,
+      "nulos": 1798,
+      "fam": {
+        "IZQ": [2595, 0],
+        "PSOE": [41932, 1],
+        "PP": [47174, 1],
+        "VOX": [23917, 1],
+        "OTROS": [2198, 0]
+      },
+      "c": [
+        ["PP", "PP", 47174, 1],
+        ["PSOE", "PSOE", 41932, 1],
+        ["VOX", "VOX", 23917, 1],
+        ["FA", "IZQ", 2187, 0],
+        ["SALF", "OTROS", 1333, 0],
+        ["PODEMOS", "IZQ", 408, 0],
+        ["PACMA", "OTROS", 364, 0],
+        ["FO", "OTROS", 244, 0],
+        ["MUNDO+JUSTO", "OTROS", 163, 0],
+        ["PCTE", "OTROS", 94, 0]
+      ]
+    },
+    "17": {
+      "e": 6,
+      "censo": 545079,
+      "votantes": 403535,
+      "validos": 398261,
+      "blancos": 4894,
+      "nulos": 5274,
+      "fam": {
+        "IZQ": [16773, 0],
+        "ERC": [81338, 1],
+        "PSOE": [113122, 2],
+        "CIU": [70905, 1],
+        "PP": [49878, 1],
+        "VOX": [49119, 1],
+        "OTROS": [12232, 0]
+      },
+      "c": [
+        ["PSC", "PSOE", 113122, 2],
+        ["ERC", "ERC", 81338, 1],
+        ["JxCat", "CIU", 70905, 1],
+        ["PP", "PP", 49878, 1],
+        ["VOX", "VOX", 49119, 1],
+        ["COMUNS-FRONT AMPLI", "IZQ", 16773, 0],
+        ["ALHORA", "OTROS", 6959, 0],
+        ["PACMA", "OTROS", 3377, 0],
+        ["FO", "OTROS", 1243, 0],
+        ["PCTC", "OTROS", 653, 0]
+      ]
+    },
+    "18": {
+      "e": 7,
+      "censo": 728604,
+      "votantes": 584509,
+      "validos": 578347,
+      "blancos": 5975,
+      "nulos": 6162,
+      "fam": {
+        "IZQ": [61067, 0],
+        "PSOE": [172788, 2],
+        "PP": [201709, 3],
+        "VOX": [121281, 2],
+        "OTROS": [15527, 0]
+      },
+      "c": [
+        ["PP", "PP", 201709, 3],
+        ["PSOE", "PSOE", 172788, 2],
+        ["VOX", "VOX", 121281, 2],
+        ["ADELANTE ANDALUCÍA", "IZQ", 46051, 0],
+        ["FA", "IZQ", 13363, 0],
+        ["SALF", "OTROS", 11504, 0],
+        ["PACMA", "OTROS", 1802, 0],
+        ["PODEMOS", "IZQ", 1653, 0],
+        ["FO", "OTROS", 966, 0],
+        ["MUNDO+JUSTO", "OTROS", 668, 0],
+        ["PCTE", "OTROS", 587, 0]
+      ]
+    },
+    "19": {
+      "e": 3,
+      "censo": 202542,
+      "votantes": 166775,
+      "validos": 164375,
+      "blancos": 2627,
+      "nulos": 2400,
+      "fam": {
+        "IZQ": [6866, 0],
+        "PSOE": [52797, 1],
+        "PP": [59291, 1],
+        "VOX": [37405, 1],
+        "OTROS": [5389, 0]
+      },
+      "c": [
+        ["PP", "PP", 59291, 1],
+        ["PSOE", "PSOE", 52797, 1],
+        ["VOX", "VOX", 37405, 1],
+        ["FA", "IZQ", 6020, 0],
+        ["SALF", "OTROS", 3721, 0],
+        ["PODEMOS", "IZQ", 846, 0],
+        ["FO", "OTROS", 596, 0],
+        ["MUNDO+JUSTO", "OTROS", 525, 0],
+        ["PCTE", "OTROS", 288, 0],
+        ["FE de las JONS", "OTROS", 259, 0]
+      ]
+    },
+    "20": {
+      "e": 6,
+      "censo": 561862,
+      "votantes": 444369,
+      "validos": 442035,
+      "blancos": 3429,
+      "nulos": 2334,
+      "fam": {
+        "IZQ": [11165, 0],
+        "BILDU": [170527, 3],
+        "PSOE": [111646, 2],
+        "PNV": [80427, 1],
+        "PP": [48664, 0],
+        "VOX": [11602, 0],
+        "OTROS": [4575, 0]
+      },
+      "c": [
+        ["EH BILDU", "BILDU", 170527, 3],
+        ["PSE-EE (PSOE)", "PSOE", 111646, 2],
+        ["EAJ-PNV", "PNV", 80427, 1],
+        ["PP", "PP", 48664, 0],
+        ["VOX", "VOX", 11602, 0],
+        ["FA", "IZQ", 9497, 0],
+        ["PODEMOS", "IZQ", 1668, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 1600, 0],
+        ["PACMA", "OTROS", 1460, 0],
+        ["FO", "OTROS", 1153, 0],
+        ["ELAK/PCTE", "OTROS", 362, 0]
+      ]
+    },
+    "21": {
+      "e": 5,
+      "censo": 399667,
+      "votantes": 308350,
+      "validos": 303873,
+      "blancos": 3709,
+      "nulos": 4477,
+      "fam": {
+        "IZQ": [27931, 0],
+        "PSOE": [97525, 2],
+        "PP": [103287, 2],
+        "VOX": [61988, 1],
+        "OTROS": [9433, 0]
+      },
+      "c": [
+        ["PP", "PP", 103287, 2],
+        ["PSOE", "PSOE", 97525, 2],
+        ["VOX", "VOX", 61988, 1],
+        ["ADELANTE ANDALUCÍA", "IZQ", 21972, 0],
+        ["SALF", "OTROS", 7620, 0],
+        ["FA", "IZQ", 5188, 0],
+        ["PACMA", "OTROS", 1102, 0],
+        ["PODEMOS", "IZQ", 771, 0],
+        ["FO", "OTROS", 477, 0],
+        ["PCTE", "OTROS", 234, 0]
+      ]
+    },
+    "22": {
+      "e": 3,
+      "censo": 166250,
+      "votantes": 130803,
+      "validos": 129270,
+      "blancos": 2308,
+      "nulos": 1533,
+      "fam": {
+        "IZQ": [8366, 0],
+        "PSOE": [44357, 1],
+        "PP": [49058, 2],
+        "VOX": [21930, 0],
+        "OTROS": [3251, 0]
+      },
+      "c": [
+        ["PP", "PP", 49058, 2],
+        ["PSOE", "PSOE", 44357, 1],
+        ["VOX", "VOX", 21930, 0],
+        ["CHA-IU-MS-FRENTE AMPLIO", "IZQ", 7844, 0],
+        ["SALF", "OTROS", 1684, 0],
+        ["PODEMOS", "IZQ", 522, 0],
+        ["FO", "OTROS", 509, 0],
+        ["PACMA", "OTROS", 483, 0],
+        ["MUNDO+JUSTO", "OTROS", 228, 0],
+        ["FIA", "OTROS", 179, 0],
+        ["PCTE", "OTROS", 168, 0]
+      ]
+    },
+    "23": {
+      "e": 5,
+      "censo": 500514,
+      "votantes": 405654,
+      "validos": 400275,
+      "blancos": 4251,
+      "nulos": 5379,
+      "fam": {
+        "IZQ": [23985, 0],
+        "PSOE": [136908, 2],
+        "PP": [145634, 2],
+        "VOX": [80313, 1],
+        "OTROS": [9184, 0]
+      },
+      "c": [
+        ["PP", "PP", 145634, 2],
+        ["PSOE", "PSOE", 136908, 2],
+        ["VOX", "VOX", 80313, 1],
+        ["ADELANTE ANDALUCÍA", "IZQ", 14798, 0],
+        ["FA", "IZQ", 8009, 0],
+        ["SALF", "OTROS", 6429, 0],
+        ["PACMA", "OTROS", 1329, 0],
+        ["PODEMOS", "IZQ", 1178, 0],
+        ["FO", "OTROS", 623, 0],
+        ["PCTE", "OTROS", 462, 0],
+        ["MUNDO+JUSTO", "OTROS", 341, 0]
+      ]
+    },
+    "24": {
+      "e": 4,
+      "censo": 370883,
+      "votantes": 293951,
+      "validos": 290425,
+      "blancos": 4526,
+      "nulos": 3526,
+      "fam": {
+        "IZQ": [7045, 0],
+        "PSOE": [106084, 2],
+        "PP": [115155, 2],
+        "VOX": [49233, 0],
+        "OTROS": [8382, 0]
+      },
+      "c": [
+        ["PP", "PP", 115155, 2],
+        ["PSOE", "PSOE", 106084, 2],
+        ["VOX", "VOX", 49233, 0],
+        ["FA", "IZQ", 6045, 0],
+        ["SALF", "OTROS", 3053, 0],
+        ["PREPAL", "OTROS", 1749, 0],
+        ["PODEMOS", "IZQ", 1000, 0],
+        ["PACMA", "OTROS", 865, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 856, 0],
+        ["P. ALANTRE", "OTROS", 728, 0],
+        ["FO", "OTROS", 689, 0],
+        ["PCTE", "OTROS", 442, 0]
+      ]
+    },
+    "25": {
+      "e": 4,
+      "censo": 304384,
+      "votantes": 222691,
+      "validos": 219963,
+      "blancos": 2958,
+      "nulos": 2728,
+      "fam": {
+        "IZQ": [5517, 0],
+        "ERC": [51467, 1],
+        "PSOE": [60244, 1],
+        "CIU": [34823, 1],
+        "PP": [37510, 1],
+        "VOX": [22493, 0],
+        "OTROS": [4951, 0]
+      },
+      "c": [
+        ["PSC", "PSOE", 60244, 1],
+        ["ERC", "ERC", 51467, 1],
+        ["PP", "PP", 37510, 1],
+        ["JxCat", "CIU", 34823, 1],
+        ["VOX", "VOX", 22493, 0],
+        ["COMUNS-FRONT AMPLI", "IZQ", 5517, 0],
+        ["ALHORA", "OTROS", 2632, 0],
+        ["PACMA", "OTROS", 1343, 0],
+        ["FO", "OTROS", 636, 0],
+        ["PCTC", "OTROS", 340, 0]
+      ]
+    },
+    "26": {
+      "e": 4,
+      "censo": 238501,
+      "votantes": 195570,
+      "validos": 193011,
+      "blancos": 2939,
+      "nulos": 2559,
+      "fam": {
+        "IZQ": [4989, 0],
+        "PSOE": [71070, 2],
+        "PP": [75654, 2],
+        "VOX": [34072, 0],
+        "OTROS": [4287, 0]
+      },
+      "c": [
+        ["PP", "PP", 75654, 2],
+        ["PSOE", "PSOE", 71070, 2],
+        ["VOX", "VOX", 34072, 0],
+        ["FA", "IZQ", 4387, 0],
+        ["SALF", "OTROS", 1901, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 917, 0],
+        ["PACMA", "OTROS", 698, 0],
+        ["PODEMOS", "IZQ", 602, 0],
+        ["FO", "OTROS", 473, 0],
+        ["PCTE", "OTROS", 298, 0]
+      ]
+    },
+    "27": {
+      "e": 4,
+      "censo": 264095,
+      "votantes": 208566,
+      "validos": 205879,
+      "blancos": 2503,
+      "nulos": 2687,
+      "fam": {
+        "IZQ": [1863, 0],
+        "BNG": [24284, 0],
+        "PSOE": [61268, 1],
+        "PP": [102807, 3],
+        "VOX": [11447, 0],
+        "OTROS": [1707, 0]
+      },
+      "c": [
+        ["PP", "PP", 102807, 3],
+        ["PSdeG-PSOE", "PSOE", 61268, 1],
+        ["BNG", "BNG", 24284, 0],
+        ["VOX", "VOX", 11447, 0],
+        ["FRENTE AMPLIO-FRONTE AMPLA", "IZQ", 1550, 0],
+        ["SALF", "OTROS", 1311, 0],
+        ["FO", "OTROS", 396, 0],
+        ["PODEMOS", "IZQ", 313, 0]
+      ]
+    },
+    "28": {
+      "e": 38,
+      "censo": 5036939,
+      "votantes": 4182646,
+      "validos": 4146288,
+      "blancos": 55898,
+      "nulos": 36358,
+      "fam": {
+        "IZQ": [562109, 5],
+        "PSOE": [1044641, 10],
+        "PP": [1660453, 17],
+        "VOX": [669480, 6],
+        "OTROS": [153707, 0]
+      },
+      "c": [
+        ["PP", "PP", 1660453, 17],
+        ["PSOE", "PSOE", 1044641, 10],
+        ["VOX", "VOX", 669480, 6],
+        ["FA", "IZQ", 513897, 5],
+        ["SALF", "OTROS", 62033, 0],
+        ["D21", "OTROS", 41878, 0],
+        ["PODEMOS", "IZQ", 41526, 0],
+        ["PACMA", "OTROS", 18265, 0],
+        ["FO", "OTROS", 15559, 0],
+        ["IE", "IZQ", 6686, 0],
+        ["MUNDO+JUSTO", "OTROS", 5254, 0],
+        ["FE de las JONS", "OTROS", 4453, 0],
+        ["PCTE", "OTROS", 3958, 0],
+        ["PH", "OTROS", 2307, 0]
+      ]
+    },
+    "29": {
+      "e": 11,
+      "censo": 1218883,
+      "votantes": 944056,
+      "validos": 934443,
+      "blancos": 10356,
+      "nulos": 9613,
+      "fam": {
+        "IZQ": [132452, 1],
+        "PSOE": [219759, 3],
+        "PP": [332746, 4],
+        "VOX": [204825, 3],
+        "OTROS": [34305, 0]
+      },
+      "c": [
+        ["PP", "PP", 332746, 4],
+        ["PSOE", "PSOE", 219759, 3],
+        ["VOX", "VOX", 204825, 3],
+        ["ADELANTE ANDALUCÍA", "IZQ", 103562, 1],
+        ["FA", "IZQ", 26617, 0],
+        ["SALF", "OTROS", 25630, 0],
+        ["PACMA", "OTROS", 4850, 0],
+        ["PODEMOS", "IZQ", 2273, 0],
+        ["FO", "OTROS", 1568, 0],
+        ["29", "OTROS", 1501, 0],
+        ["PCTE", "OTROS", 756, 0]
+      ]
+    },
+    "30": {
+      "e": 10,
+      "censo": 1099642,
+      "votantes": 882247,
+      "validos": 872788,
+      "blancos": 9653,
+      "nulos": 9459,
+      "fam": {
+        "IZQ": [35491, 0],
+        "PSOE": [229612, 3],
+        "PP": [352523, 4],
+        "VOX": [217539, 3],
+        "OTROS": [27970, 0]
+      },
+      "c": [
+        ["PP", "PP", 352523, 4],
+        ["PSOE", "PSOE", 229612, 3],
+        ["VOX", "VOX", 217539, 3],
+        ["FA", "IZQ", 32263, 0],
+        ["SALF", "OTROS", 18881, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 3901, 0],
+        ["PODEMOS", "IZQ", 3228, 0],
+        ["FO", "OTROS", 2577, 0],
+        ["3e", "OTROS", 1648, 0],
+        ["PCTE", "OTROS", 963, 0]
+      ]
+    },
+    "31": {
+      "e": 5,
+      "censo": 500309,
+      "votantes": 400084,
+      "validos": 396061,
+      "blancos": 5841,
+      "nulos": 4023,
+      "fam": {
+        "IZQ": [15246, 0],
+        "BILDU": [85558, 1],
+        "PSOE": [125518, 2],
+        "PP": [118540, 2],
+        "VOX": [32022, 0],
+        "OTROS": [13336, 0]
+      },
+      "c": [
+        ["PSN-PSOE", "PSOE", 125518, 2],
+        ["UPN-PP", "PP", 118540, 2],
+        ["EH BILDU", "BILDU", 85558, 1],
+        ["VOX", "VOX", 32022, 0],
+        ["FRENTE AMPLIO-FRONTE ZABALA", "IZQ", 13789, 0],
+        ["GBAI", "OTROS", 6090, 0],
+        ["SALF", "OTROS", 3019, 0],
+        ["PODEMOS", "IZQ", 1457, 0],
+        ["PACMA", "OTROS", 1275, 0],
+        ["FO", "OTROS", 1199, 0],
+        ["MUNDO+JUSTO", "OTROS", 962, 0],
+        ["EGUZKILORE", "OTROS", 412, 0],
+        ["PCTE", "OTROS", 379, 0]
+      ]
+    },
+    "32": {
+      "e": 4,
+      "censo": 249100,
+      "votantes": 194425,
+      "validos": 192385,
+      "blancos": 2355,
+      "nulos": 2040,
+      "fam": {
+        "IZQ": [1565, 0],
+        "BNG": [22282, 0],
+        "PSOE": [56507, 1],
+        "PP": [96775, 3],
+        "VOX": [11065, 0],
+        "OTROS": [1836, 0]
+      },
+      "c": [
+        ["PP", "PP", 96775, 3],
+        ["PSdeG-PSOE", "PSOE", 56507, 1],
+        ["BNG", "BNG", 22282, 0],
+        ["VOX", "VOX", 11065, 0],
+        ["FRENTE AMPLIO-FRONTE AMPLA", "IZQ", 1312, 0],
+        ["SALF", "OTROS", 1249, 0],
+        ["FO", "OTROS", 313, 0],
+        ["PODEMOS", "IZQ", 253, 0],
+        ["MUNDO+JUSTO", "OTROS", 187, 0],
+        ["PCTG", "OTROS", 87, 0]
+      ]
+    },
+    "33": {
+      "e": 7,
+      "censo": 835417,
+      "votantes": 659247,
+      "validos": 652181,
+      "blancos": 10844,
+      "nulos": 7066,
+      "fam": {
+        "IZQ": [75427, 0],
+        "PSOE": [214851, 3],
+        "PP": [220870, 3],
+        "VOX": [115804, 1],
+        "OTROS": [14385, 0]
+      },
+      "c": [
+        ["PP", "PP", 220870, 3],
+        ["PSOE", "PSOE", 214851, 3],
+        ["VOX", "VOX", 115804, 1],
+        ["FA", "IZQ", 71496, 0],
+        ["SALF", "OTROS", 6208, 0],
+        ["PODEMOS", "IZQ", 3931, 0],
+        ["FO", "OTROS", 2647, 0],
+        ["PACMA", "OTROS", 2630, 0],
+        ["PCTE", "OTROS", 1417, 0],
+        ["MUNDO+JUSTO", "OTROS", 1145, 0],
+        ["PUEDE", "OTROS", 338, 0]
+      ]
+    },
+    "34": {
+      "e": 3,
+      "censo": 128716,
+      "votantes": 104398,
+      "validos": 103062,
+      "blancos": 1761,
+      "nulos": 1336,
+      "fam": {
+        "IZQ": [2446, 0],
+        "PSOE": [35412, 1],
+        "PP": [43753, 2],
+        "VOX": [17426, 0],
+        "OTROS": [2264, 0]
+      },
+      "c": [
+        ["PP", "PP", 43753, 2],
+        ["PSOE", "PSOE", 35412, 1],
+        ["VOX", "VOX", 17426, 0],
+        ["FA", "IZQ", 2102, 0],
+        ["SALF", "OTROS", 1157, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 373, 0],
+        ["PODEMOS", "IZQ", 344, 0],
+        ["FO", "OTROS", 285, 0],
+        ["MUNDO+JUSTO", "OTROS", 227, 0],
+        ["PCTE", "OTROS", 114, 0],
+        ["FE de las JONS", "OTROS", 108, 0]
+      ]
+    },
+    "35": {
+      "e": 8,
+      "censo": 873421,
+      "votantes": 640958,
+      "validos": 634288,
+      "blancos": 4980,
+      "nulos": 6670,
+      "fam": {
+        "PSOE": [183235, 3],
+        "CC": [69624, 1],
+        "PP": [178195, 2],
+        "VOX": [121091, 2],
+        "OTROS": [77163, 0]
+      },
+      "c": [
+        ["PSOE", "PSOE", 183235, 3],
+        ["PP", "PP", 178195, 2],
+        ["VOX", "VOX", 121091, 2],
+        ["1.ºCAN-CCa", "CC", 69624, 1],
+        ["NC-BC, PODEMOS, IU, SUMAR", "OTROS", 47309, 0],
+        ["SALF", "OTROS", 18102, 0],
+        ["PACMA", "OTROS", 2885, 0],
+        ["D.R.G", "OTROS", 2636, 0],
+        ["FO", "OTROS", 1836, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 1168, 0],
+        ["LIB", "OTROS", 1132, 0],
+        ["PCPC", "OTROS", 963, 0],
+        ["MUNDO+JUSTO", "OTROS", 675, 0],
+        ["PCTE", "OTROS", 457, 0]
+      ]
+    },
+    "36": {
+      "e": 7,
+      "censo": 776203,
+      "votantes": 622497,
+      "validos": 615373,
+      "blancos": 7078,
+      "nulos": 7124,
+      "fam": {
+        "IZQ": [14796, 0],
+        "BNG": [105141, 1],
+        "PSOE": [195824, 3],
+        "PP": [240551, 3],
+        "VOX": [42628, 0],
+        "OTROS": [9355, 0]
+      },
+      "c": [
+        ["PP", "PP", 240551, 3],
+        ["PSdeG-PSOE", "PSOE", 195824, 3],
+        ["BNG", "BNG", 105141, 1],
+        ["VOX", "VOX", 42628, 0],
+        ["FRENTE AMPLIO - FRONTE AMPLA", "IZQ", 13161, 0],
+        ["SALF", "OTROS", 6114, 0],
+        ["PODEMOS", "IZQ", 1635, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 1448, 0],
+        ["FO", "OTROS", 1360, 0],
+        ["PCTG", "OTROS", 433, 0]
+      ]
+    },
+    "37": {
+      "e": 4,
+      "censo": 268151,
+      "votantes": 217068,
+      "validos": 214495,
+      "blancos": 3395,
+      "nulos": 2573,
+      "fam": {
+        "IZQ": [4541, 0],
+        "PSOE": [64277, 1],
+        "PP": [101267, 2],
+        "VOX": [37424, 1],
+        "OTROS": [3591, 0]
+      },
+      "c": [
+        ["PP", "PP", 101267, 2],
+        ["PSOE", "PSOE", 64277, 1],
+        ["VOX", "VOX", 37424, 1],
+        ["FA", "IZQ", 3843, 0],
+        ["SALF", "OTROS", 2100, 0],
+        ["PREPAL", "OTROS", 742, 0],
+        ["PODEMOS", "IZQ", 698, 0],
+        ["FO", "OTROS", 455, 0],
+        ["PCTE", "OTROS", 294, 0]
+      ]
+    },
+    "38": {
+      "e": 7,
+      "censo": 801985,
+      "votantes": 593758,
+      "validos": 588253,
+      "blancos": 4914,
+      "nulos": 5505,
+      "fam": {
+        "PSOE": [176703, 3],
+        "CC": [59442, 1],
+        "PP": [175015, 2],
+        "VOX": [114649, 1],
+        "OTROS": [57530, 0]
+      },
+      "c": [
+        ["PSOE", "PSOE", 176703, 3],
+        ["PP", "PP", 175015, 2],
+        ["VOX", "VOX", 114649, 1],
+        ["CCa-1ºCAN", "CC", 59442, 1],
+        ["NC-BC, PODEMOS, IU, SUMAR", "OTROS", 30048, 0],
+        ["SALF", "OTROS", 16137, 0],
+        ["D.R.G", "OTROS", 4662, 0],
+        ["PACMA", "OTROS", 3258, 0],
+        ["FO", "OTROS", 1524, 0],
+        ["LIB", "OTROS", 913, 0],
+        ["PCTE", "OTROS", 505, 0],
+        ["PARTIDO AUTÓNOMOS", "OTROS", 483, 0]
+      ]
+    },
+    "39": {
+      "e": 5,
+      "censo": 473214,
+      "votantes": 384233,
+      "validos": 378554,
+      "blancos": 6295,
+      "nulos": 5679,
+      "fam": {
+        "IZQ": [11366, 0],
+        "PSOE": [131289, 2],
+        "PP": [164195, 2],
+        "VOX": [62788, 1],
+        "OTROS": [2621, 0]
+      },
+      "c": [
+        ["PP", "PP", 164195, 2],
+        ["PSOE", "PSOE", 131289, 2],
+        ["VOX", "VOX", 62788, 1],
+        ["FA", "IZQ", 9612, 0],
+        ["PODEMOS", "IZQ", 1754, 0],
+        ["FO", "OTROS", 1738, 0],
+        ["PCTE", "OTROS", 883, 0]
+      ]
+    },
+    "40": {
+      "e": 3,
+      "censo": 117273,
+      "votantes": 96818,
+      "validos": 95291,
+      "blancos": 1528,
+      "nulos": 1527,
+      "fam": {
+        "IZQ": [3065, 0],
+        "PSOE": [30262, 1],
+        "PP": [41541, 2],
+        "VOX": [16867, 0],
+        "OTROS": [2028, 0]
+      },
+      "c": [
+        ["PP", "PP", 41541, 2],
+        ["PSOE", "PSOE", 30262, 1],
+        ["VOX", "VOX", 16867, 0],
+        ["FA", "IZQ", 2636, 0],
+        ["SALF", "OTROS", 1108, 0],
+        ["PODEMOS", "IZQ", 429, 0],
+        ["FO", "OTROS", 293, 0],
+        ["PACMA", "OTROS", 277, 0],
+        ["MUNDO+JUSTO", "OTROS", 230, 0],
+        ["PCTE", "OTROS", 120, 0]
+      ]
+    },
+    "41": {
+      "e": 12,
+      "censo": 1564031,
+      "votantes": 1262772,
+      "validos": 1248144,
+      "blancos": 14725,
+      "nulos": 14628,
+      "fam": {
+        "IZQ": [223554, 2],
+        "PSOE": [359476, 4],
+        "PP": [398405, 4],
+        "VOX": [209966, 2],
+        "OTROS": [42018, 0]
+      },
+      "c": [
+        ["PP", "PP", 398405, 4],
+        ["PSOE", "PSOE", 359476, 4],
+        ["VOX", "VOX", 209966, 2],
+        ["ADELANTE ANDALUCÍA", "IZQ", 181034, 2],
+        ["FA", "IZQ", 38043, 0],
+        ["SALF", "OTROS", 32498, 0],
+        ["PACMA", "OTROS", 5059, 0],
+        ["PODEMOS", "IZQ", 4477, 0],
+        ["FO", "OTROS", 2318, 0],
+        ["MUNDO+JUSTO", "OTROS", 1150, 0],
+        ["PCTE", "OTROS", 993, 0]
+      ]
+    },
+    "42": {
+      "e": 2,
+      "censo": 68012,
+      "votantes": 54067,
+      "validos": 53569,
+      "blancos": 692,
+      "nulos": 498,
+      "fam": {
+        "IZQ": [928, 0],
+        "PSOE": [17191, 1],
+        "PP": [23794, 1],
+        "VOX": [6107, 0],
+        "OTROS": [4857, 0]
+      },
+      "c": [
+        ["PP", "PP", 23794, 1],
+        ["PSOE", "PSOE", 17191, 1],
+        ["VOX", "VOX", 6107, 0],
+        ["SY", "OTROS", 4248, 0],
+        ["FA", "IZQ", 753, 0],
+        ["SALF", "OTROS", 357, 0],
+        ["PODEMOS", "IZQ", 175, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 93, 0],
+        ["FO", "OTROS", 74, 0],
+        ["PCTE", "OTROS", 65, 0],
+        ["MUNDO+JUSTO", "OTROS", 20, 0]
+      ]
+    },
+    "43": {
+      "e": 6,
+      "censo": 599537,
+      "votantes": 451512,
+      "validos": 446589,
+      "blancos": 5128,
+      "nulos": 4923,
+      "fam": {
+        "IZQ": [19167, 0],
+        "ERC": [95703, 2],
+        "PSOE": [131612, 2],
+        "CIU": [40859, 0],
+        "PP": [69946, 1],
+        "VOX": [65835, 1],
+        "OTROS": [18339, 0]
+      },
+      "c": [
+        ["PSC", "PSOE", 131612, 2],
+        ["ERC", "ERC", 95703, 2],
+        ["PP", "PP", 69946, 1],
+        ["VOX", "VOX", 65835, 1],
+        ["JxCat", "CIU", 40859, 0],
+        ["COMUNS-FRONT AMPLI", "IZQ", 19167, 0],
+        ["SALF", "OTROS", 9321, 0],
+        ["ALHORA", "OTROS", 3557, 0],
+        ["PACMA", "OTROS", 2994, 0],
+        ["FO", "OTROS", 1234, 0],
+        ["PCTC", "OTROS", 515, 0],
+        ["MUNDO+JUSTO", "OTROS", 462, 0],
+        ["CNV", "OTROS", 256, 0]
+      ]
+    },
+    "44": {
+      "e": 3,
+      "censo": 100356,
+      "votantes": 81176,
+      "validos": 80190,
+      "blancos": 956,
+      "nulos": 986,
+      "fam": {
+        "IZQ": [402, 0],
+        "PSOE": [26138, 1],
+        "PP": [28983, 1],
+        "VOX": [15196, 1],
+        "OTROS": [8515, 0]
+      },
+      "c": [
+        ["PP", "PP", 28983, 1],
+        ["PSOE", "PSOE", 26138, 1],
+        ["VOX", "VOX", 15196, 1],
+        ["TERUEL EXISTE", "OTROS", 6865, 0],
+        ["SALF", "OTROS", 947, 0],
+        ["PODEMOS", "IZQ", 402, 0],
+        ["FO", "OTROS", 270, 0],
+        ["PACMA", "OTROS", 194, 0],
+        ["PCTE", "OTROS", 158, 0],
+        ["FE de las JONS", "OTROS", 81, 0]
+      ]
+    },
+    "45": {
+      "e": 6,
+      "censo": 553910,
+      "votantes": 449839,
+      "validos": 442221,
+      "blancos": 5993,
+      "nulos": 7618,
+      "fam": {
+        "IZQ": [13814, 0],
+        "PSOE": [140454, 2],
+        "PP": [166392, 3],
+        "VOX": [104622, 1],
+        "OTROS": [10946, 0]
+      },
+      "c": [
+        ["PP", "PP", 166392, 3],
+        ["PSOE", "PSOE", 140454, 2],
+        ["VOX", "VOX", 104622, 1],
+        ["FA", "IZQ", 12093, 0],
+        ["SALF", "OTROS", 8103, 0],
+        ["PODEMOS", "IZQ", 1721, 0],
+        ["FO", "OTROS", 1519, 0],
+        ["PCTE", "OTROS", 753, 0],
+        ["FE de las JONS", "OTROS", 571, 0]
+      ]
+    },
+    "46": {
+      "e": 16,
+      "censo": 1985144,
+      "votantes": 1628910,
+      "validos": 1611059,
+      "blancos": 21160,
+      "nulos": 17851,
+      "fam": {
+        "IZQ": [253854, 2],
+        "PSOE": [425685, 5],
+        "PP": [531535, 6],
+        "VOX": [317072, 3],
+        "OTROS": [61753, 0]
+      },
+      "c": [
+        ["PP", "PP", 531535, 6],
+        ["PSOE", "PSOE", 425685, 5],
+        ["VOX", "VOX", 317072, 3],
+        ["COMPROMIS-EUPV-PODEM-ERPV", "IZQ", 253854, 2],
+        ["SALF", "OTROS", 33280, 0],
+        ["PACMA", "OTROS", 9567, 0],
+        ["FO", "OTROS", 7509, 0],
+        ["VLC", "OTROS", 2953, 0],
+        ["MUNDO+JUSTO", "OTROS", 2554, 0],
+        ["AGENDA VALENCIANA", "OTROS", 2214, 0],
+        ["PCTE", "OTROS", 1760, 0],
+        ["FE de las JONS", "OTROS", 1282, 0],
+        ["RRB", "OTROS", 634, 0]
+      ]
+    },
+    "47": {
+      "e": 5,
+      "censo": 422418,
+      "votantes": 350908,
+      "validos": 347263,
+      "blancos": 5528,
+      "nulos": 3645,
+      "fam": {
+        "IZQ": [11063, 0],
+        "PSOE": [114075, 2],
+        "PP": [151515, 2],
+        "VOX": [55915, 1],
+        "OTROS": [9167, 0]
+      },
+      "c": [
+        ["PP", "PP", 151515, 2],
+        ["PSOE", "PSOE", 114075, 2],
+        ["VOX", "VOX", 55915, 1],
+        ["FA", "IZQ", 9669, 0],
+        ["SALF", "OTROS", 3778, 0],
+        ["PODEMOS", "IZQ", 1394, 0],
+        ["PACMA", "OTROS", 1282, 0],
+        ["ESCAÑOS EN BLANCO", "OTROS", 1201, 0],
+        ["FO", "OTROS", 965, 0],
+        ["MUNDO+JUSTO", "OTROS", 566, 0],
+        ["PANCAL-URCI", "OTROS", 497, 0],
+        ["PCTE", "OTROS", 461, 0],
+        ["FE de las JONS", "OTROS", 417, 0]
+      ]
+    },
+    "48": {
+      "e": 8,
+      "censo": 909361,
+      "votantes": 727886,
+      "validos": 722818,
+      "blancos": 6338,
+      "nulos": 5068,
+      "fam": {
+        "IZQ": [22035, 0],
+        "BILDU": [204017, 2],
+        "PSOE": [205995, 3],
+        "PNV": [149914, 2],
+        "PP": [103256, 1],
+        "VOX": [25208, 0],
+        "OTROS": [6055, 0]
+      },
+      "c": [
+        ["PSE-EE (PSOE)", "PSOE", 205995, 3],
+        ["EH Bildu", "BILDU", 204017, 2],
+        ["EAJ-PNV", "PNV", 149914, 2],
+        ["PP", "PP", 103256, 1],
+        ["VOX", "VOX", 25208, 0],
+        ["FA", "IZQ", 19310, 0],
+        ["PODEMOS", "IZQ", 2725, 0],
+        ["PACMA", "OTROS", 2386, 0],
+        ["FO", "OTROS", 1856, 0],
+        ["MUNDO+JUSTO", "OTROS", 1137, 0],
+        ["PCTE/ELAK", "OTROS", 676, 0]
+      ]
+    },
+    "49": {
+      "e": 3,
+      "censo": 138145,
+      "votantes": 108781,
+      "validos": 107311,
+      "blancos": 1643,
+      "nulos": 1470,
+      "fam": {
+        "IZQ": [2164, 0],
+        "PSOE": [35018, 1],
+        "PP": [47724, 2],
+        "VOX": [18601, 0],
+        "OTROS": [2161, 0]
+      },
+      "c": [
+        ["PP", "PP", 47724, 2],
+        ["PSOE", "PSOE", 35018, 1],
+        ["VOX", "VOX", 18601, 0],
+        ["FA", "IZQ", 1830, 0],
+        ["SALF", "OTROS", 1166, 0],
+        ["PREPAL", "OTROS", 611, 0],
+        ["PODEMOS", "IZQ", 334, 0],
+        ["FO", "OTROS", 274, 0],
+        ["PCTE", "OTROS", 110, 0]
+      ]
+    },
+    "50": {
+      "e": 7,
+      "censo": 729972,
+      "votantes": 589716,
+      "validos": 584141,
+      "blancos": 10449,
+      "nulos": 5575,
+      "fam": {
+        "IZQ": [79315, 1],
+        "PSOE": [156554, 2],
+        "PP": [212539, 3],
+        "VOX": [110733, 1],
+        "OTROS": [14551, 0]
+      },
+      "c": [
+        ["PP", "PP", 212539, 3],
+        ["PSOE", "PSOE", 156554, 2],
+        ["VOX", "VOX", 110733, 1],
+        ["CHA-IU-MS-FRENTE AMPLIO", "IZQ", 77083, 1],
+        ["SALF", "OTROS", 8584, 0],
+        ["FO", "OTROS", 3054, 0],
+        ["PODEMOS", "IZQ", 2232, 0],
+        ["MUNDO+JUSTO", "OTROS", 1201, 0],
+        ["F.I.A.", "OTROS", 1020, 0],
+        ["PCTE", "OTROS", 692, 0]
+      ]
+    },
+    "51": {
+      "e": 1,
+      "censo": 62253,
+      "votantes": 46088,
+      "validos": 45701,
+      "blancos": 467,
+      "nulos": 387,
+      "fam": {
+        "IZQ": [220, 0],
+        "PSOE": [17221, 0],
+        "PP": [20407, 1],
+        "VOX": [6921, 0],
+        "OTROS": [465, 0]
+      },
+      "c": [
+        ["PP", "PP", 20407, 1],
+        ["PSOE", "PSOE", 17221, 0],
+        ["VOX", "VOX", 6921, 0],
+        ["SALF", "OTROS", 301, 0],
+        ["PAZ,CASA Y TRABAJO", "IZQ", 220, 0],
+        ["FRENTE OBRERO", "OTROS", 164, 0]
+      ]
+    },
+    "52": {
+      "e": 1,
+      "censo": 57120,
+      "votantes": 40335,
+      "validos": 39972,
+      "blancos": 439,
+      "nulos": 363,
+      "fam": { "PSOE": [19990, 1], "PP": [15308, 0], "VOX": [3681, 0], "OTROS": [554, 0] },
+      "c": [
+        ["PSOE", "PSOE", 19990, 1],
+        ["PP", "PP", 15308, 0],
+        ["VOX", "VOX", 3681, 0],
+        ["SALF", "OTROS", 423, 0],
+        ["FO", "OTROS", 131, 0]
+      ]
+    }
+  }
+}

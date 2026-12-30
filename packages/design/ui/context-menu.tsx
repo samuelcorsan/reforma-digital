@@ -1,17 +1,14 @@
 'use client';
 
-import * as React from 'react';
-import { PortalContainerContext } from '../lib/portal';
 import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
-import { cn } from 'cn';
+import { cn } from '../lib/utils';
 
 const ContextMenu = ContextMenuPrimitive.Root;
 const ContextMenuTrigger = ContextMenuPrimitive.Trigger;
 
 function ContextMenuContent({ className, ...props }: ContextMenuPrimitive.Popup.Props) {
-  const container = React.useContext(PortalContainerContext);
   return (
-    <ContextMenuPrimitive.Portal container={container}>
+    <ContextMenuPrimitive.Portal>
       <ContextMenuPrimitive.Positioner className="isolate z-50">
         <ContextMenuPrimitive.Popup
           data-slot="context-menu-content"

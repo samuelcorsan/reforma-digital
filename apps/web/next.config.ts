@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url';
-import { config as loadEnv } from 'dotenv';
-loadEnv({ path: fileURLToPath(new URL('../../.env', import.meta.url)), quiet: true });
+try {
+  process.loadEnvFile(fileURLToPath(new URL('../../.env', import.meta.url)));
+} catch (error) {
+  // Sin .env en la raíz (en Vercel, por ejemplo) las variables ya vienen del entorno.
+  if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) throw error;
+}
 import type { NextConfig } from 'next';
 const config: NextConfig = {
   transpilePackages: ['@reforma-digital/design', '@reforma-digital/db'],
@@ -10,6 +14,7 @@ const config: NextConfig = {
     remotePatterns: [
       new URL('https://avatars.githubusercontent.com/u/*?s=640'),
       new URL('https://avatars.githubusercontent.com/u/*?s=160'),
+      new URL('https://pbs.twimg.com/profile_images/**'),
     ],
   },
   // Para toda la web: nadie la mete en un iframe, el navegador no adivina tipos y los enlaces a
@@ -28,10 +33,6 @@ const config: NextConfig = {
   },
   redirects() {
     return [
-      { source: '/explorar', destination: '/', permanent: true },
-      { source: '/chat', destination: '/', permanent: true },
-      { source: '/sources', destination: '/', permanent: true },
-      { source: '/how-it-works', destination: '/', permanent: true },
       { source: '/propuesta', destination: '/#iniciativa', permanent: true },
       { source: '/congreso/elecciones/calendario', destination: '/elecciones', permanent: true },
       { source: '/congreso/elecciones/:path*', destination: '/elecciones/:path*', permanent: true },

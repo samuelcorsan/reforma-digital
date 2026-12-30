@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { buttonVariants } from '@reforma-digital/design/ui/button';
+import { ButtonLink } from '@reforma-digital/design/ui/button-link';
 import {
   Collapsible,
   CollapsibleContent,
@@ -15,11 +15,12 @@ import { Footer } from '../../../../../components/brand/footer';
 import { Icon } from '../../../../../components/brand/icon';
 import { CodeBlock, type Sample } from '../../../../../components/code-block';
 import { JsonLd } from '../../../../../components/json-ld';
-import { ServerLogo } from '../../../../../components/mcp/logo';
+import { ServerLogo, ServidorVt } from '../../../../../components/mcp/logo';
 import { Texto } from '../../../../../components/developers/texto';
-import { OnboardButton } from '../../../../../components/mcp/onboard';
+import { InstinctButton, OnboardButton } from '../../../../../components/mcp/onboard';
+import { Ejemplos } from './ejemplos';
 import { serverIds, servers, type McpServer, type Tool } from '../../../../../lib/mcp/catalog';
-import { agentPrompt, endpoint, fichaPath } from '../../../../../lib/mcp/rutas';
+import { agentPrompt, endpoint, fichaPath, instinctPrompt } from '../../../../../lib/mcp/rutas';
 import { pageMetadata, webPage } from '../../../../../lib/seo';
 
 type Props = { params: Promise<{ id: string }> };
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   });
 }
 
-const mono = 'font-mono text-[0.9em]';
+const mono = 'font-mono text-em-90';
 
 const focus =
   'outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-foreground';
@@ -85,7 +86,7 @@ function ToolItem({ tool }: { tool: Tool }) {
             {tool.params.length} {tool.params.length === 1 ? 'parámetro' : 'parámetros'}
           </span>
         )}
-        <span className="transition-transform duration-150 group-data-panel-open:rotate-90 motion-reduce:transition-none">
+        <span className="transition-transform duration-200 ease-(--ease-brand) group-data-panel-open:rotate-90 motion-reduce:transition-none">
           <Icon name="derecha" size={16} />
         </span>
       </CollapsibleTrigger>
@@ -151,7 +152,6 @@ function Connect({ server }: { server: McpServer }) {
       code: JSON.stringify({ servers: { [name]: { type: 'http', url } } }, null, 2),
     },
   ];
-  const appButton = cn(buttonVariants({ variant: 'outline', size: 'xl' }), 'rounded-full');
   const via = 'mb-4 font-medium';
 
   // Dos vías separadas: la frase de «Conecta tu agente» apunta a la guía en Markdown, y quien la
@@ -161,7 +161,7 @@ function Connect({ server }: { server: McpServer }) {
       <h2 id="conectar-titulo" className="sr-only">
         Conectar
       </h2>
-      <h3 className={via}>Claude Code, Codex, Cursor o VS Code</h3>
+      <h3 className={via}>Claude Code, Codex, Cursor, VS Code o Instinct</h3>
       <div className="flex flex-wrap gap-2">
         <OnboardButton
           prompt={agentPrompt(
@@ -169,12 +169,13 @@ function Connect({ server }: { server: McpServer }) {
             `el servidor MCP «${server.name}» de Reforma Digital`,
           )}
         />
-        <a href={cursor} className={appButton}>
+        <InstinctButton prompt={instinctPrompt()} />
+        <ButtonLink href={cursor} variant="outline" size="xl">
           Añadir a Cursor
-        </a>
-        <a href={vscode} className={appButton}>
+        </ButtonLink>
+        <ButtonLink href={vscode} variant="outline" size="xl">
           Añadir a VS Code
-        </a>
+        </ButtonLink>
       </div>
       <CodeBlock samples={samples} />
 
@@ -196,45 +197,55 @@ export default async function Page({ params }: Props) {
   return (
     <>
       <JsonLd graph={[webPage({ name: server.name, description: server.summary, path })]} />
-      <Header current="/developers" />
+      <Header current="/developers/mcp" />
       <main
         id="main"
         tabIndex={-1}
+        data-vt-lite=""
         className="mx-auto max-w-(--container-content) px-(--page-gutter) pt-12 pb-24 lg:grid lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-x-16"
       >
-        <div className="min-w-0">
-          <nav aria-label="Migas de pan" className="mb-10 text-sm">
-            <Link href="/developers/mcp" className="text-muted-foreground hover:text-foreground">
-              Biblioteca MCP
-            </Link>
-            <span aria-hidden="true" className="mx-2 text-muted-foreground">
-              /
-            </span>
-            <span aria-current="page">{server.name}</span>
-          </nav>
+        <nav aria-label="Migas de pan" className="mb-10 text-sm lg:col-start-1 lg:row-start-1">
+          <Link href="/developers/mcp" className="text-muted-foreground hover:text-foreground">
+            Biblioteca MCP
+          </Link>
+          <span aria-hidden="true" className="mx-2 text-muted-foreground">
+            /
+          </span>
+          <span aria-current="page">{server.name}</span>
+        </nav>
+
+        <div className="min-w-0 lg:col-start-1 lg:row-start-2">
           <div className="flex items-center gap-4">
-            <ServerLogo logo={server.logo} size="lg" />
-            <h1 className="min-w-0 font-heading text-[clamp(30px,4vw,44px)] leading-[1.1]">
-              {server.name}
-            </h1>
+            <ServidorVt id={server.id}>
+              <ServerLogo logo={server.logo} size="lg" />
+            </ServidorVt>
+            <h1 className="min-w-0 font-heading text-fluid-30-44 leading-1.1">{server.name}</h1>
           </div>
           <p className="mt-5 max-w-[65ch] text-lg leading-relaxed text-muted-foreground">
             {server.summary}
           </p>
         </div>
 
-        {/* En escritorio se queda fija a la derecha mientras baja el resto. */}
-        <div className="mt-10 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:self-start">
+        {/* Empieza en la fila del título: si cubre también las migas, queda más arriba. */}
+        <div className="mt-10 lg:sticky lg:top-28 lg:col-start-2 lg:row-span-2 lg:row-start-2 lg:mt-0 lg:self-start">
           <Image
             src={server.escena}
             alt=""
             // Tal cual se exportó (3x): el optimizador la recomprime y emborrona el texto.
+            // Está encima del pliegue: se precarga en vez de esperar al layout.
+            priority
             unoptimized
+            sizes="(min-width: 1024px) 440px, 100vw"
             className="mx-auto h-auto w-full max-w-[520px]"
           />
+          {server.examples.length > 0 && (
+            <Section id="ejemplos" title="Prueba a preguntar">
+              <Ejemplos examples={server.examples} />
+            </Section>
+          )}
         </div>
 
-        <div className="min-w-0 lg:col-start-1">
+        <div className="min-w-0 lg:col-start-1 lg:row-start-3">
           <Connect server={server} />
 
           <Section id="herramientas" title="Herramientas">
@@ -244,18 +255,6 @@ export default async function Page({ params }: Props) {
               ))}
             </div>
           </Section>
-
-          {server.examples.length > 0 && (
-            <Section id="ejemplos" title="Prueba a preguntar">
-              <ul className="grid gap-3">
-                {server.examples.map((example) => (
-                  <li key={example} className="rounded-2xl bg-muted px-5 py-4">
-                    «{example}»
-                  </li>
-                ))}
-              </ul>
-            </Section>
-          )}
         </div>
       </main>
       <Footer />
