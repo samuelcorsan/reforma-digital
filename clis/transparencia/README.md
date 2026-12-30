@@ -47,6 +47,12 @@ La herramienta no cruza categorías por persona, y no debe emplearse para elabor
 individuales. Las respuestas se conservan en memoria y no se escribe nada en disco. La variable
 `TRANSPARENCIA_BASE_URL` solo admite direcciones de bucle local para pruebas.
 
+## Al mover upstream/
+
+Revise que `internal/mcp/`, `internal/portal/` e `internal/rpt/` sigan siendo de solo lectura,
+sin cruce de categorías por persona, y que `go.mod` siga con 0 dependencias externas.
+Configuración MCP: `{"command": "transparencia", "args": ["mcp"]}`.
+
 ## Licencia del software
 
 El código se distribuye bajo licencia MIT, que no modifica las condiciones de los datos.
