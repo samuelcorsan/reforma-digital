@@ -330,7 +330,9 @@ export function createBarcelonaMcp(fetchImpl: Fetch = fetch) {
               .string()
               .max(120)
               .optional()
-              .describe('Campo y sentido, como «Any desc» o «Valor asc».'),
+              .describe(
+                'Campo y sentido, como «Any desc» o «Valor asc». Un campo de tipo text se ordena por letras aunque lleve números, como las horas H01 a H24 de calidad del aire («9» sale por encima de «10»): mira su tipo en `campos` y no des sus primeras filas como los valores mayores o menores.',
+              ),
             limite: z.number().int().min(0).max(100).default(20),
             desde: z.number().int().min(0).default(0).describe('Filas que saltar, para paginar.'),
           }),
