@@ -461,6 +461,7 @@ const ALIAS_PROVINCIA: Record<string, string> = {
   orense: 'ourense',
   alicante: 'alacant',
   castellon: 'castello',
+  baleares: 'illes balears',
 };
 
 /** Las mitades de un nombre de provincia, sin tildes ni mayúsculas y con sus alias unificados. */

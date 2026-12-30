@@ -64,15 +64,27 @@ function horasDelDia(fecha: string) {
  * El minuto en que acaba el último día pedido. REData guarda cada respuesta unas 24 horas, con la
  * URL como clave, y no la renueva al publicar: pedido el PVPC de mañana a mediodía, seguiría
  * faltando hasta el día siguiente. Para mañana (precios por publicar) y ayer (generación por
- * cerrar), la URL cambia cada cuarto de hora, entre las 23:45 y las 23:48 para que entre el último
- * cuarto de hora y no se quede una copia de antes de las 20:30, cuando se publica el PVPC. Hoy y
- * los días cerrados van a las 23:59: esa URL de hoy no se pidió ayer, cuando hoy era mañana, así
- * que no puede traer la respuesta de antes de publicarse.
+ * cerrar), la URL cambia cada dos horas, entre las 23:45 y las 23:56, para no agotar sus variantes
+ * a lo largo del día. Desde las 20:30, cuando se publica el PVPC, usa minutos propios que no se
+ * habían pedido antes (23:57 hasta las 22:00 y 23:58 el resto del día): así una consulta de antes
+ * de publicarse no deja cacheada la ausencia del PVPC toda la noche. Hoy y los días cerrados van a
+ * las 23:59: esa URL de hoy no se pidió ayer, cuando hoy era mañana, así que no puede traer la
+ * respuesta de antes de publicarse.
  */
 export function finDelDia(dia: string) {
   if (dia !== masDias(hoy(), 1) && dia !== masDias(hoy(), -1)) return '23:59';
-  const minuto = new Date().getMinutes();
-  return `23:${45 + Math.floor(minuto / 15)}`;
+  const partes = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Europe/Madrid',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date());
+  const parte = (tipo: 'hour' | 'minute') => Number(partes.find((p) => p.type === tipo)?.value);
+  const hora = parte('hour');
+  const minuto = parte('minute');
+  if (hora * 60 + minuto >= 20 * 60 + 30)
+    return `23:${57 + Math.floor((hora - 20) / 2)}`;
+  return `23:${45 + Math.floor(hora / 2)}`;
 }
 
 async function ree(

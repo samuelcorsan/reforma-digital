@@ -151,6 +151,7 @@ describe('Tráfico DGT', () => {
     expect(mismaProvincia('Vizcaya', 'Bizkaia')).toBe(true);
     expect(mismaProvincia('Gerona', 'Girona')).toBe(true);
     expect(mismaProvincia('La Coruña', 'A Coruña')).toBe(true);
+    expect(mismaProvincia('Illes Balears', 'Baleares')).toBe(true);
     expect(mismaProvincia('Madrid', 'Barcelona')).toBe(false);
   });
 
