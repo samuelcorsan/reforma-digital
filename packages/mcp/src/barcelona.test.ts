@@ -173,12 +173,14 @@ describe('Open Data BCN', () => {
       'resource_id',
       'limit',
       'offset',
+      'sort',
       'filters',
       'q',
       'fields',
-      'sort',
     ]);
     expect(params.get('filters')).toBe('{"ESTACIO":["42","4"]}');
+    // El desempate por `_id`: sin él, las páginas repiten unas filas y pierden otras.
+    expect(params.get('sort')).toBe('DIA desc, _id');
     expect(result).toEqual({
       total: 287,
       campos: ['ESTACIO (numeric)', 'H01 (text)'],
@@ -233,6 +235,7 @@ describe('Open Data BCN', () => {
     });
     const result = await consultarDatos(fetchImpl, { recurso: 'x', limite: 0, desde: 0 });
     expect(requested(fetchImpl).searchParams.get('limit')).toBe('1');
+    expect(requested(fetchImpl).searchParams.get('sort')).toBe('_id');
     expect(result).toEqual({ total: 7741, campos: ['Nom_districte (text)'], filas: [] });
   });
 
@@ -247,6 +250,28 @@ describe('Open Data BCN', () => {
     await expect(
       consultarDatos(invalid, { recurso: 'x', orden: 'nope desc', limite: 1, desde: 0 }),
     ).rejects.toThrow('Parámetro no válido: sort: invalid value "nope desc".');
+    const wrongType = fetchJson(
+      {
+        success: false,
+        error: {
+          info: {
+            params: [[6]],
+            statement: ['SELECT "_id" FROM "x"'],
+            orig: ['operator does not exist: text = integer\nLINE 3: WHERE ("Nom_districte" = 6)'],
+          },
+          query: ['Invalid query.'],
+        },
+      },
+      409,
+    );
+    await expect(
+      consultarDatos(wrongType, {
+        recurso: 'x',
+        filtros: { Nom_districte: 6 },
+        limite: 1,
+        desde: 0,
+      }),
+    ).rejects.toThrow('La consulta no vale: operator does not exist: text = integer. En');
     const missing = fetchJson(
       {
         success: false,

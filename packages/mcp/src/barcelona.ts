@@ -75,13 +75,21 @@ async function ckanNow<T>(fetchImpl: Fetch, action: string, params: Record<strin
     );
   if (response.status === 409) {
     const body = (await response.text()) || '{}';
-    let error: Record<string, unknown> | undefined;
+    type Conflict = Record<string, unknown> & { info?: { orig: [string] } };
+    let error: Conflict | undefined;
     try {
-      ({ error } = JSON.parse(body) as { error?: Record<string, unknown> });
+      ({ error } = JSON.parse(body) as { error?: Conflict });
     } catch (e) {
       if (!(e instanceof SyntaxError)) throw e;
     }
     if (!error) throw new SourceError('La fuente respondió 409.', 409);
+    // Un filtro de otro tipo que su columna es un error de Postgres: `orig` trae el motivo y, en las
+    // líneas siguientes, el SQL.
+    if (error.info)
+      throw new SourceError(
+        `La consulta no vale: ${error.info.orig[0].split('\n')[0]}. En los filtros, cada valor va con el tipo de su campo: entre comillas si es text, un número si es numeric.`,
+        409,
+      );
     const why = Object.entries(error)
       .filter(([field]) => field !== '__type')
       .map(([field, value]) => `${field}: ${[value].flat().join(', ')}`)
@@ -243,11 +251,13 @@ export async function consultarDatos(
     // Con limit=0 el portal no da el total: se pide una fila como mínimo y no se devuelve.
     limit: String(Math.max(args.limite, 1)),
     offset: String(args.desde),
+    // Sin desempate, las filas empatadas (con `q`, casi todas) cambian de orden en cada petición: al
+    // paginar unas se repiten y otras faltan, con el total correcto.
+    sort: args.orden ? `${args.orden}, _id` : '_id',
   };
   if (args.filtros) params.filters = JSON.stringify(args.filtros);
   if (args.q) params.q = args.q;
   if (args.campos) params.fields = args.campos.join(',');
-  if (args.orden) params.sort = args.orden;
   const result = await ckan<{
     total?: number;
     fields: { id: string; type: string }[];
@@ -271,7 +281,7 @@ export async function consultarDatos(
     total: 0,
     campos,
     filas,
-    nota: 'Ninguna fila cumple la consulta. Los filtros piden el valor exacto, con tildes y mayúsculas («Gràcia», no «Gracia»): mira los valores con unas pocas filas sin filtrar.',
+    nota: 'Ninguna fila cumple la consulta. Los filtros piden el valor exacto, con tildes y mayúsculas («Gràcia», no «Gracia»), y `q`, palabras enteras con sus tildes: mira los valores con unas pocas filas sin filtrar.',
   };
 }
 
@@ -324,7 +334,13 @@ export function createBarcelonaMcp(fetchImpl: Fetch = fetch) {
               .describe(
                 'Campo → valor exacto, con tildes y mayúsculas, o lista de valores, como {"Nom_districte": "Gràcia"}.',
               ),
-            q: z.string().max(100).optional().describe('Texto que buscar en todas las columnas.'),
+            q: z
+              .string()
+              .max(100)
+              .optional()
+              .describe(
+                'Palabras enteras que buscar en todas las columnas, con sus tildes («Gràcia», no «Gracia» ni «Gràc»).',
+              ),
             campos: z.array(z.string().max(80)).max(30).optional().describe('Solo estos campos.'),
             orden: z
               .string()
