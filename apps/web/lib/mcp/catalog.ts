@@ -13,6 +13,7 @@ import ineEscena from './escenas/ine.png';
 import alsaEscena from './escenas/alsa.png';
 import eurostatEscena from './escenas/eurostat.png';
 import eustatEscena from './escenas/eustat.png';
+import barcelonaEscena from './escenas/barcelona.png';
 import redElectricaEscena from './escenas/red-electrica.png';
 import catastroEscena from './escenas/catastro.png';
 import contratacionEscena from './escenas/contratacion.png';
@@ -113,6 +114,21 @@ const servidores: Servidor[] = [
       '¿Cuál es la última tasa de inflación en Gipuzkoa?',
       '¿Cuántas pernoctaciones turísticas hubo en Bizkaia el último mes?',
       '¿Cuál es la tasa de paro en Gipuzkoa?',
+    ],
+  },
+  {
+    id: 'barcelona',
+    name: 'Open Data BCN',
+    category: 'estadistica',
+    ambito: { tipo: 'local', territorio: 'Barcelona' },
+    logo: { src: '/organismos/barcelona.svg' },
+    escena: barcelonaEscena,
+    summary:
+      'Los datos abiertos del Ajuntament de Barcelona por barrio y distrito: accidentes, calidad del aire, ruido, población, equipamientos y más.',
+    examples: [
+      '¿Cuántos accidentes de tráfico hubo en Gràcia en 2025?',
+      '¿Qué parte de los vecinos del Raval está expuesta a más de 65 dB de ruido del tráfico?',
+      '¿Qué bibliotecas hay en el distrito de Sant Andreu?',
     ],
   },
   {

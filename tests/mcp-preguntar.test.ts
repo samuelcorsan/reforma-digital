@@ -50,6 +50,7 @@ describe('preguntar a la biblioteca MCP', () => {
       'boe',
       'ine',
       'eustat',
+      'barcelona',
       'catastro',
       'municipios',
       'carburantes',

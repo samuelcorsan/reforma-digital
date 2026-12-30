@@ -1,5 +1,6 @@
 import { createAlsaMcp } from '@reforma-digital/alsa';
 import {
+  createBarcelonaMcp,
   createBceMcp,
   createBoeMcp,
   createCarburantesMcp,
@@ -29,6 +30,7 @@ const mcps: Record<string, { fetch: (request: Request) => Promise<Response> }> =
   boe: createBoeMcp(),
   ine: createIneMcp(),
   eustat: createEustatMcp(),
+  barcelona: createBarcelonaMcp(),
   catastro: createCatastroMcp(),
   municipios: createMunicipiosMcp(),
   carburantes: createCarburantesMcp(),
