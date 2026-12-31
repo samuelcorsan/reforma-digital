@@ -373,11 +373,11 @@ const servidores: Servidor[] = [
     logo: { src: '/mcp/aeat.svg' },
     escena: aeatEscena,
     summary:
-      'El calendario del contribuyente de la AEAT: vencimientos de los modelos tributarios de todas sus agendas, por rango de fechas y por impuesto.',
+      'El calendario del contribuyente de la AEAT: eventos de los modelos tributarios de todas sus agendas (vencimientos y aperturas de plazo), por rango de fechas y por impuesto.',
     examples: [
       '¿Cuándo vence el modelo 303 este trimestre?',
       '¿Qué modelos presenta una sociedad en abril?',
-      '¿Qué vencimientos de IVA hay en enero de 2027?',
+      '¿Qué eventos de IVA hay en enero de 2027?',
     ],
   },
 ];

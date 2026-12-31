@@ -1,12 +1,13 @@
-// Servidor MCP del calendario del contribuyente de la AEAT: vencimientos de los modelos
-// tributarios en las agendas iCal públicas que la Agencia publica en Google Calendar. Solo se
-// leen DTSTART, SUMMARY y DESCRIPTION de cada evento: no hay datos personales ni documentos.
+// Servidor MCP del calendario del contribuyente de la AEAT: eventos de los modelos tributarios
+// (vencimientos y aperturas de plazo) en las agendas iCal públicas que la Agencia publica en
+// Google Calendar. Solo se leen DTSTART, SUMMARY y DESCRIPTION de cada evento: no hay datos
+// personales ni documentos.
 import { z } from 'zod';
 import { decode, READ_ONLY_EXTERNAL, run, server, SourceError, type Fetch } from './comun';
 
 const HOST = 'calendar.google.com';
 const FUENTE =
-  'Fuente original: Agencia Estatal de Administración Tributaria (AEAT), calendario del contribuyente. Los vencimientos son los publicados: si hay una prórroga o un cambio, manda el calendario oficial.';
+  'Fuente original: Agencia Estatal de Administración Tributaria (AEAT), calendario del contribuyente. Los eventos son los publicados: algunos son vencimientos y otros abren o marcan el inicio de un plazo; si hay una prórroga o un cambio, manda el calendario oficial.';
 
 const AGENDA_IDS = [
   'renta',
@@ -106,16 +107,20 @@ const AGENDAS: Record<AgendaId, { nombre: string; calendario: string }> = {
   },
 };
 
-const INSTRUCCIONES = `Vencimientos del calendario del contribuyente de la AEAT.
-- buscar_vencimientos devuelve, entre dos fechas, los vencimientos de los modelos tributarios: fecha, agenda, modelos citados y el texto publicado.
+const INSTRUCCIONES = `Eventos del calendario del contribuyente de la AEAT (vencimientos y aperturas de plazo).
+- buscar_eventos devuelve, entre dos fechas, los eventos del calendario de los modelos tributarios: fecha, agenda, modelos citados y el texto publicado.
 - Sin impuesto se consultan todas las agendas; con impuesto, solo esa. Las fechas son AAAA-MM-DD y el día final está incluido.
-- Cada evento es de día completo: es la fecha límite publicada, no una hora. Los modelos salen del texto de la AEAT.
+- Cada evento es de día completo, no una hora. Algunos son vencimientos (fecha límite publicada) y otros abren o marcan el inicio de un plazo (por ejemplo, el inicio de la campaña de Renta): lee el texto publicado para saber qué representa cada fecha.
+- Los modelos salen del texto completo de la AEAT, aunque el texto devuelto se recorte con «… [texto truncado]».
 - Si una agenda no responde, se dice y se devuelven las demás; nunca se rellena con un calendario vacío.
+- Si el rango termina después de la última fecha publicada, se avisa de que las fechas posteriores pueden no estar publicadas todavía.
 - No es asesoramiento fiscal. ${FUENTE}`;
 
 const entrada = z.object({
   desde: z.iso.date().describe('Primer día incluido, AAAA-MM-DD.'),
-  hasta: z.iso.date().describe('Último día incluido, AAAA-MM-DD.'),
+  hasta: z.iso.date().describe(
+    'Último día incluido, AAAA-MM-DD. Si es posterior a la última fecha publicada, se avisa.',
+  ),
   impuesto: z.enum(AGENDA_IDS).optional().describe('Agenda concreta. Por defecto, todas.'),
 });
 
@@ -145,8 +150,11 @@ const fechaDe = (valor: string) => {
   return z.iso.date().safeParse(fecha).success ? fecha : null;
 };
 
-/** El HTML de la descripción se entrega como texto plano y acotado. */
-function texto(valor: string) {
+const MAX_TEXTO = 2000;
+const MARCA_TRUNCADO = '… [texto truncado]';
+
+/** El HTML de la descripción se entrega como texto plano. */
+function textoPlano(valor: string) {
   const plano = desescapar(valor)
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/(?:p|li|div)>/gi, '\n')
@@ -156,8 +164,13 @@ function texto(valor: string) {
     .replace(/[ \t]+/g, ' ')
     .replace(/ *\n */g, '\n')
     .replace(/\n{3,}/g, '\n\n')
-    .trim()
-    .slice(0, 2000);
+    .trim();
+}
+
+/** Acota el texto y avisa del corte; los modelos se extraen antes, del texto completo. */
+function acotar(texto: string) {
+  if (texto.length <= MAX_TEXTO) return texto;
+  return `${texto.slice(0, MAX_TEXTO - MARCA_TRUNCADO.length).trimEnd()}${MARCA_TRUNCADO}`;
 }
 
 // Los modelos tributarios son números de tres cifras (303, 322, 039); los años son de cuatro y
@@ -177,13 +190,13 @@ function eventos(ics: string, agenda: AgendaId): Evento[] {
     if (linea === 'END:VEVENT') {
       const fecha = actual?.fecha;
       if (fecha) {
-        const descripcion = texto(actual?.descripcion ?? '');
+        const descripcion = textoPlano(actual?.descripcion ?? '');
         salida.push({
           fecha,
           agenda,
           resumen: actual?.resumen ?? AGENDAS[agenda].nombre,
           modelos: modelos(descripcion),
-          texto: descripcion,
+          texto: acotar(descripcion),
         });
       }
       actual = undefined;
@@ -243,14 +256,15 @@ function pedir(fetchImpl: Fetch, cache: Cache, agenda: AgendaId) {
   return data;
 }
 
-async function buscarVencimientos(fetchImpl: Fetch, cache: Cache, args: z.infer<typeof entrada>) {
+async function buscarEventos(fetchImpl: Fetch, cache: Cache, args: z.infer<typeof entrada>) {
   const { desde, hasta, impuesto } = entrada.parse(args);
   if (desde > hasta)
     throw new SourceError('La fecha inicial debe ser anterior o igual a la final.');
   const agendas = impuesto ? [impuesto] : [...AGENDA_IDS];
   const respuestas = await Promise.allSettled(agendas.map((a) => pedir(fetchImpl, cache, a)));
   const noDisponibles: { agenda: AgendaId; nombre: string; motivo: string }[] = [];
-  const vencimientos: Evento[] = [];
+  const encontrados: Evento[] = [];
+  let ultimaPublicada: string | undefined;
   respuestas.forEach((respuesta, i) => {
     const agenda = agendas[i];
     if (!agenda) return;
@@ -262,20 +276,29 @@ async function buscarVencimientos(fetchImpl: Fetch, cache: Cache, args: z.infer<
       noDisponibles.push({ agenda, nombre: AGENDAS[agenda].nombre, motivo });
       return;
     }
-    vencimientos.push(...respuesta.value.filter((e) => e.fecha >= desde && e.fecha <= hasta));
+    for (const evento of respuesta.value) {
+      if (!ultimaPublicada || evento.fecha > ultimaPublicada) ultimaPublicada = evento.fecha;
+      if (evento.fecha >= desde && evento.fecha <= hasta) encontrados.push(evento);
+    }
   });
-  vencimientos.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.agenda.localeCompare(b.agenda));
+  encontrados.sort((a, b) => a.fecha.localeCompare(b.fecha) || a.agenda.localeCompare(b.agenda));
+  const avisos: string[] = [];
+  if (noDisponibles.length > 0)
+    avisos.push(
+      'Algunas agendas no han respondido: faltan sus eventos. Vuelve a intentarlo más tarde.',
+    );
+  if (ultimaPublicada && hasta > ultimaPublicada)
+    avisos.push(
+      `El calendario publicado solo llega hasta ${ultimaPublicada}: las fechas posteriores pueden no estar publicadas todavía.`,
+    );
   return {
     desde,
     hasta,
     impuesto: impuesto ?? null,
-    total: vencimientos.length,
+    total: encontrados.length,
     no_disponibles: noDisponibles,
-    aviso:
-      noDisponibles.length > 0
-        ? 'Algunas agendas no han respondido: faltan sus vencimientos. Vuelve a intentarlo más tarde.'
-        : undefined,
-    vencimientos,
+    aviso: avisos.length > 0 ? avisos.join(' ') : undefined,
+    eventos: encontrados,
   };
 }
 
@@ -286,15 +309,15 @@ export function createAeatMcp(fetchImpl: Fetch = fetch) {
     INSTRUCCIONES,
     (s) => {
       s.registerTool(
-        'buscar_vencimientos',
+        'buscar_eventos',
         {
-          title: 'Buscar vencimientos fiscales de la AEAT',
+          title: 'Buscar eventos del calendario fiscal de la AEAT',
           description:
-            'Vencimientos de los modelos tributarios de la AEAT entre dos fechas, de todas las agendas o de una: fecha, agenda, modelos citados y el texto publicado. No es asesoramiento fiscal.',
+            'Eventos del calendario del contribuyente de la AEAT entre dos fechas, de todas las agendas o de una: fecha, agenda, modelos citados y el texto publicado. Algunos son vencimientos y otros abren o marcan el inicio de un plazo; lo indica el texto publicado. No es asesoramiento fiscal.',
           inputSchema: entrada,
           annotations: READ_ONLY_EXTERNAL,
         },
-        (args) => run(FUENTE, () => buscarVencimientos(fetchImpl, cache, args)),
+        (args) => run(FUENTE, () => buscarEventos(fetchImpl, cache, args)),
       );
     },
   );

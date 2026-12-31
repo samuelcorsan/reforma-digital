@@ -91,8 +91,8 @@ function conFuente(
 }
 
 describe('calendario del contribuyente de la AEAT', () => {
-  it('devuelve los vencimientos del rango, ordenados, con modelos y texto saneado', async () => {
-    const r = await llamar(createAeatMcp(conFuente()), 'buscar_vencimientos', {
+  it('devuelve los eventos del rango, ordenados, con modelos y texto saneado', async () => {
+    const r = await llamar(createAeatMcp(conFuente()), 'buscar_eventos', {
       desde: '2026-01-01',
       hasta: '2026-02-28',
       impuesto: 'iva',
@@ -106,17 +106,17 @@ describe('calendario del contribuyente de la AEAT', () => {
       total: 2,
     });
     expect(d.no_disponibles).toEqual([]);
-    expect(d.vencimientos.map((v: { fecha: string }) => v.fecha)).toEqual([
+    expect(d.eventos.map((v: { fecha: string }) => v.fecha)).toEqual([
       '2026-01-30',
       '2026-02-20',
     ]);
-    const primero = d.vencimientos[0];
+    const primero = d.eventos[0];
     expect(primero.agenda).toBe('iva');
     expect(primero.resumen).toBe('IVA');
     expect(primero.modelos).toEqual(['303', '322']);
     // El escape de coma del iCal se convierte en una coma normal.
     expect(primero.texto).toContain('Grupo de entidades, modelo individual: 322');
-    const segundo = d.vencimientos[1];
+    const segundo = d.eventos[1];
     expect(segundo.texto).not.toContain('<b>');
     expect(segundo.texto).toContain('Resumen anual 2025. Modelo 390');
     expect(segundo.texto).not.toContain('&nbsp;');
@@ -124,17 +124,38 @@ describe('calendario del contribuyente de la AEAT', () => {
     expect(r.content[1]?.text).toContain('Fuente original: Agencia Estatal de Administración');
   });
 
+  it('extrae los modelos del texto completo y marca el corte de los textos largos', async () => {
+    const largo = [
+      '•<b>OPERACIONES CON ACTIVOS FINANCIEROS</b>',
+      `<p>${'Declaración informativa anual de operaciones financieras. '.repeat(50)}</p>`,
+      '<p><b>DECLARACIÓN INFORMATIVA SOBRE PAGOS TRANSFRONTERIZOS</b></p>',
+      '<ul><li>Cuarto trimestre 2025: 379</li></ul>',
+    ].join('');
+    const d = datos(
+      await llamar(createAeatMcp(conFuente({ ics: { [IVA]: ics([evento('20260202', largo)]) } })), 'buscar_eventos', {
+        desde: '2026-02-01',
+        hasta: '2026-02-28',
+        impuesto: 'iva',
+      }),
+    );
+    const evento = d.eventos[0];
+    expect(evento.modelos).toContain('379');
+    expect(evento.texto.length).toBeLessThanOrEqual(2000);
+    expect(evento.texto).toContain('… [texto truncado]');
+    expect(evento.texto).not.toContain('379');
+  });
+
   it('consulta todas las agendas si no se indica impuesto', async () => {
     const fetchImpl = conFuente();
     const d = datos(
-      await llamar(createAeatMcp(fetchImpl), 'buscar_vencimientos', {
+      await llamar(createAeatMcp(fetchImpl), 'buscar_eventos', {
         desde: '2026-01-01',
         hasta: '2026-12-31',
       }),
     );
     expect(fetchImpl).toHaveBeenCalledTimes(18);
     expect(d.impuesto).toBeNull();
-    expect(d.vencimientos.map((v: { agenda: string }) => v.agenda)).toEqual([
+    expect(d.eventos.map((v: { agenda: string }) => v.agenda)).toEqual([
       'iva',
       'iva',
       'renta',
@@ -143,7 +164,7 @@ describe('calendario del contribuyente de la AEAT', () => {
 
   it('rechaza un rango invertido sin consultar la fuente', async () => {
     const fetchImpl = conFuente();
-    const r = await llamar(createAeatMcp(fetchImpl), 'buscar_vencimientos', {
+    const r = await llamar(createAeatMcp(fetchImpl), 'buscar_eventos', {
       desde: '2026-03-01',
       hasta: '2026-02-01',
     });
@@ -156,22 +177,48 @@ describe('calendario del contribuyente de la AEAT', () => {
 
   it('si una agenda falla, lo dice y devuelve las demás', async () => {
     const d = datos(
-      await llamar(createAeatMcp(conFuente({ falla: [RENTA] })), 'buscar_vencimientos', {
+      await llamar(createAeatMcp(conFuente({ falla: [RENTA] })), 'buscar_eventos', {
         desde: '2026-01-01',
         hasta: '2026-12-31',
       }),
     );
     expect(d.total).toBe(2);
-    expect(d.vencimientos.every((v: { agenda: string }) => v.agenda === 'iva')).toBe(true);
+    expect(d.eventos.every((v: { agenda: string }) => v.agenda === 'iva')).toBe(true);
     expect(d.no_disponibles).toEqual([
       { agenda: 'renta', nombre: 'Renta', motivo: 'El calendario de Renta respondió 503.' },
     ]);
-    expect(d.aviso).toContain('Algunas agendas no han respondido');
+    expect(d.aviso).toContain('Algunas agendas no han respondido: faltan sus eventos');
+  });
+
+  it('avisa si el rango pasa de la última fecha publicada', async () => {
+    const d = datos(
+      await llamar(createAeatMcp(conFuente()), 'buscar_eventos', {
+        desde: '2028-01-01',
+        hasta: '2028-01-31',
+        impuesto: 'renta',
+      }),
+    );
+    expect(d.total).toBe(0);
+    expect(d.eventos).toEqual([]);
+    expect(d.aviso).toContain('2026-06-30');
+    expect(d.aviso).toContain('pueden no estar publicadas todavía');
+  });
+
+  it('no avisa si el rango no pasa de la última fecha publicada', async () => {
+    const d = datos(
+      await llamar(createAeatMcp(conFuente()), 'buscar_eventos', {
+        desde: '2026-06-01',
+        hasta: '2026-06-30',
+        impuesto: 'renta',
+      }),
+    );
+    expect(d.total).toBe(1);
+    expect(d.aviso).toBeUndefined();
   });
 
   it('no presenta un calendario ilegible como una agenda vacía', async () => {
     const d = datos(
-      await llamar(createAeatMcp(conFuente({ ilegible: true })), 'buscar_vencimientos', {
+      await llamar(createAeatMcp(conFuente({ ilegible: true })), 'buscar_eventos', {
         desde: '2026-01-01',
         hasta: '2026-12-31',
         impuesto: 'renta',
@@ -193,25 +240,25 @@ describe('calendario del contribuyente de la AEAT', () => {
       ].join('\r\n'),
     ]);
     const d = datos(
-      await llamar(createAeatMcp(conFuente({ ics: { [IVA]: partido } })), 'buscar_vencimientos', {
+      await llamar(createAeatMcp(conFuente({ ics: { [IVA]: partido } })), 'buscar_eventos', {
         desde: '2026-01-01',
         hasta: '2026-01-31',
         impuesto: 'iva',
       }),
     );
-    expect(d.vencimientos[0].texto).toContain('Otra línea que continúa: modelo 303');
-    expect(d.vencimientos[0].modelos).toEqual(['303', '349']);
+    expect(d.eventos[0].texto).toContain('Otra línea que continúa: modelo 303');
+    expect(d.eventos[0].modelos).toEqual(['303', '349']);
   });
 
   it('reutiliza la caché y no guarda un fallo', async () => {
     const fetchImpl = conFuente();
     const servidor = createAeatMcp(fetchImpl);
-    await llamar(servidor, 'buscar_vencimientos', {
+    await llamar(servidor, 'buscar_eventos', {
       desde: '2026-01-01',
       hasta: '2026-12-31',
       impuesto: 'iva',
     });
-    await llamar(servidor, 'buscar_vencimientos', {
+    await llamar(servidor, 'buscar_eventos', {
       desde: '2026-01-01',
       hasta: '2026-12-31',
       impuesto: 'iva',
@@ -221,8 +268,8 @@ describe('calendario del contribuyente de la AEAT', () => {
     const fallo = conFuente({ falla: [IVA] });
     const otro = createAeatMcp(fallo);
     const args = { desde: '2026-01-01', hasta: '2026-12-31', impuesto: 'iva' as const };
-    await llamar(otro, 'buscar_vencimientos', args);
-    await llamar(otro, 'buscar_vencimientos', args);
+    await llamar(otro, 'buscar_eventos', args);
+    await llamar(otro, 'buscar_eventos', args);
     expect(fallo).toHaveBeenCalledTimes(2);
   });
 });

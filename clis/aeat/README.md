@@ -11,8 +11,10 @@ guarda la clave y habla con la AEAT, y después borra el `.p12` que recibió, as
 fuera de la máquina. En Linux la clave va al TPM; sin TPM el setup se para, salvo con `--no-tpm`, y entonces una copia
 del disco es una copia de la clave. En macOS va al llavero. La orden `aeat` y los agentes solo le piden acciones y
 nunca reciben el certificado. El broker puede estar en la misma máquina o en otro dispositivo Linux. Según
-[`clis/README.md`](../README.md), se ejecuta solo en local y la web no tiene servidor MCP de la AEAT. Hoy aeat-cli no
-tiene orden `mcp`; `aeat agent-guide` imprime la guía para agentes.
+[`clis/README.md`](../README.md), se ejecuta solo en local: la web no usa su certificado ni da acceso a notificaciones,
+declaraciones o certificados. La web sí tiene un servidor MCP de la AEAT ([`packages/mcp/src/aeat.ts`](../../packages/mcp/src/aeat.ts)),
+pero solo lee el calendario público del contribuyente. Hoy aeat-cli no tiene orden `mcp`; `aeat agent-guide` imprime la
+guía para agentes.
 
 Dos órdenes actúan en nombre de la persona. Las dos están desactivadas por defecto, y solo root las activa, en el setup
 o después:
