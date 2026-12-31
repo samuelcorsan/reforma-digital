@@ -440,7 +440,11 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         anio: 2026,
       }),
     );
-    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    const where =
+      fetchImpl.mock.calls
+        .map((c) => new URL(c[0] instanceof Request ? c[0].url : c[0]))
+        .find((u) => (u.searchParams.get('where') ?? '').includes('fecha_fiesta'))
+        ?.searchParams.get('where') ?? '';
     expect(where).toContain("municipio like 'zamora'");
     expect(where).toContain("fecha_fiesta >= date'2026-01-01'");
     expect(d.calendario_actualizado_hasta).toBe('2026-12-31');
@@ -461,7 +465,11 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         anio: 2026,
       }),
     );
-    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    const where =
+      fetchImpl.mock.calls
+        .map((c) => new URL(c[0] instanceof Request ? c[0].url : c[0]))
+        .find((u) => (u.searchParams.get('where') ?? '').includes('fecha_fiesta'))
+        ?.searchParams.get('where') ?? '';
     expect(where).toContain("municipio like 'salamanca'");
     expect(d.total).toBe(0);
     expect(d.resultados).toEqual([]);
