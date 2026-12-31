@@ -55,22 +55,54 @@ const oferta = {
   enlace_al_contenido: 'https://datosabiertos.jcyl.es/web/jcyl/Empleo/es/oferta',
 };
 
-function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: boolean } = {}) {
+function conFuente(
+  opciones: {
+    status?: number;
+    cuerpo?: string;
+    sinDatos?: boolean;
+    aireTotal?: number;
+    festivosVacio?: boolean;
+    festivosDoninos?: boolean;
+    participacionMunicipios?: string[];
+    participacionTotal?: number;
+  } = {},
+) {
   return vi.fn<typeof fetch>(async (input) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (opciones.status !== undefined)
       return new Response(opciones.cuerpo ?? '', { status: opciones.status });
+    const dataset = url.pathname.split('/').at(-2) ?? '';
+    if (!url.pathname.endsWith('/records')) {
+      const id = url.pathname.split('/').at(-1);
+      const modified =
+        id === 'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon'
+          ? '2026-12-15T03:02:12+00:00'
+          : id === 'informacion-polinica-actual'
+            ? '2026-11-21T07:12:18+00:00'
+            : '2026-12-30T00:00:00+00:00';
+      return json({ metas: { default: { modified } } });
+    }
     const select = url.searchParams.get('select');
-    if (select && ['fecha', 'dia', 'fecha_publicacion'].includes(select)) {
+    if (
+      select &&
+      ['fecha', 'dia', 'fecha_publicacion', 'fecha_fiesta', 'fecha_del_parte'].includes(
+        select,
+      )
+    ) {
       const fecha =
         select === 'dia'
           ? '2026-11-29'
           : select === 'fecha_publicacion'
             ? '2026-10-12'
-            : '2026-10-31';
+            : select === 'fecha_fiesta'
+              ? '2026-12-31'
+              : select === 'fecha_del_parte'
+                ? '2026-10-12'
+                : select === 'fecha' && dataset === 'informacion-polinica-actual'
+                  ? '2026-11-20'
+                  : '2026-10-31';
       return json({ results: [{ [select]: fecha }] });
     }
-    const dataset = url.pathname.split('/').at(-2) ?? '';
     if (opciones.sinDatos) return json({ total_count: 0, results: [] });
     switch (dataset) {
       case 'paro-provincias':
@@ -84,7 +116,7 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
         });
       case 'calidad-del-aire-del-dia-en-curso':
         return json({
-          total_count: 1,
+          total_count: opciones.aireTotal ?? 1,
           results: [
             {
               dia: '2026-11-29',
@@ -99,6 +131,27 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
       case 'ofertas-de-empleo':
         return json({ total_count: 1, results: [oferta] });
       case 'fiestas-locales-calendario-de-fiestas-de-caracter-local':
+        if (opciones.festivosVacio) return json({ total_count: 0, results: [] });
+        if (opciones.festivosDoninos)
+          return json({
+            total_count: 2,
+            results: [
+              {
+                provincia: 'SALAMANCA',
+                municipio: 'DOÑINOS DE SALAMANCA',
+                fecha_fiesta: '2026-04-25',
+                nombre_fiesta: 'SAN MARCOS',
+                ine: 37124,
+              },
+              {
+                provincia: 'SALAMANCA',
+                municipio: 'DOÑINOS DE SALAMANCA',
+                fecha_fiesta: '2026-08-08',
+                nombre_fiesta: 'SANTO DOMINGO',
+                ine: 37124,
+              },
+            ],
+          });
         return json({
           total_count: 1,
           results: [
@@ -161,7 +214,7 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
               etapa_vital: null,
               destinatario_tramite: 'Empresas y autónomos',
               materia_tramite: 'Medio Ambiente',
-              fecha_publicacion_bocyl: null,
+              fecha_publicacion_bocyl: 20260304,
               objeto: '<p>Comunicar la actividad. Teléfono; 980111222.</p>',
             },
           ],
@@ -186,9 +239,38 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
             },
           ],
         });
-      case 'resultados-electorales-1983-actualidad':
-        if (url.searchParams.get('select') === 'partido')
-          return json({ total_count: 2, results: [{ partido: 'PSOE' }, { partido: 'PP' }] });
+      case 'resultados-electorales-1983-actualidad': {
+        if (select === 'municipio') {
+          const municipios = opciones.participacionMunicipios ?? ['GAMONES'];
+          return json({
+            total_count: municipios.length,
+            results: municipios.map((municipio) => ({ municipio })),
+          });
+        }
+        if (select?.startsWith('partido'))
+          return json({
+            total_count: 2,
+            results: [
+              { partido: 'PSOE', 'sum(no_votos)': 100 },
+              { partido: 'PP', 'sum(no_votos)': 250 },
+            ],
+          });
+        if (opciones.participacionTotal !== undefined) {
+          const total = opciones.participacionTotal;
+          const offset = Number(url.searchParams.get('offset') ?? 0);
+          const limit = Number(url.searchParams.get('limit') ?? 100);
+          const results = Array.from(
+            { length: Math.max(0, Math.min(limit, total - offset)) },
+            (_, i) => ({
+              codigo_de_mesa: `49-088-1-${String(offset + i).padStart(4, '0')}-A`,
+              censo: 100,
+              total_votantes: 50,
+              votos_nulos: 0,
+              votos_blanco: 0,
+            }),
+          );
+          return json({ total_count: results.length, results });
+        }
         return json({
           total_count: 1,
           results: [
@@ -201,6 +283,7 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
             },
           ],
         });
+      }
       case 'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon':
         return json({
           total_count: 1,
@@ -224,6 +307,8 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
           ],
         });
       case 'incendios-forestales':
+        if ((url.searchParams.get('where') ?? '').includes("provincia like 'soria'"))
+          return json({ total_count: 0, results: [] });
         return json({
           total_count: 1,
           results: [
@@ -280,13 +365,62 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       provincia: 'Ávila',
     });
     const url = pedido(fetchImpl);
-    expect(url.searchParams.get('where')).toContain("nombre_territorio like '%avila%'");
+    expect(url.searchParams.get('where')).toContain("codigo_territorio='05'");
+    expect(url.searchParams.get('where')).not.toContain('nombre_territorio');
     const cuerpo = datos(resultado);
     expect(cuerpo.provincia).toBe('Ávila');
+    expect(cuerpo.codigo_territorio).toBe('05');
     expect(cuerpo.ultimo).toEqual(paro[0]);
     expect(cuerpo.serie).toEqual(paro);
     expect(cuerpo.dataset_actualizado_hasta).toBe('2026-10-31');
     expect(resultado.isError).toBeUndefined();
+  });
+
+  it('distingue León de Castilla y León y rechaza territorios desconocidos', async () => {
+    const fetchImpl = conFuente();
+    const cuerpo = datos(
+      await llamar(createJcylMcp(fetchImpl), 'afiliacion_provincia', { provincia: 'León' }),
+    );
+    const url = pedido(fetchImpl);
+    expect(url.searchParams.get('where')).toBe("codigo_territorio='24'");
+    expect(cuerpo.provincia).toBe('León');
+    const region = datos(
+      await llamar(createJcylMcp(conFuente()), 'paro_provincia', {
+        provincia: 'Castilla y León',
+      }),
+    );
+    expect(region.provincia).toBe('Castilla y León');
+    const fetchMalo = conFuente();
+    const malo = await llamar(createJcylMcp(fetchMalo), 'paro_provincia', {
+      provincia: 'Madrid',
+    });
+    expect(malo.isError).toBe(true);
+    expect(malo.content[0]?.text).toContain('Territorio no reconocido');
+    expect(fetchMalo).not.toHaveBeenCalled();
+  });
+
+  it('pagina la serie en páginas de 100 hasta leer todos los registros', async () => {
+    const filas = Array.from({ length: 250 }, (_, i) => ({
+      fecha: `20${String(20 + Math.floor((249 - i) / 12)).padStart(2, '0')}-${String(12 - ((249 - i) % 12)).padStart(2, '0')}-01`,
+      total: 1000 + i,
+      mujer: 500,
+      varon: 500,
+    }));
+    const offsets: number[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.searchParams.get('select')) return json({ results: [{ fecha: '2026-10-31' }] });
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      offsets.push(offset);
+      expect(url.searchParams.get('limit')).toBe('100');
+      return json({ total_count: 250, results: filas.slice(offset, offset + 100) });
+    });
+    const cuerpo = datos(
+      await llamar(createJcylMcp(fetchImpl), 'paro_provincia', { provincia: 'Zamora' }),
+    );
+    expect(offsets).toEqual([0, 100, 200]);
+    expect(cuerpo.serie).toHaveLength(250);
+    expect(cuerpo.aviso).toBeUndefined();
   });
 
   it('no inventa un cero cuando el periodo no tiene registro', async () => {
@@ -324,6 +458,20 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(url.searchParams.get('where')).toContain("nombreprovincia like '%burgos%'");
     expect(cuerpo.mediciones[0].contaminantes).toBe('O3 (ug/m3)');
     expect(cuerpo.dataset_actualizado_hasta).toBe('2026-11-29');
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.aviso).toBeUndefined();
+  });
+
+  it('da el total real del aire y avisa si la lista llega cortada', async () => {
+    const cuerpo = datos(
+      await llamar(createJcylMcp(conFuente({ aireTotal: 400 })), 'aire_hoy', {
+        provincia: 'León',
+      }),
+    );
+    expect(cuerpo.total).toBe(400);
+    expect(cuerpo.mostradas).toBe(1);
+    expect(cuerpo.aviso).toContain('400');
+    expect(cuerpo.aviso).toContain('afina');
   });
 
   it('limpia las ofertas de HTML y teléfonos y valida el enlace', async () => {
@@ -339,6 +487,31 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(cuerpo.ofertas[0].enlace).toBe(
       'https://datosabiertos.jcyl.es/web/jcyl/Empleo/es/oferta',
     );
+  });
+
+  it('acepta los enlaces de empleo.jcyl.es y descarta hosts ajenos', async () => {
+    for (const [enlace, esperado] of [
+      [
+        'https://empleo.jcyl.es/web/jcyl/Empleo/es/Plantilla100Detalle/1284216458054/OfertasEmpleo/1285710563448/Empleo',
+        'https://empleo.jcyl.es/web/jcyl/Empleo/es/Plantilla100Detalle/1284216458054/OfertasEmpleo/1285710563448/Empleo',
+      ],
+      ['https://empleo.jcyl.es.ejemplo.org/oferta', null],
+    ] as const) {
+      const fetchImpl = conFuente();
+      fetchImpl.mockImplementation(async (input) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.searchParams.get('select'))
+          return json({ results: [{ fecha_publicacion: '2026-10-12' }] });
+        return json({
+          total_count: 1,
+          results: [{ ...oferta, enlace_al_contenido: enlace }],
+        });
+      });
+      const cuerpo = datos(
+        await llamar(createJcylMcp(fetchImpl), 'buscar_ofertas_empleo', { q: 'cocineros' }),
+      );
+      expect(cuerpo.ofertas[0].enlace).toBe(esperado);
+    }
   });
 
   it('no deja que comillas ni comodines rompan la consulta', async () => {
@@ -387,7 +560,7 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(resultado.content[0]?.text).toContain('no se puede leer');
   });
 
-  it('filters local holidays by municipality and year, folding the name', async () => {
+  it('filters local holidays by exact municipality and year', async () => {
     const fetchImpl = conFuente();
     const d = datos(
       await llamar(createJcylMcp(fetchImpl), 'festivos_locales', {
@@ -396,8 +569,9 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       }),
     );
     const where = pedido(fetchImpl).searchParams.get('where') ?? '';
-    expect(where).toContain("municipio like '%zamora%'");
+    expect(where).toContain("municipio like 'zamora'");
     expect(where).toContain("fecha_fiesta >= date'2026-01-01'");
+    expect(d.calendario_actualizado_hasta).toBe('2026-12-31');
     expect(d.resultados[0]).toEqual({
       fecha: '2026-06-24',
       fiesta: 'SAN PEDRO',
@@ -405,6 +579,35 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       provincia: 'ZAMORA',
       ine: 49275,
     });
+  });
+
+  it('does not return another municipality when the exact one has no rows', async () => {
+    const fetchImpl = conFuente({ festivosDoninos: true });
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'festivos_locales', {
+        municipio: 'Salamanca',
+        anio: 2026,
+      }),
+    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("municipio like 'salamanca'");
+    expect(d.total).toBe(0);
+    expect(d.resultados).toEqual([]);
+    expect(d.nota).toContain('Salamanca');
+    expect(d.nota).toContain('No consta');
+    expect(d.nota).toContain('2026-12-31');
+  });
+
+  it('explains that the calendar is not published yet for a future year', async () => {
+    const d = datos(
+      await llamar(createJcylMcp(conFuente({ festivosVacio: true })), 'festivos_locales', {
+        anio: 2027,
+      }),
+    );
+    expect(d.total).toBe(0);
+    expect(d.calendario_actualizado_hasta).toBe('2026-12-31');
+    expect(d.nota).toContain('2027');
+    expect(d.nota).toContain('2026-12-31');
   });
 
   it('never returns the pharmacist name or phone', async () => {
@@ -432,12 +635,25 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         tipo: 'consultorio',
       }),
     );
-    expect(pedido(fetchImpl).searchParams.get('where')).toContain(
-      "tipo_de_centro like '%consultorio%'",
-    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("tipo_de_centro like '%consultorio%'");
+    expect(where).toContain("tipo_de_centro like '%consultorios%'");
     expect(JSON.stringify(d)).not.toContain('980654321');
     expect(JSON.stringify(d)).not.toContain('JUNTA DE CASTILLA Y LEÓN');
     expect(d.resultados[0].posicion).toEqual({ lon: -5.74, lat: 41.5 });
+  });
+
+  it('filters health centres by localidad and covers the plural of the type', async () => {
+    const fetchImpl = conFuente();
+    await llamar(createJcylMcp(fetchImpl), 'buscar_centro_sanitario', {
+      municipio: 'Zamora',
+      tipo: 'hospital',
+    });
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("localidad like '%zamora%'");
+    expect(where).not.toContain('municipio');
+    expect(where).toContain("tipo_de_centro like '%hospital%'");
+    expect(where).toContain("tipo_de_centro like '%hospitales%'");
   });
 
   it('searches procedures by text and serves their object as plain text', async () => {
@@ -448,6 +664,7 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(d.resultados[0].objeto).toContain('Comunicar la actividad');
     expect(d.resultados[0].objeto).not.toContain('<p>');
     expect(d.resultados[0].objeto).not.toContain('980111222');
+    expect(d.resultados[0].fecha_publicacion_bocyl).toBe('2026-03-04');
     const vacio = await llamar(createJcylMcp(fetchImpl), 'buscar_tramite', {});
     expect(vacio.isError).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -465,7 +682,7 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     );
   });
 
-  it('sums turnout from distinct tables and lists the parties that stood', async () => {
+  it('sums turnout from distinct tables and lists the parties with their votes', async () => {
     const fetchImpl = conFuente();
     const d = datos(
       await llamar(createJcylMcp(fetchImpl), 'participacion_electoral', {
@@ -473,8 +690,14 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         anio: 1987,
       }),
     );
-    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
-    expect(where).toContain("municipio like '%gamones%'");
+    const urls = fetchImpl.mock.calls.map(
+      (c) => new URL(c[0] instanceof Request ? c[0].url : c[0]),
+    );
+    const mesasUrl = urls.find((u) =>
+      (u.searchParams.get('select') ?? '').includes('codigo_de_mesa'),
+    );
+    const where = mesasUrl?.searchParams.get('where') ?? '';
+    expect(where).toContain("municipio='GAMONES'");
     expect(where).toContain("ano >= date'1987-01-01'");
     expect(d).toMatchObject({
       mesas: 1,
@@ -484,8 +707,85 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       votos_nulos: 5,
       participacion_pct: 66.4,
       partidos: ['PP', 'PSOE'],
+      votos_por_partido: [
+        { partido: 'PP', votos: 250 },
+        { partido: 'PSOE', votos: 100 },
+      ],
     });
-    expect(d.aviso).toContain('no publica los votos');
+    expect(d.aviso).toBeUndefined();
+  });
+
+  it('requires the year so elections from different convocatorias are not mixed', async () => {
+    const fetchImpl = conFuente();
+    const r = await llamar(createJcylMcp(fetchImpl), 'participacion_electoral', {
+      municipio: 'Gamones',
+    });
+    expect(r.isError).toBe(true);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+
+  it('uses the exact municipality name and returns candidates when there is no match', async () => {
+    const fetchImpl = conFuente({
+      participacionMunicipios: [
+        'ÁVILA',
+        'El Barco de Ávila',
+        'FLORES DE ÁVILA',
+        'Residentes ausentes-Ávila',
+        'Ávila',
+      ],
+    });
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'participacion_electoral', {
+        municipio: 'Avila',
+        anio: 2026,
+      }),
+    );
+    const urls = fetchImpl.mock.calls.map(
+      (c) => new URL(c[0] instanceof Request ? c[0].url : c[0]),
+    );
+    const mesasUrl = urls.find((u) =>
+      (u.searchParams.get('select') ?? '').includes('codigo_de_mesa'),
+    );
+    const where = mesasUrl?.searchParams.get('where') ?? '';
+    expect(where).toContain("municipio='ÁVILA'");
+    expect(where).toContain("municipio='Ávila'");
+    expect(where).not.toContain('El Barco');
+    expect(where).not.toContain('Residentes');
+    expect(d.municipio).toBe('ÁVILA');
+
+    const sinExacto = datos(
+      await llamar(
+        createJcylMcp(conFuente({ participacionMunicipios: ['El Barco de Ávila'] })),
+        'participacion_electoral',
+        { municipio: 'Ávila', anio: 2026 },
+      ),
+    );
+    expect(sinExacto.candidatos).toEqual(['El Barco de Ávila']);
+    expect(sinExacto.nota).toContain('candidatos');
+  });
+
+  it('paginates all tables and warns when the read limit leaves mesas out', async () => {
+    const completo = datos(
+      await llamar(
+        createJcylMcp(conFuente({ participacionTotal: 250 })),
+        'participacion_electoral',
+        { municipio: 'Gamones', anio: 1987 },
+      ),
+    );
+    expect(completo.mesas).toBe(250);
+    expect(completo.censo).toBe(25000);
+    expect(completo.nota).toBeUndefined();
+
+    const parcial = datos(
+      await llamar(
+        createJcylMcp(conFuente({ participacionTotal: 250 })),
+        'participacion_electoral',
+        { municipio: 'Gamones', anio: 1987, limite_mesas: 100 },
+      ),
+    );
+    expect(parcial.mesas).toBe(100);
+    expect(parcial.nota).toContain('parcial');
+    expect(parcial.nota).toContain('100');
   });
 
   it('returns road incidents with a validated official link', async () => {
@@ -497,6 +797,8 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(d.resultados[0].masinfo).toBe(
       'https://servicios.jcyl.es/invipublicafrontend/index.html?numInci=240240',
     );
+    expect(d.fecha_carga).toBe('2026-12-15');
+    expect(d.aviso).toContain('2026-12-15');
   });
 
   it('filters forest fire reports by date range and province', async () => {
@@ -508,10 +810,11 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         provincia: 'León',
       }),
     );
-    expect(pedido(fetchImpl).searchParams.get('where')).toContain(
-      "fecha_del_parte >= date'2022-09-01'",
-    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("fecha_del_parte >= date'2022-09-01'");
+    expect(where).toContain("provincia like 'leon'");
     expect(d.partes[0].provincia).toEqual(['LEÓN']);
+    expect(d.ultimo_parte).toBe('2026-10-12');
     const otra = datos(
       await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
         desde: '2022-09-01',
@@ -520,6 +823,16 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       }),
     );
     expect(otra.partes).toEqual([]);
+    const fuera = datos(
+      await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
+        desde: '2026-12-01',
+        hasta: '2026-12-31',
+        provincia: 'Soria',
+      }),
+    );
+    expect(fuera.partes).toEqual([]);
+    expect(fuera.aviso).toContain('fuera de la campaña');
+    expect(fuera.aviso).toContain('2026-10-12');
     const mal = await llamar(createJcylMcp(fetchImpl), 'parte_incendios', {
       desde: '2022-10-01',
       hasta: '2022-09-01',
@@ -535,5 +848,9 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       estaciones: 'ÁVILA',
       tipos_polinicos: 'Urticaceae (ORTIGA)',
     });
+    expect(d.fecha_datos).toBe('2026-11-20');
+    expect(d.fecha_carga).toBe('2026-11-21');
+    expect(d.aviso).toContain('desactualizados');
+    expect(d.aviso).toContain('2026-11-20');
   });
 });

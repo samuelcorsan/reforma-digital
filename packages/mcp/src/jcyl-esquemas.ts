@@ -103,6 +103,26 @@ export const centro = z.object({
   dependencia_funcional: z.string().nullish(),
   posicion: z.object({ lat: z.number(), lon: z.number() }).nullish(),
 });
+// En 194 trámites la fecha viene como número (20260304) en vez de texto ISO.
+const fechaBocyl = z
+  .union([
+    z.iso.date(),
+    z
+      .number()
+      .int()
+      .transform((v) => {
+        const texto = String(v);
+        return /^\d{8}$/.test(texto)
+          ? `${texto.slice(0, 4)}-${texto.slice(4, 6)}-${texto.slice(6, 8)}`
+          : texto;
+      }),
+    z
+      .string()
+      .regex(/^\d{8}$/)
+      .transform((v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`),
+  ])
+  .nullish()
+  .transform((v) => v ?? null);
 export const tramite = z.object({
   titulo: z.string(),
   tipo: z.string().nullish(),
@@ -111,7 +131,7 @@ export const tramite = z.object({
   etapa_vital: z.string().nullish(),
   destinatario_tramite: z.string().nullish(),
   materia_tramite: z.string().nullish(),
-  fecha_publicacion_bocyl: z.iso.date().nullish(),
+  fecha_publicacion_bocyl: fechaBocyl,
   objeto: z.string().nullish(),
 });
 export const oficina = z.object({
@@ -186,7 +206,10 @@ export const mesa = z.object({
   votos_nulos: z.number(),
   votos_blanco: z.number(),
 });
-export const partido = z.object({ partido: z.string() });
+export const partido = z.object({
+  partido: z.string(),
+  'sum(no_votos)': z.number().nullish(),
+});
 export const carretera = z.object({
   provincia: z.string(),
   via: z.string(),
@@ -232,8 +255,19 @@ export const polen = z.object({
 
 export const entradaParticipacion = z.object({
   municipio: z.string().trim().min(2).max(80).describe('Municipio, con o sin tildes.'),
-  anio: z.number().int().min(1983).max(2100).optional().describe('Año de la convocatoria.'),
-  limite_mesas: z.number().int().min(1).max(200).default(100).describe('Mesas a leer (100).'),
+  anio: z
+    .number()
+    .int()
+    .min(1983)
+    .max(2100)
+    .describe('Año de la convocatoria (obligatorio).'),
+  limite_mesas: z
+    .number()
+    .int()
+    .min(1)
+    .max(5000)
+    .default(1000)
+    .describe('Máximo de mesas a leer (1000); se piden de 100 en 100.'),
 });
 export const entradaCarreteras = z.object({
   provincia: provinciaFiltro,

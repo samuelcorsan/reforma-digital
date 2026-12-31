@@ -54,11 +54,89 @@ const INSTRUCTIONS = `Datos abiertos de la Junta de Castilla y León, con licenc
 - festivos_locales da las fiestas locales de un municipio o provincia en un año.
 - buscar_farmacias, buscar_centro_sanitario y oficinas_de_registro buscan por municipio, provincia o código postal. Nunca se devuelven teléfonos ni nombres de titulares: pueden ser personas.
 - buscar_tramite busca trámites por texto, materia o destinatario, con el objeto sin HTML.
-- participacion_electoral da la participación por mesa de un municipio desde 1983: la fuente no publica votos por partido, solo la lista de partidos que concurrieron.
-- incidencias_carreteras, parte_incendios y polen_hoy consultan la red de carreteras de la Junta, los partes de incendios entre dos fechas y la información polínica actual.
+- participacion_electoral da la participación por mesa de un municipio en un año (obligatorio) desde 1983 y los votos por partido (la fuente los guarda en el campo no_votos).
+- incidencias_carreteras, parte_incendios y polen_hoy consultan la red de carreteras de la Junta, los partes de incendios entre dos fechas y la información polínica actual. Comprueba siempre la fecha de carga o de los datos y el aviso si son antiguos.
 - Cada respuesta dice hasta qué fecha está cargado el conjunto. Cita siempre la fuente: Junta de Castilla y León.
 ${SOURCE}`;
 
+const TERRITORIOS = [
+  { codigo: '05', nombre: 'Ávila' },
+  { codigo: '09', nombre: 'Burgos' },
+  { codigo: '24', nombre: 'León' },
+  { codigo: '34', nombre: 'Palencia' },
+  { codigo: '37', nombre: 'Salamanca' },
+  { codigo: '40', nombre: 'Segovia' },
+  { codigo: '42', nombre: 'Soria' },
+  { codigo: '47', nombre: 'Valladolid' },
+  { codigo: '49', nombre: 'Zamora' },
+] as const;
+const COMUNIDAD = { codigo: '07', nombre: 'Castilla y León' } as const;
+
+const normalizar = (valor: string) =>
+  valor
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function territorio(nombre: string) {
+  const clave = normalizar(limpiar(nombre));
+  if (clave === 'castilla leon' || clave === 'castilla y leon') return COMUNIDAD;
+  const encontrado = TERRITORIOS.find((t) => normalizar(t.nombre) === clave);
+  if (!encontrado)
+    throw new SourceError(
+      `Territorio no reconocido: «${nombre}». Usa una provincia de Castilla y León (${TERRITORIOS.map((t) => t.nombre).join(', ')}) o «Castilla y León».`,
+    );
+  return encontrado;
+}
+
+const desde = z.iso.date().optional().describe('Fecha mínima del dato, AAAA-MM-DD.');
+const hasta = z.iso.date().optional().describe('Fecha máxima del dato, AAAA-MM-DD.');
+
+const entradaSerie = z.object({ provincia, desde, hasta });
+const entradaAire = z.object({
+  provincia: provincia.optional().describe('Provincia de la medición.'),
+  estacion: z.string().max(80).optional().describe('Nombre o parte del nombre de la estación.'),
+});
+const entradaOfertas = z.object({
+  q: z.string().max(200).optional().describe('Palabras que deben aparecer en el título.'),
+  provincia: provincia.optional(),
+  limite: z.number().int().min(1).max(50).default(20).describe('Ofertas por respuesta (20).'),
+});
+
+// Un campo obligatorio que falta en la fuente es un error de lectura, nunca un cero.
+const paro = z.object({
+  fecha: z.iso.date(),
+  total: z.number(),
+  mujer: z.number(),
+  varon: z.number(),
+});
+const afiliacion = z.object({ fecha: z.iso.date(), total: z.number() });
+const contratos = z.object({
+  fecha: z.iso.date(),
+  total: z.number(),
+  indefinido: z.number(),
+  temporal: z.number(),
+});
+const aire = z.object({
+  dia: z.iso.date(),
+  hora: z.string(),
+  nombreprovincia: z.string(),
+  nombreestacion: z.string(),
+  contaminantes: z.string(),
+  valor: z.number(),
+});
+const oferta = z.object({
+  titulo: z.string(),
+  provincia: z.string(),
+  fecha_publicacion: z.iso.date().nullable(),
+  descripcion: z.string().nullable(),
+  identificador: z.string().nullable(),
+  enlace_al_contenido: z.string().nullable(),
+});
+
+type Registro = z.output<typeof paro> | z.output<typeof afiliacion> | z.output<typeof contratos>;
 const conRegistros = <T extends z.ZodType>(esquema: T) =>
   z.object({ total_count: z.number(), results: z.array(esquema) });
 
@@ -114,6 +192,33 @@ async function pedir<T extends z.ZodType>(
   return data;
 }
 
+/** Lee todas las páginas de una consulta (la API admite como mucho 100 filas por página). */
+async function paginar<T>(
+  fetchImpl: Fetch,
+  cache: Cache,
+  dataset: string,
+  params: Record<string, string | undefined>,
+  schema: z.ZodType<T>,
+) {
+  const porPagina = 100;
+  const results: T[] = [];
+  let total = 0;
+  // Las series provinciales rondan las 300 filas; 50 páginas sobran y cortan un bucle infinito.
+  for (let pagina = 0; pagina < 50; pagina++) {
+    const respuesta = await pedir(
+      fetchImpl,
+      cache,
+      dataset,
+      { ...params, limit: String(porPagina), offset: String(pagina * porPagina) },
+      conRegistros(schema),
+    );
+    total = respuesta.total_count;
+    results.push(...respuesta.results);
+    if (respuesta.results.length < porPagina || results.length >= total) break;
+  }
+  return { results, total_count: total, completo: results.length >= total };
+}
+
 /** La fecha máxima del conjunto, que es la única referencia de frescura que publica el portal. */
 async function ultimaFecha(fetchImpl: Fetch, cache: Cache, dataset: string, campo = 'fecha') {
   const respuesta = await pedir(
@@ -127,6 +232,35 @@ async function ultimaFecha(fetchImpl: Fetch, cache: Cache, dataset: string, camp
   const ultima = respuesta.results.map((fila) => fila[campo]).find((valor) => valor);
   if (!ultima) throw ilegible();
   return ultima;
+}
+
+const diaMadrid = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' });
+
+const metadatos = z.object({
+  metas: z.object({
+    default: z.object({ modified: z.iso.datetime({ offset: true }) }),
+  }),
+});
+
+/** Fecha de la última carga del conjunto según los metadatos del portal, en hora de Madrid. */
+async function fechaCarga(fetchImpl: Fetch, cache: Cache, dataset: string) {
+  const url = `${BASE}/${dataset}`;
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < TTL) return hit.data as Promise<string>;
+  const data = descargar(fetchImpl, url, metadatos).then((m) =>
+    diaMadrid.format(new Date(m.metas.default.modified)),
+  );
+  if (cache.size >= 500) cache.clear();
+  cache.set(url, { at: Date.now(), data });
+  data.catch(() => cache.delete(url));
+  return data;
+}
+
+/** Un dato con más de estos días se considera antiguo. */
+function esAntigua(fecha: string, dias = 3) {
+  const limite = new Date(`${diaMadrid.format(new Date())}T00:00:00Z`);
+  limite.setUTCDate(limite.getUTCDate() - dias);
+  return new Date(`${fecha}T00:00:00Z`) < limite;
 }
 
 // La sintaxis `where` de OpenDataSoft no permite escapar comillas ni comodines: se quitan antes
@@ -158,35 +292,42 @@ async function serie<T extends Registro>(
   desdeValor: string | undefined,
   hastaValor: string | undefined,
 ) {
-  // `like` no distingue mayúsculas y el portal guarda los nombres sin tildes: se pliega la entrada.
+  const elegido = territorio(nombre);
   const filtros = [
-    `nombre_territorio like '%${fold(limpiar(nombre))}%'`,
+    `codigo_territorio='${elegido.codigo}'`,
     ...rangoFechas(desdeValor, hastaValor),
   ];
   const [respuesta, cargado] = await Promise.all([
-    pedir(
+    paginar(
       fetchImpl,
       cache,
       dataset,
-      { where: filtros.join(' and '), order_by: 'fecha desc', limit: '120' },
-      conRegistros(schema),
+      { where: filtros.join(' and '), order_by: 'fecha desc' },
+      schema,
     ),
     ultimaFecha(fetchImpl, cache, dataset),
   ]);
   const datos = respuesta.results;
   if (datos.length === 0)
     return {
-      provincia: nombre,
+      provincia: elegido.nombre,
+      codigo_territorio: elegido.codigo,
       dataset_actualizado_hasta: cargado,
       ultimo: null,
       serie: [],
-      nota: `No consta ningún dato de ${nombre} en el periodo pedido. El conjunto está cargado hasta el ${cargado}; no se devuelve un cero en su lugar.`,
+      nota: `No consta ningún dato de ${elegido.nombre} en el periodo pedido. El conjunto está cargado hasta el ${cargado}; no se devuelve un cero en su lugar.`,
     };
   return {
-    provincia: nombre,
+    provincia: elegido.nombre,
+    codigo_territorio: elegido.codigo,
     dataset_actualizado_hasta: cargado,
     ultimo: datos[0],
     serie: datos,
+    ...(respuesta.completo
+      ? {}
+      : {
+          aviso: `La serie tiene ${respuesta.total_count} registros y se han leído ${datos.length}: la respuesta está cortada.`,
+        }),
   };
 }
 
@@ -202,7 +343,8 @@ function enlace(valor: string | null) {
     url.password !== '' ||
     (url.hostname !== 'datosabiertos.jcyl.es' &&
       url.hostname !== 'www.jcyl.es' &&
-      url.hostname !== 'servicios.jcyl.es')
+      url.hostname !== 'servicios.jcyl.es' &&
+      url.hostname !== 'empleo.jcyl.es')
   )
     return null;
   return url.toString();
@@ -249,6 +391,28 @@ async function lista<T extends z.ZodType>(
         : undefined,
     resultados: respuesta.results,
   };
+}
+
+/** Variantes singular/plural de cada palabra, porque `like` de la API compara palabras enteras. */
+function variantesPlural(texto: string) {
+  const base = fold(limpiar(texto)).split(' ').filter(Boolean);
+  const opciones = base.map((palabra) => {
+    const formas = [palabra];
+    if (palabra.length > 2 && !palabra.endsWith('s')) {
+      if (palabra.endsWith('z')) formas.push(`${palabra.slice(0, -1)}ces`);
+      else if (/[aeiou]$/.test(palabra)) formas.push(`${palabra}s`);
+      else formas.push(`${palabra}es`);
+    }
+    return formas;
+  });
+  let combinaciones = [''];
+  for (const formas of opciones) {
+    const siguiente: string[] = [];
+    for (const prefijo of combinaciones)
+      for (const forma of formas) siguiente.push(prefijo ? `${prefijo} ${forma}` : forma);
+    combinaciones = siguiente;
+  }
+  return [...new Set(combinaciones)];
 }
 
 export function createJcylMcp(fetchImpl: Fetch = fetch) {
@@ -342,10 +506,15 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
               ),
               ultimaFecha(fetchImpl, consultas, 'calidad-del-aire-del-dia-en-curso', 'dia'),
             ]);
+            const cortada = respuesta.total_count > respuesta.results.length;
             return {
               dataset_actualizado_hasta: cargado,
-              total: respuesta.results.length,
+              total: respuesta.total_count,
+              mostradas: respuesta.results.length,
               mediciones: respuesta.results,
+              aviso: cortada
+                ? `Hay ${respuesta.total_count} mediciones para ese filtro y solo se muestran las ${respuesta.results.length} más recientes: afina por provincia o estación.`
+                : undefined,
               nota:
                 respuesta.results.length === 0
                   ? `No hay mediciones para ese filtro. El conjunto tiene datos hasta el ${cargado}; no se inventa un nivel.`
@@ -411,25 +580,84 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
         },
         ({ municipio: nombre, provincia: prov, anio, limite }) =>
           run(SOURCE, async () => {
+            const dataset = 'fiestas-locales-calendario-de-fiestas-de-caracter-local';
+            // Si hay municipio, se pide por palabras (la API pliega tildes y mayúsculas) y se
+            // compara el nombre exacto en memoria: así «Salamanca» no devuelve Doñinos de Salamanca.
             const filtros = [
-              ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+              ...(nombre ? [`municipio like '${fold(limpiar(nombre))}'`] : []),
               ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
               ...(anio
                 ? [`fecha_fiesta >= date'${anio}-01-01'`, `fecha_fiesta <= date'${anio}-12-31'`]
                 : []),
             ];
-            const r = await lista(
-              fetchImpl,
-              consultas,
-              'fiestas-locales-calendario-de-fiestas-de-caracter-local',
-              fiesta,
-              filtros,
-              limite,
-              'fecha_fiesta asc',
-            );
+            const avisos: string[] = [];
+            const cargado = await ultimaFecha(fetchImpl, consultas, dataset, 'fecha_fiesta');
+            let total: number;
+            let devueltas: z.output<typeof fiesta>[];
+            if (nombre) {
+              const filas: z.output<typeof fiesta>[] = [];
+              let totalFuente = 0;
+              let completo = true;
+              for (let pagina = 0; pagina < 10; pagina++) {
+                const respuesta = await pedir(
+                  fetchImpl,
+                  consultas,
+                  dataset,
+                  {
+                    ...(filtros.length ? { where: filtros.join(' and ') } : {}),
+                    order_by: 'fecha_fiesta asc',
+                    limit: '100',
+                    offset: String(pagina * 100),
+                  },
+                  conRegistros(fiesta),
+                );
+                totalFuente = respuesta.total_count;
+                filas.push(...respuesta.results);
+                if (filas.length >= totalFuente || respuesta.results.length < 100) break;
+                if (pagina === 9) completo = false;
+              }
+              const exactas = filas.filter((f) => fold(f.municipio) === fold(limpiar(nombre)));
+              total = exactas.length;
+              devueltas = exactas.slice(0, limite);
+              if (!completo)
+                avisos.push(
+                  `La consulta tenía ${totalFuente} filas y solo se han revisado ${filas.length}: los resultados pueden estar incompletos.`,
+                );
+              if (total > devueltas.length)
+                avisos.push(
+                  `Solo ${devueltas.length} de ${total}: afina la búsqueda o sube \`limite\`.`,
+                );
+            } else {
+              const r = await lista(
+                fetchImpl,
+                consultas,
+                dataset,
+                fiesta,
+                filtros,
+                limite,
+                'fecha_fiesta asc',
+              );
+              total = r.total;
+              devueltas = r.resultados;
+              if (r.nota) avisos.push(r.nota);
+            }
+            const hastaAnio = Number(cargado.slice(0, 4));
+            if (anio && anio > hastaAnio)
+              avisos.unshift(
+                `El calendario de fiestas locales solo está cargado hasta el ${cargado}: aún no hay datos de ${anio}.`,
+              );
+            else if (total === 0)
+              avisos.unshift(
+                nombre
+                  ? `No consta el municipio «${nombre}» con ese nombre exacto en el calendario${anio ? ` de ${anio}` : ''}. El calendario está cargado hasta el ${cargado}.`
+                  : `No hay festivos para ese filtro. El calendario está cargado hasta el ${cargado}.`,
+              );
             return {
-              ...r,
-              resultados: r.resultados.map((f) => ({
+              total,
+              devueltos: devueltas.length,
+              calendario_actualizado_hasta: cargado,
+              nota: avisos.length ? avisos.join(' ') : undefined,
+              resultados: devueltas.map((f) => ({
                 fecha: f.fecha_fiesta,
                 fiesta: f.nombre_fiesta,
                 municipio: f.municipio,
@@ -482,9 +710,15 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
               'registro-de-centros-sanitarios-de-castilla-y-leon',
               centro,
               [
-                ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+                ...(nombre ? [`localidad like '%${fold(limpiar(nombre))}%'`] : []),
                 ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
-                ...(tipo ? [`tipo_de_centro like '%${fold(limpiar(tipo))}%'`] : []),
+                ...(tipo
+                  ? [
+                      `(${variantesPlural(tipo)
+                        .map((v) => `tipo_de_centro like '%${v}%'`)
+                        .join(' or ')})`,
+                    ]
+                  : []),
               ],
               limite,
               'nombre_del_centro asc',
@@ -568,61 +802,129 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
         {
           title: 'Participación electoral por municipio',
           description:
-            'Participación por mesa de un municipio (y año) en las elecciones desde 1983: censo, votantes, nulos, blancos y partidos que concurrieron. La fuente no publica votos por partido.',
+            'Participación por mesa de un municipio y año (obligatorio) en las elecciones desde 1983: censo, votantes, nulos, blancos, partidos y votos por partido. Lee todas las páginas de mesas hasta limite_mesas.',
           inputSchema: entradaParticipacion,
           annotations: READ_ONLY_EXTERNAL,
         },
         ({ municipio: nombre, anio, limite_mesas }) =>
           run(SOURCE, async () => {
-            const where = [
-              `municipio like '%${fold(limpiar(nombre))}%'`,
-              ...(anio ? [`ano >= date'${anio}-01-01'`, `ano <= date'${anio}-12-31'`] : []),
-            ];
-            const mesas = await pedir(
+            const dataset = 'resultados-electorales-1983-actualidad';
+            const comun = {
+              municipio: nombre,
+              anio,
+              mesas: 0,
+              mesas_leidas: 0,
+              censo: 0,
+              votantes: 0,
+              votos_nulos: 0,
+              votos_blanco: 0,
+              participacion_pct: null as number | null,
+              partidos: [] as string[],
+              votos_por_partido: [] as { partido: string; votos: number }[],
+            };
+            // Primero se resuelve el nombre exacto del municipio: `like` con comodines mezclaba
+            // Ávila con El Barco de Ávila, Flores de Ávila y Residentes ausentes-Ávila.
+            const candidatosResp = await pedir(
               fetchImpl,
               consultas,
-              'resultados-electorales-1983-actualidad',
+              dataset,
               {
-                where: where.join(' and '),
-                select: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
-                group_by: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
-                limit: String(limite_mesas),
+                where: `municipio like '${fold(limpiar(nombre))}'`,
+                select: 'municipio',
+                group_by: 'municipio',
+                limit: '100',
               },
-              conRegistros(mesa),
+              conRegistros(z.object({ municipio: z.string() })),
             );
+            const candidatos = [...new Set(candidatosResp.results.map((r) => r.municipio))];
+            const coincidencias = candidatos.filter((m) => fold(m) === fold(limpiar(nombre)));
+            if (coincidencias.length === 0)
+              return {
+                ...comun,
+                candidatos: candidatos.slice(0, 15).sort(),
+                nota: candidatos.length
+                  ? `No hay ningún municipio llamado exactamente «${nombre}». Elige uno de los candidatos.`
+                  : `No consta ningún municipio que coincida con «${nombre}».`,
+              };
+            const exactos = coincidencias
+              .map((m) => `municipio='${m.replace(/['"%_\\]/g, '')}'`)
+              .join(' or ');
+            const where = `(${exactos}) and ano >= date'${anio}-01-01' and ano <= date'${anio}-12-31'`;
+            const pagina = 100;
+            const mesas: z.output<typeof mesa>[] = [];
+            let bloqueada = false;
+            while (mesas.length < limite_mesas) {
+              const pedidas = Math.min(pagina, limite_mesas - mesas.length);
+              const respuesta = await pedir(
+                fetchImpl,
+                consultas,
+                dataset,
+                {
+                  where,
+                  select: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                  group_by: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                  limit: String(pedidas),
+                  offset: String(mesas.length),
+                },
+                conRegistros(mesa),
+              );
+              mesas.push(...respuesta.results);
+              if (respuesta.results.length < pedidas) break;
+              if (mesas.length >= limite_mesas) {
+                // Con group_by, total_count es el número de filas devueltas: se comprueba si hay
+                // una mesa más en lugar de fiarse de él.
+                const siguiente = await pedir(
+                  fetchImpl,
+                  consultas,
+                  dataset,
+                  {
+                    where,
+                    select: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                    group_by: 'codigo_de_mesa,censo,total_votantes,votos_nulos,votos_blanco',
+                    limit: '1',
+                    offset: String(mesas.length),
+                  },
+                  conRegistros(mesa),
+                );
+                bloqueada = siguiente.results.length > 0;
+                break;
+              }
+            }
             const partidos = await pedir(
               fetchImpl,
               consultas,
-              'resultados-electorales-1983-actualidad',
+              dataset,
               {
-                where: where.join(' and '),
-                select: 'partido',
+                where,
+                select: 'partido,sum(no_votos)',
                 group_by: 'partido',
+                order_by: 'sum(no_votos) desc',
                 limit: '100',
               },
               conRegistros(partido),
             );
             const suma = (campo: 'censo' | 'total_votantes' | 'votos_nulos' | 'votos_blanco') =>
-              mesas.results.reduce((total, m) => total + m[campo], 0);
+              mesas.reduce((total, m) => total + m[campo], 0);
             const censo = suma('censo');
             const votantes = suma('total_votantes');
+            const votosPorPartido = partidos.results
+              .map((p) => ({ partido: p.partido, votos: p['sum(no_votos)'] ?? 0 }))
+              .sort((a, b) => b.votos - a.votos || a.partido.localeCompare(b.partido));
             return {
-              municipio: nombre,
-              anio: anio ?? null,
-              mesas: mesas.total_count,
-              mesas_leidas: mesas.results.length,
+              ...comun,
+              municipio: coincidencias[0],
+              mesas: mesas.length,
+              mesas_leidas: mesas.length,
               censo,
               votantes,
               votos_nulos: suma('votos_nulos'),
               votos_blanco: suma('votos_blanco'),
               participacion_pct: censo ? Math.round((votantes / censo) * 1000) / 10 : null,
-              partidos: partidos.results.map((p) => p.partido).sort(),
-              nota:
-                mesas.total_count > mesas.results.length
-                  ? `Solo se han leído ${mesas.results.length} de ${mesas.total_count} mesas: la participación es parcial. Sube limite_mesas o concreta el año.`
-                  : undefined,
-              aviso:
-                'La fuente no publica los votos de cada partido: solo la participación por mesa y la lista de partidos que concurrieron.',
+              partidos: votosPorPartido.map((p) => p.partido).sort(),
+              votos_por_partido: votosPorPartido,
+              nota: bloqueada
+                ? `Solo se han leído las primeras ${mesas.length} mesas y hay más: la participación es parcial. Sube limite_mesas o concreta el año.`
+                : undefined,
             };
           }),
       );
@@ -637,20 +939,29 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
         },
         ({ provincia: prov, via, limite }) =>
           run(SOURCE, async () => {
-            const r = await lista(
-              fetchImpl,
-              consultas,
-              'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon',
-              carretera,
-              [
-                ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
-                ...(via ? [`via like '%${fold(limpiar(via))}%'`] : []),
-              ],
-              limite,
-              'fechaalta desc',
-            );
+            const dataset =
+              'incidencias-en-la-red-de-carreteras-titularidad-de-la-junta-de-castilla-y-leon';
+            const [r, fecha] = await Promise.all([
+              lista(
+                fetchImpl,
+                consultas,
+                dataset,
+                carretera,
+                [
+                  ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
+                  ...(via ? [`via like '%${fold(limpiar(via))}%'`] : []),
+                ],
+                limite,
+                'fechaalta desc',
+              ),
+              fechaCarga(fetchImpl, consultas, dataset),
+            ]);
             return {
               ...r,
+              fecha_carga: fecha,
+              aviso: esAntigua(fecha)
+                ? `Las incidencias se cargaron por última vez el ${fecha}: pueden no reflejar la situación actual.`
+                : undefined,
               resultados: r.resultados.map((c) => ({
                 ...c,
                 masinfo: enlace(c.masinfo ?? null),
@@ -663,7 +974,7 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
         {
           title: 'Partes de incendios forestales',
           description:
-            'Partes diarios de incendios forestales de la Junta entre dos fechas, con provincia opcional: situación, superficie afectada, causa probable y coordenadas. La provincia se filtra tras leer el rango.',
+            'Partes diarios de incendios forestales de la Junta entre dos fechas, con provincia opcional: situación, superficie afectada, causa probable y coordenadas. La provincia se filtra en la consulta y avisa si el rango cae fuera de la campaña de partes.',
           inputSchema: entradaIncendios,
           annotations: READ_ONLY_EXTERNAL,
         },
@@ -671,33 +982,45 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
           run(SOURCE, async () => {
             if (desde > hasta)
               throw new SourceError('La fecha inicial debe ser anterior o igual a la final.');
-            const r = await lista(
-              fetchImpl,
-              consultas,
-              'incendios-forestales',
-              incendio,
-              [`fecha_del_parte >= date'${desde}'`, `fecha_del_parte <= date'${hasta}'`],
-              100,
-              'fecha_del_parte desc',
-            );
-            const nombre = prov ? fold(limpiar(prov)) : undefined;
-            const filtrados = nombre
-              ? r.resultados.filter((i) => i.provincia.some((p) => fold(p).includes(nombre)))
-              : r.resultados;
+            const dataset = 'incendios-forestales';
+            const filtros = [
+              `fecha_del_parte >= date'${desde}'`,
+              `fecha_del_parte <= date'${hasta}'`,
+              ...(prov ? [`provincia like '${fold(limpiar(prov))}'`] : []),
+            ];
+            const [r, ultimo] = await Promise.all([
+              lista(
+                fetchImpl,
+                consultas,
+                dataset,
+                incendio,
+                filtros,
+                limite,
+                'fecha_del_parte desc',
+              ),
+              ultimaFecha(fetchImpl, consultas, dataset, 'fecha_del_parte'),
+            ]);
+            const avisos: string[] = [];
+            if (hasta > ultimo)
+              avisos.push(
+                `El último parte publicado es del ${ultimo}: después de esa fecha (fuera de la campaña de incendios) no consta ningún parte, lo que no significa que no haya habido incendios.`,
+              );
+            else if (r.total === 0)
+              avisos.push(
+                `No consta ningún parte en esas fechas${prov ? ` para ${prov}` : ''}.`,
+              );
+            if (r.nota) avisos.push(r.nota);
             return {
               desde,
               hasta,
               provincia: prov ?? null,
+              ultimo_parte: ultimo,
+              total: r.total,
               total_en_rango: r.total,
-              leidos: r.resultados.length,
-              devueltos: Math.min(filtrados.length, limite),
-              nota:
-                r.total > r.resultados.length
-                  ? `Solo se han leído ${r.resultados.length} de ${r.total} partes del rango: afina las fechas.`
-                  : nombre && filtrados.length < r.resultados.length
-                    ? `De los ${r.resultados.length} partes leídos, ${filtrados.length} son de ${prov}: la provincia se filtra después de leer.`
-                    : undefined,
-              partes: filtrados.slice(0, limite),
+              leidos: r.devueltos,
+              devueltos: r.devueltos,
+              aviso: avisos.length ? avisos.join(' ') : undefined,
+              partes: r.resultados,
             };
           }),
       );
@@ -711,17 +1034,38 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
           annotations: READ_ONLY_EXTERNAL,
         },
         ({ estaciones, limite }) =>
-          run(SOURCE, () =>
-            lista(
-              fetchImpl,
-              consultas,
-              'informacion-polinica-actual',
-              polen,
-              estaciones ? [`estaciones like '%${fold(limpiar(estaciones))}%'`] : [],
-              limite,
-              'estaciones asc',
-            ),
-          ),
+          run(SOURCE, async () => {
+            const dataset = 'informacion-polinica-actual';
+            const [r, datosHasta, fecha] = await Promise.all([
+              lista(
+                fetchImpl,
+                consultas,
+                dataset,
+                polen,
+                estaciones ? [`estaciones like '%${fold(limpiar(estaciones))}%'`] : [],
+                limite,
+                'estaciones asc',
+              ),
+              ultimaFecha(fetchImpl, consultas, dataset, 'fecha'),
+              fechaCarga(fetchImpl, consultas, dataset),
+            ]);
+            const avisos: string[] = [];
+            if (esAntigua(datosHasta))
+              avisos.push(
+                `Los datos de polen son del ${datosHasta} (última carga del conjunto: ${fecha}): pueden estar desactualizados.`,
+              );
+            if (r.total === 0)
+              avisos.push(
+                `No hay datos de polen para ese filtro. El último dato publicado es del ${datosHasta}.`,
+              );
+            if (r.nota) avisos.push(r.nota);
+            return {
+              ...r,
+              fecha_datos: datosHasta,
+              fecha_carga: fecha,
+              aviso: avisos.length ? avisos.join(' ') : undefined,
+            };
+          }),
       );
     },
   );
