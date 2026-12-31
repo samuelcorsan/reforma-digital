@@ -1,8 +1,14 @@
 // @vitest-environment node
-// BON sin red: recorte de la página real de sumario del n.º 246 de 2026, con sus clases y enlaces.
-// Solo se comprueba el contrato del servidor, no el portal del BON.
+// BON sin red: recorte de la página real de sumario del n.º 246 de 2026, con sus clases y enlaces,
+// y captura real del portal para un número inexistente (2026/300, 30/12/2026).
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { createBonMcp } from './bon';
+
+const sinResultados = readFileSync(
+  new URL('../fixtures/bon-sin-resultados.html', import.meta.url),
+  'utf8',
+);
 
 async function llamar(
   server: ReturnType<typeof createBonMcp>,
@@ -50,7 +56,16 @@ const sumario = (numero: number, fechaTxt: string, extra = '') => `
 ${extra}
 </body></html>`;
 
-function conBon(opciones: { status?: number; porNumero?: Record<number, string> } = {}) {
+function conBon(
+  opciones: {
+    status?: number;
+    porNumero?: Record<number, string>;
+    ultimo?: number;
+    dias?: number;
+  } = {},
+) {
+  const ultimo = opciones.ultimo ?? 246;
+  const dias = opciones.dias ?? 342;
   const porDefecto: Record<number, string> = {
     1: sumario(1, '2 de enero de 2026'),
     100: sumario(100, '15 de mayo de 2026'),
@@ -62,13 +77,11 @@ function conBon(opciones: { status?: number; porNumero?: Record<number, string> 
     if (opciones.status !== undefined) return new Response(null, { status: opciones.status });
     const numero = Number(new URL(input).pathname.split('/').at(-1));
     const html = paginas[numero];
-    // Los números reales existen todos (1..246) con fechas crecientes; por encima, el portal
-    // devuelve 200 con la cabecera del último, que es lo que el servidor debe rechazar.
+    if (html) return new Response(html);
+    // Como en el portal real: los números hasta el último existen con fechas crecientes y, por
+    // encima, responde 200 con «No se han encontrado resultados» y sin sumario.
     return new Response(
-      html ??
-        (numero <= 246
-          ? sumario(numero, fechaDeNumero(numero))
-          : sumario(246, '10 de diciembre de 2026')),
+      numero <= ultimo ? sumario(numero, fechaDeNumero(numero, ultimo, dias)) : sinResultados,
     );
   });
 }
@@ -87,8 +100,10 @@ const MESES_ES = [
   'noviembre',
   'diciembre',
 ];
-const fechaDeNumero = (numero: number) => {
-  const d = new Date(Date.UTC(2026, 0, 2) + Math.round(((numero - 1) * 342) / 245) * 86_400_000);
+const fechaDeNumero = (numero: number, ultimo = 246, dias = 342) => {
+  const d = new Date(
+    Date.UTC(2026, 0, 2) + Math.round(((numero - 1) * dias) / (ultimo - 1)) * 86_400_000,
+  );
   return `${d.getUTCDate()} de ${MESES_ES[d.getUTCMonth()]} de 2026`;
 };
 
@@ -109,8 +124,20 @@ describe('BON (Navarra)', () => {
     expect(r.content[1]?.text).toContain('Fuente original: Boletín Oficial de Navarra');
   });
 
+  it('dice que un número no consta con la respuesta real del portal', async () => {
+    const r = await llamar(createBonMcp(conBon()), 'sumario_bon', { anio: 2026, numero: 300 });
+    expect(r).toMatchObject({
+      isError: true,
+      content: [{ text: 'No consta el boletín n.º 300 de 2026.' }],
+    });
+  });
+
   it('dice que un número no consta si la cabecera no es la pedida', async () => {
-    const r = await llamar(createBonMcp(conBon()), 'sumario_bon', { anio: 2026, numero: 999 });
+    const r = await llamar(
+      createBonMcp(conBon({ porNumero: { 999: sumario(246, '10 de diciembre de 2026') } })),
+      'sumario_bon',
+      { anio: 2026, numero: 999 },
+    );
     expect(r).toMatchObject({
       isError: true,
       content: [{ text: 'No consta el boletín n.º 999 de 2026.' }],
@@ -127,6 +154,27 @@ describe('BON (Navarra)', () => {
     );
     expect(sin.total).toBe(0);
     expect(sin.nota).toContain('No consta ningún boletín');
+  });
+
+  it('encuentra por fecha el último número aunque el portal no tenga los posteriores', async () => {
+    const bon = conBon({
+      ultimo: 261,
+      dias: 362,
+      porNumero: { 261: sumario(261, '30 de diciembre de 2026') },
+    });
+    const hoy = datos(
+      await llamar(createBonMcp(bon), 'sumario_bon_por_fecha', { fecha: '2026-12-30' }),
+    );
+    expect(hoy).toMatchObject({ numero: 261, fecha: '2026-12-30', total: 2 });
+    const enero = datos(
+      await llamar(createBonMcp(bon), 'sumario_bon_por_fecha', { fecha: '2026-01-02' }),
+    );
+    expect(enero).toMatchObject({ numero: 1, fecha: '2026-01-02', total: 2 });
+    const despues = datos(
+      await llamar(createBonMcp(bon), 'sumario_bon_por_fecha', { fecha: '2026-12-31' }),
+    );
+    expect(despues).toMatchObject({ numero: null, total: 0 });
+    expect(despues.nota).toContain('El anterior es el n.º 261, del 2026-12-30.');
   });
 
   it('busca por título en un rango de números con total y paginación', async () => {
@@ -151,6 +199,24 @@ describe('BON (Navarra)', () => {
       hasta_numero: 100,
     });
     expect(largo.content[0]?.text).toContain('31 números');
+  });
+
+  it('busca por título saltando los números que no existen', async () => {
+    const bon = conBon({
+      ultimo: 261,
+      dias: 362,
+      porNumero: { 261: sumario(261, '30 de diciembre de 2026') },
+    });
+    const d = datos(
+      await llamar(createBonMcp(bon), 'buscar_bon', {
+        texto: 'becas',
+        anio: 2026,
+        desde_numero: 261,
+        hasta_numero: 263,
+      }),
+    );
+    expect(d).toMatchObject({ total: 1 });
+    expect(d.resultados[0]).toMatchObject({ boletin: 261, fecha: '2026-12-30' });
   });
 
   it('explica si la fuente limita o cae y no guarda fallos en caché', async () => {

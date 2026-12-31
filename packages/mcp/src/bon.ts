@@ -78,6 +78,10 @@ const limpio = (html: string) =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/** El portal contesta 200 sin sumario y con este texto cuando el número no existe. */
+const sinResultados = (html: string) =>
+  /no se han encontrado resultados/i.test(limpio(html));
+
 function analizar(html: string, anio: number, numero: number): Boletin {
   const texto = limpio(html);
   const cabecera = /BOLETÍN Nº\s*(\d+)\s*-\s*(\d{1,2}) de (\w+) de (\d{4})/i.exec(texto);
@@ -145,8 +149,11 @@ async function descargar(fetchImpl: Fetch, anio: number, numero: number): Promis
   } catch {
     throw new SourceError('El BON llegó cortado. Prueba más tarde.');
   }
-  if (!html.includes('b-sumario'))
+  if (!html.includes('b-sumario')) {
+    if (sinResultados(html))
+      throw new SourceError(`No consta el boletín n.º ${numero} de ${anio}.`);
     throw new SourceError('El BON respondió algo que no se puede leer. Prueba más tarde.');
+  }
   return analizar(html, anio, numero);
 }
 
