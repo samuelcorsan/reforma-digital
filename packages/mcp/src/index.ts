@@ -143,6 +143,7 @@ export { createCarburantesMcp } from './carburantes';
 export { createCatastroMcp } from './catastro';
 export { createCnmvMcp } from './cnmv';
 export { createContratacionMcp } from './contratacion';
+export { createCremMcp } from './crem';
 export { createEurostatMcp } from './eurostat';
 export { createEustatMcp } from './eustat';
 export { createIneMcp } from './ine';
