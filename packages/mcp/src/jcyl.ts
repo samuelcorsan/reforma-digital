@@ -354,6 +354,26 @@ const centro = z.object({
   dependencia_funcional: z.string().nullish(),
   posicion: z.object({ lat: z.number(), lon: z.number() }).nullish(),
 });
+// En 194 trámites la fecha viene como número (20260304) en vez de texto ISO.
+const fechaBocyl = z
+  .union([
+    z.iso.date(),
+    z
+      .number()
+      .int()
+      .transform((v) => {
+        const texto = String(v);
+        return /^\d{8}$/.test(texto)
+          ? `${texto.slice(0, 4)}-${texto.slice(4, 6)}-${texto.slice(6, 8)}`
+          : texto;
+      }),
+    z
+      .string()
+      .regex(/^\d{8}$/)
+      .transform((v) => `${v.slice(0, 4)}-${v.slice(4, 6)}-${v.slice(6, 8)}`),
+  ])
+  .nullish()
+  .transform((v) => v ?? null);
 const tramite = z.object({
   titulo: z.string(),
   tipo: z.string().nullish(),
@@ -362,7 +382,7 @@ const tramite = z.object({
   etapa_vital: z.string().nullish(),
   destinatario_tramite: z.string().nullish(),
   materia_tramite: z.string().nullish(),
-  fecha_publicacion_bocyl: z.iso.date().nullish(),
+  fecha_publicacion_bocyl: fechaBocyl,
   objeto: z.string().nullish(),
 });
 const oficina = z.object({
@@ -458,6 +478,28 @@ async function lista<T extends z.ZodType>(
         : undefined,
     resultados: respuesta.results,
   };
+}
+
+/** Variantes singular/plural de cada palabra, porque `like` de la API compara palabras enteras. */
+function variantesPlural(texto: string) {
+  const base = fold(limpiar(texto)).split(' ').filter(Boolean);
+  const opciones = base.map((palabra) => {
+    const formas = [palabra];
+    if (palabra.length > 2 && !palabra.endsWith('s')) {
+      if (palabra.endsWith('z')) formas.push(`${palabra.slice(0, -1)}ces`);
+      else if (/[aeiou]$/.test(palabra)) formas.push(`${palabra}s`);
+      else formas.push(`${palabra}es`);
+    }
+    return formas;
+  });
+  let combinaciones = [''];
+  for (const formas of opciones) {
+    const siguiente: string[] = [];
+    for (const prefijo of combinaciones)
+      for (const forma of formas) siguiente.push(prefijo ? `${prefijo} ${forma}` : forma);
+    combinaciones = siguiente;
+  }
+  return [...new Set(combinaciones)];
 }
 
 export function createJcylMcp(fetchImpl: Fetch = fetch) {
@@ -625,25 +667,84 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
         },
         ({ municipio: nombre, provincia: prov, anio, limite }) =>
           run(SOURCE, async () => {
+            const dataset = 'fiestas-locales-calendario-de-fiestas-de-caracter-local';
+            // Si hay municipio, se pide por palabras (la API pliega tildes y mayúsculas) y se
+            // compara el nombre exacto en memoria: así «Salamanca» no devuelve Doñinos de Salamanca.
             const filtros = [
-              ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+              ...(nombre ? [`municipio like '${fold(limpiar(nombre))}'`] : []),
               ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
               ...(anio
                 ? [`fecha_fiesta >= date'${anio}-01-01'`, `fecha_fiesta <= date'${anio}-12-31'`]
                 : []),
             ];
-            const r = await lista(
-              fetchImpl,
-              consultas,
-              'fiestas-locales-calendario-de-fiestas-de-caracter-local',
-              fiesta,
-              filtros,
-              limite,
-              'fecha_fiesta asc',
-            );
+            const avisos: string[] = [];
+            const cargado = await ultimaFecha(fetchImpl, consultas, dataset, 'fecha_fiesta');
+            let total: number;
+            let devueltas: z.output<typeof fiesta>[];
+            if (nombre) {
+              const filas: z.output<typeof fiesta>[] = [];
+              let totalFuente = 0;
+              let completo = true;
+              for (let pagina = 0; pagina < 10; pagina++) {
+                const respuesta = await pedir(
+                  fetchImpl,
+                  consultas,
+                  dataset,
+                  {
+                    ...(filtros.length ? { where: filtros.join(' and ') } : {}),
+                    order_by: 'fecha_fiesta asc',
+                    limit: '100',
+                    offset: String(pagina * 100),
+                  },
+                  conRegistros(fiesta),
+                );
+                totalFuente = respuesta.total_count;
+                filas.push(...respuesta.results);
+                if (filas.length >= totalFuente || respuesta.results.length < 100) break;
+                if (pagina === 9) completo = false;
+              }
+              const exactas = filas.filter((f) => fold(f.municipio) === fold(limpiar(nombre)));
+              total = exactas.length;
+              devueltas = exactas.slice(0, limite);
+              if (!completo)
+                avisos.push(
+                  `La consulta tenía ${totalFuente} filas y solo se han revisado ${filas.length}: los resultados pueden estar incompletos.`,
+                );
+              if (total > devueltas.length)
+                avisos.push(
+                  `Solo ${devueltas.length} de ${total}: afina la búsqueda o sube \`limite\`.`,
+                );
+            } else {
+              const r = await lista(
+                fetchImpl,
+                consultas,
+                dataset,
+                fiesta,
+                filtros,
+                limite,
+                'fecha_fiesta asc',
+              );
+              total = r.total;
+              devueltas = r.resultados;
+              if (r.nota) avisos.push(r.nota);
+            }
+            const hastaAnio = Number(cargado.slice(0, 4));
+            if (anio && anio > hastaAnio)
+              avisos.unshift(
+                `El calendario de fiestas locales solo está cargado hasta el ${cargado}: aún no hay datos de ${anio}.`,
+              );
+            else if (total === 0)
+              avisos.unshift(
+                nombre
+                  ? `No consta el municipio «${nombre}» con ese nombre exacto en el calendario${anio ? ` de ${anio}` : ''}. El calendario está cargado hasta el ${cargado}.`
+                  : `No hay festivos para ese filtro. El calendario está cargado hasta el ${cargado}.`,
+              );
             return {
-              ...r,
-              resultados: r.resultados.map((f) => ({
+              total,
+              devueltos: devueltas.length,
+              calendario_actualizado_hasta: cargado,
+              nota: avisos.length ? avisos.join(' ') : undefined,
+              resultados: devueltas.map((f) => ({
                 fecha: f.fecha_fiesta,
                 fiesta: f.nombre_fiesta,
                 municipio: f.municipio,
@@ -696,9 +797,15 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
               'registro-de-centros-sanitarios-de-castilla-y-leon',
               centro,
               [
-                ...(nombre ? [`municipio like '%${fold(limpiar(nombre))}%'`] : []),
+                ...(nombre ? [`localidad like '%${fold(limpiar(nombre))}%'`] : []),
                 ...(prov ? [`provincia like '%${fold(limpiar(prov))}%'`] : []),
-                ...(tipo ? [`tipo_de_centro like '%${fold(limpiar(tipo))}%'`] : []),
+                ...(tipo
+                  ? [
+                      `(${variantesPlural(tipo)
+                        .map((v) => `tipo_de_centro like '%${v}%'`)
+                        .join(' or ')})`,
+                    ]
+                  : []),
               ],
               limite,
               'nombre_del_centro asc',

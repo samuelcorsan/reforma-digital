@@ -56,7 +56,14 @@ const oferta = {
 };
 
 function conFuente(
-  opciones: { status?: number; cuerpo?: string; sinDatos?: boolean; aireTotal?: number } = {},
+  opciones: {
+    status?: number;
+    cuerpo?: string;
+    sinDatos?: boolean;
+    aireTotal?: number;
+    festivosVacio?: boolean;
+    festivosDoninos?: boolean;
+  } = {},
 ) {
   return vi.fn<typeof fetch>(async (input) => {
     const url = new URL(input instanceof Request ? input.url : input);
@@ -69,7 +76,9 @@ function conFuente(
           ? '2026-11-29'
           : select === 'fecha_publicacion'
             ? '2026-10-12'
-            : '2026-10-31';
+            : select === 'fecha_fiesta'
+              ? '2026-12-31'
+              : '2026-10-31';
       return json({ results: [{ [select]: fecha }] });
     }
     const dataset = url.pathname.split('/').at(-2) ?? '';
@@ -101,6 +110,27 @@ function conFuente(
       case 'ofertas-de-empleo':
         return json({ total_count: 1, results: [oferta] });
       case 'fiestas-locales-calendario-de-fiestas-de-caracter-local':
+        if (opciones.festivosVacio) return json({ total_count: 0, results: [] });
+        if (opciones.festivosDoninos)
+          return json({
+            total_count: 2,
+            results: [
+              {
+                provincia: 'SALAMANCA',
+                municipio: 'DOÑINOS DE SALAMANCA',
+                fecha_fiesta: '2026-04-25',
+                nombre_fiesta: 'SAN MARCOS',
+                ine: 37124,
+              },
+              {
+                provincia: 'SALAMANCA',
+                municipio: 'DOÑINOS DE SALAMANCA',
+                fecha_fiesta: '2026-08-08',
+                nombre_fiesta: 'SANTO DOMINGO',
+                ine: 37124,
+              },
+            ],
+          });
         return json({
           total_count: 1,
           results: [
@@ -163,7 +193,7 @@ function conFuente(
               etapa_vital: null,
               destinatario_tramite: 'Empresas y autónomos',
               materia_tramite: 'Medio Ambiente',
-              fecha_publicacion_bocyl: null,
+              fecha_publicacion_bocyl: 20260304,
               objeto: '<p>Comunicar la actividad. Teléfono; 980111222.</p>',
             },
           ],
@@ -402,7 +432,7 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(resultado.content[0]?.text).toContain('no se puede leer');
   });
 
-  it('filters local holidays by municipality and year, folding the name', async () => {
+  it('filters local holidays by exact municipality and year', async () => {
     const fetchImpl = conFuente();
     const d = datos(
       await llamar(createJcylMcp(fetchImpl), 'festivos_locales', {
@@ -411,8 +441,9 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       }),
     );
     const where = pedido(fetchImpl).searchParams.get('where') ?? '';
-    expect(where).toContain("municipio like '%zamora%'");
+    expect(where).toContain("municipio like 'zamora'");
     expect(where).toContain("fecha_fiesta >= date'2026-01-01'");
+    expect(d.calendario_actualizado_hasta).toBe('2026-12-31');
     expect(d.resultados[0]).toEqual({
       fecha: '2026-06-24',
       fiesta: 'SAN PEDRO',
@@ -420,6 +451,35 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       provincia: 'ZAMORA',
       ine: 49275,
     });
+  });
+
+  it('does not return another municipality when the exact one has no rows', async () => {
+    const fetchImpl = conFuente({ festivosDoninos: true });
+    const d = datos(
+      await llamar(createJcylMcp(fetchImpl), 'festivos_locales', {
+        municipio: 'Salamanca',
+        anio: 2026,
+      }),
+    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("municipio like 'salamanca'");
+    expect(d.total).toBe(0);
+    expect(d.resultados).toEqual([]);
+    expect(d.nota).toContain('Salamanca');
+    expect(d.nota).toContain('No consta');
+    expect(d.nota).toContain('2026-12-31');
+  });
+
+  it('explains that the calendar is not published yet for a future year', async () => {
+    const d = datos(
+      await llamar(createJcylMcp(conFuente({ festivosVacio: true })), 'festivos_locales', {
+        anio: 2027,
+      }),
+    );
+    expect(d.total).toBe(0);
+    expect(d.calendario_actualizado_hasta).toBe('2026-12-31');
+    expect(d.nota).toContain('2027');
+    expect(d.nota).toContain('2026-12-31');
   });
 
   it('never returns the pharmacist name or phone', async () => {
@@ -447,12 +507,25 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
         tipo: 'consultorio',
       }),
     );
-    expect(pedido(fetchImpl).searchParams.get('where')).toContain(
-      "tipo_de_centro like '%consultorio%'",
-    );
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("tipo_de_centro like '%consultorio%'");
+    expect(where).toContain("tipo_de_centro like '%consultorios%'");
     expect(JSON.stringify(d)).not.toContain('980654321');
     expect(JSON.stringify(d)).not.toContain('JUNTA DE CASTILLA Y LEÓN');
     expect(d.resultados[0].posicion).toEqual({ lon: -5.74, lat: 41.5 });
+  });
+
+  it('filters health centres by localidad and covers the plural of the type', async () => {
+    const fetchImpl = conFuente();
+    await llamar(createJcylMcp(fetchImpl), 'buscar_centro_sanitario', {
+      municipio: 'Zamora',
+      tipo: 'hospital',
+    });
+    const where = pedido(fetchImpl).searchParams.get('where') ?? '';
+    expect(where).toContain("localidad like '%zamora%'");
+    expect(where).not.toContain('municipio');
+    expect(where).toContain("tipo_de_centro like '%hospital%'");
+    expect(where).toContain("tipo_de_centro like '%hospitales%'");
   });
 
   it('searches procedures by text and serves their object as plain text', async () => {
@@ -463,6 +536,7 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(d.resultados[0].objeto).toContain('Comunicar la actividad');
     expect(d.resultados[0].objeto).not.toContain('<p>');
     expect(d.resultados[0].objeto).not.toContain('980111222');
+    expect(d.resultados[0].fecha_publicacion_bocyl).toBe('2026-03-04');
     const vacio = await llamar(createJcylMcp(fetchImpl), 'buscar_tramite', {});
     expect(vacio.isError).toBe(true);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
