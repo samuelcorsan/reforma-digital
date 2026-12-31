@@ -8,6 +8,10 @@ import { READ_ONLY_EXTERNAL, matches, run, server, SourceError, words, type Fetc
 const BASE =
   'https://analisis.datosabiertos.jcyl.es/api/explore/v2.1/catalog/datasets/bocyl/records';
 const INICIO = '2020-01-02';
+// La API devuelve como máximo 100 filas por consulta, también con limit=-1.
+const TAMANO_PAGINA = 100;
+// Tope defensivo por día (20 páginas, 2.000 disposiciones): el máximo real es muy inferior.
+const MAX_PAGINAS = 20;
 const SOURCE =
   'Fuente: Junta de Castilla y León, Boletín Oficial de Castilla y León (bocyl.jcyl.es), portal de datos abiertos, licencia CC BY 4.0. El texto con valor jurídico es el publicado en el BOCYL.';
 
@@ -30,7 +34,7 @@ const RANGOS = [
 
 const INSTRUCTIONS = `El Boletín Oficial de Castilla y León (BOCYL) publica cada día las disposiciones de la Junta, del Estado, de la administración local, de la administración de justicia y otros anuncios; sábados y domingos no hay número. Este servidor da los metadatos y los enlaces al texto oficial de lo publicado desde el 2020-01-02.
 - sumario_bocyl da las disposiciones de un número por su fecha, y filtra por sección (I Comunidad de Castilla y León, II Estado y otras comunidades autónomas, III Administración local, IV Administración de justicia, V Otros anuncios) o por palabras que deban aparecer en el título.
-- buscar_bocyl busca por palabras del título, organismo, rango y rango de fechas, y devuelve los resultados paginados con el total.
+- buscar_bocyl busca por palabras del título, organismo, rango y rango de fechas, y devuelve los resultados paginados con el total. En el título compara palabras enteras, sin distinguir tildes ni mayúsculas: «oposicion» encuentra «oposición», pero «oposiciones» no.
 - Las fechas van en AAAA-MM-DD. Cada respuesta dice hasta qué fecha está cargado el dataset: un número nuevo tarda unas horas en aparecer, y si pides uno más nuevo lo dirá con la fecha del último cargado.
 - Cita siempre el número oficial de la disposición y su enlace.
 ${SOURCE}`;
@@ -85,13 +89,13 @@ const registro = z.object({
   seccion: z.string(),
   subseccion: texto,
   apartado: texto,
-  organismo: z.string(),
+  organismo: texto,
   suborganismo: texto,
   rango: texto,
   no_oficial: texto,
   fecha_disposicion: z.iso.date().nullable(),
   titulo: z.string(),
-  pagina_inicial: z.number(),
+  pagina_inicial: z.number().nullable(),
   pagina_final: z.number(),
   enlace_fichero_pdf: z.string(),
   enlace_fichero_xml: z.string(),
@@ -129,6 +133,32 @@ async function pedir<T extends z.ZodType>(
   cache.set(url, { at: Date.now(), data });
   data.catch(() => cache.delete(url));
   return data;
+}
+
+/**
+ * Lee todas las páginas de una consulta: la API corta en 100 filas aunque se pida `limit=-1`, así
+ * que se pide página a página hasta `total_count` (con un tope defensivo y aviso si se alcanza).
+ */
+async function pedirPaginas(fetchImpl: Fetch, cache: Cache, base: Record<string, string>) {
+  const pagina = (offset: number) =>
+    pedir(
+      fetchImpl,
+      cache,
+      TTL_CONSULTA,
+      { ...base, limit: String(TAMANO_PAGINA), offset: String(offset) },
+      conRegistros,
+    );
+  const primera = await pagina(0);
+  const paginas = Math.ceil(primera.total_count / TAMANO_PAGINA);
+  const leidas = Math.min(paginas, MAX_PAGINAS);
+  const resto = await Promise.all(
+    Array.from({ length: Math.max(0, leidas - 1) }, (_, i) => pagina((i + 1) * TAMANO_PAGINA)),
+  );
+  return {
+    total: primera.total_count,
+    registros: [primera, ...resto].flatMap((p) => p.results),
+    truncado: paginas > MAX_PAGINAS,
+  };
 }
 
 async function descargar<T extends z.ZodType>(fetchImpl: Fetch, url: string, schema: T) {
@@ -241,34 +271,32 @@ export function createBocylMcp(fetchImpl: Fetch = fetch) {
             );
           const busca = palabras(q);
           const [dia, cargado] = await Promise.all([
-            pedir(
-              fetchImpl,
-              consultas,
-              TTL_CONSULTA,
-              {
-                where: `fecha_publicacion=date'${fecha}'`,
-                order_by: 'pagina_inicial',
-                limit: '-1',
-              },
-              conRegistros,
-            ),
+            pedirPaginas(fetchImpl, consultas, {
+              where: `fecha_publicacion=date'${fecha}'`,
+              order_by: 'pagina_inicial,enlace_fichero_html',
+            }),
             ultimaFecha(fetchImpl, frescura),
           ]);
-          const encontradas = dia.results.filter(
+          const encontradas = dia.registros.filter(
             (r) => (!seccion || r.seccion.startsWith(`${seccion}. `)) && matches(r.titulo, busca),
           );
           return {
             fecha,
-            numero: dia.results[0]?.no_edicion ?? null,
+            numero: dia.registros[0]?.no_edicion ?? null,
             dataset_actualizado_hasta: cargado,
             total: encontradas.length,
             disposiciones: encontradas.map((r) => ({ numero: r.no_edicion, ...disposicion(r) })),
             nota:
-              dia.results.length === 0
+              dia.registros.length === 0
                 ? fecha > cargado
                   ? `El número del ${fecha} aún no está cargado en el dataset (va con algunas horas de retraso). El último número cargado es del ${cargado}.`
                   : 'No hubo BOCYL ese día (no se publica sábados ni domingos).'
                 : undefined,
+            ...(dia.truncado
+              ? {
+                  aviso: `El BOCYL del ${fecha} tiene ${dia.total} disposiciones, pero solo se han leído ${dia.registros.length} (tope de ${MAX_PAGINAS} páginas de ${TAMANO_PAGINA}): el total y los filtros se refieren a esas.`,
+                }
+              : {}),
           };
         }),
     );
@@ -276,7 +304,7 @@ export function createBocylMcp(fetchImpl: Fetch = fetch) {
       'buscar_bocyl',
       {
         title: 'Buscar disposiciones en el BOCYL',
-        description: `Disposiciones del BOCYL por palabras del título, organismo, rango (${RANGOS.join(', ')}) y rango de fechas (AAAA-MM-DD), paginadas y con el total. Devuelve metadatos y enlaces al texto oficial, no el texto.`,
+        description: `Disposiciones del BOCYL por palabras del título, organismo, rango (${RANGOS.join(', ')}) y rango de fechas (AAAA-MM-DD), paginadas y con el total. Las palabras del título se comparan enteras y sin distinguir tildes ni mayúsculas: «oposiciones» no encuentra «oposición»; usa el singular o la raíz. Devuelve metadatos y enlaces al texto oficial, no el texto.`,
         inputSchema: entradaBusqueda,
         annotations: READ_ONLY_EXTERNAL,
       },

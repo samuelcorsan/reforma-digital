@@ -160,8 +160,9 @@ describe('BOCYL', () => {
     });
     const diaUrl = primeraUrl(fetchImpl);
     expect(diaUrl.searchParams.get('where')).toBe(`fecha_publicacion=date'2026-11-26'`);
-    expect(diaUrl.searchParams.get('order_by')).toBe('pagina_inicial');
-    expect(diaUrl.searchParams.get('limit')).toBe('-1');
+    expect(diaUrl.searchParams.get('order_by')).toBe('pagina_inicial,enlace_fichero_html');
+    expect(diaUrl.searchParams.get('limit')).toBe('100');
+    expect(diaUrl.searchParams.get('offset')).toBe('0');
     // El filtro de sección va en cliente: en el 229 no hay nada de la sección V, y no es un día sin BOCYL.
     const vacia = datos(
       await llamar(server, 'sumario_bocyl', { fecha: '2026-11-26', seccion: 'V' }),
@@ -176,6 +177,95 @@ describe('BOCYL', () => {
     expect(
       convocatorias.disposiciones.map((d: { numero_oficial: string }) => d.numero_oficial),
     ).toEqual(['CYT/2070/2026', 'CYT/1271/2026']);
+  });
+
+  it('reads every page of a day with more than 100 dispositions', async () => {
+    const total = 316;
+    const dia = Array.from({ length: total }, (_, i) => ({
+      ...mae,
+      no_edicion: '250/2022',
+      fecha_publicacion: '2022-12-30',
+      seccion: i === total - 1 ? 'V. OTROS ANUNCIOS' : mae.seccion,
+      no_oficial: `MAE/${i + 1}/2022`,
+      titulo: i === total - 1 ? 'ORDEN sobre OPOSICIONES docentes' : `Disposición número ${i + 1}`,
+      pagina_inicial: 88000 + i,
+    }));
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      if (typeof input !== 'string') throw new Error('Se esperaba una petición como cadena.');
+      const url = new URL(input);
+      if (url.searchParams.has('select')) return Response.json(frescura229);
+      const offset = Number(url.searchParams.get('offset'));
+      const limit = Number(url.searchParams.get('limit'));
+      expect(limit).toBe(100);
+      return Response.json({ total_count: total, results: dia.slice(offset, offset + limit) });
+    });
+    const server = createBocylMcp(fetchImpl);
+    const completo = datos(await llamar(server, 'sumario_bocyl', { fecha: '2022-12-30' }));
+    expect(completo).toMatchObject({ total: 316, numero: '250/2022' });
+    expect(completo.disposiciones).toHaveLength(316);
+    expect(completo.disposiciones.at(-1).numero_oficial).toBe('MAE/316/2022');
+    expect(completo.aviso).toBeUndefined();
+    const offsets = fetchImpl.mock.calls
+      .map(([input]) => new URL(input as string))
+      .filter((url) => !url.searchParams.has('select'))
+      .map((url) => Number(url.searchParams.get('offset')))
+      .sort((a, b) => a - b);
+    expect(offsets).toEqual([0, 100, 200, 300]);
+    // Los filtros por sección y por título también ven las páginas siguientes a la primera.
+    const porTitulo = datos(
+      await llamar(server, 'sumario_bocyl', { fecha: '2022-12-30', q: 'oposiciones' }),
+    );
+    expect(porTitulo.total).toBe(1);
+    expect(porTitulo.disposiciones[0].numero_oficial).toBe('MAE/316/2022');
+    const porSeccion = datos(
+      await llamar(server, 'sumario_bocyl', { fecha: '2022-12-30', seccion: 'V' }),
+    );
+    expect(porSeccion.total).toBe(1);
+    expect(porSeccion.disposiciones[0].numero_oficial).toBe('MAE/316/2022');
+  });
+
+  it('warns when a day exceeds the page cap instead of silently cutting it', async () => {
+    const total = 2001;
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      if (typeof input !== 'string') throw new Error('Se esperaba una petición como cadena.');
+      const url = new URL(input);
+      if (url.searchParams.has('select')) return Response.json(frescura229);
+      const offset = Number(url.searchParams.get('offset'));
+      const limit = Number(url.searchParams.get('limit'));
+      const cantidad = Math.max(0, Math.min(limit, total - offset));
+      return Response.json({
+        total_count: total,
+        results: Array.from({ length: cantidad }, (_, i) => ({
+          ...mae,
+          no_oficial: `MAE/${offset + i + 1}/2022`,
+        })),
+      });
+    });
+    const sumario = datos(
+      await llamar(createBocylMcp(fetchImpl), 'sumario_bocyl', { fecha: '2022-12-30' }),
+    );
+    expect(sumario.total).toBe(2000);
+    expect(sumario.disposiciones).toHaveLength(2000);
+    expect(sumario.aviso).toContain('2001');
+    expect(sumario.aviso).toContain('2000');
+  });
+
+  it('tolerates null organismo and pagina_inicial in a record', async () => {
+    const conNulos = [
+      { ...mae, fecha_publicacion: '2024-06-17', organismo: null },
+      { ...ule, fecha_publicacion: '2024-06-17', pagina_inicial: null },
+    ];
+    const sumario = datos(
+      await llamar(
+        createBocylMcp(conFuente({ total_count: 2, results: conNulos })),
+        'sumario_bocyl',
+        { fecha: '2024-06-17' },
+      ),
+    );
+    expect(sumario.total).toBe(2);
+    expect(sumario.nota).toBeUndefined();
+    expect(sumario.disposiciones[0].organismo).toBeNull();
+    expect(sumario.disposiciones[1].pagina_inicial).toBeNull();
   });
 
   it('distinguishes a not-yet-loaded issue from a day without BOCYL', async () => {
