@@ -184,7 +184,6 @@ describe('CIMA', () => {
       paginas: 1,
       devueltos: 2,
       hay_mas: false,
-      aviso: undefined,
     });
     expect(d.resultados[0]).toMatchObject({
       nregistro: '67939',
@@ -274,7 +273,6 @@ describe('CIMA', () => {
       paginas: 2,
       devueltos: 1,
       hay_mas: false,
-      aviso: undefined,
     });
   });
 

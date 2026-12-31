@@ -246,12 +246,12 @@ export function createCimaMcp(fetchImpl: Fetch = fetch) {
     if (atc) query.set('atc', atc);
     if (pagina > 1) query.set('pagina', String(pagina));
     const url = `${BASE}medicamentos?${query}`;
-    const { totalFilas, pagina: paginaApi, tamanioPagina, resultados } = await pedir(
-      fetchImpl,
-      cache,
-      url,
-      busquedaApi,
-    );
+    const {
+      totalFilas,
+      pagina: paginaApi,
+      tamanioPagina,
+      resultados,
+    } = await pedir(fetchImpl, cache, url, busquedaApi);
     const filas = resultados.map(resumen);
     const paginas = Math.ceil(totalFilas / tamanioPagina);
     const hay_mas = paginaApi < paginas;
