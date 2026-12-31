@@ -71,8 +71,8 @@ const phases = {
   },
 } satisfies Record<string, { title: string; text: string }>;
 const scrutiny = {
-  title: 'Escrutinio provisional del 29 de noviembre',
-  text: 'Resultados publicados por el Ministerio del Interior.',
+  title: 'Resultados de las elecciones del 29 de noviembre',
+  text: 'Reparto definitivo de los 350 escaños del Congreso, con el voto de los residentes en el extranjero.',
 };
 
 function phase(today: string, vote: string, calendar: Milestone[]): keyof typeof phases {
@@ -88,7 +88,7 @@ function phase(today: string, vote: string, calendar: Milestone[]): keyof typeof
 }
 
 const chapters = [
-  { id: 'escrutinio', title: 'Escrutinio del 29N' },
+  { id: 'escrutinio', title: 'Resultados del 29N' },
   { id: 'legislatura', title: 'Legislatura' },
   { id: 'escanos', title: 'Reparto de escaños' },
   { id: 'tu-provincia', title: 'Datos por provincia' },
@@ -499,9 +499,8 @@ export async function ElectionsHome() {
           </h1>
           <p className="m-0 max-w-[58ch] text-lg leading-relaxed text-muted-foreground">
             {current.text}{' '}
-            {night
-              ? `Escrutado el ${percent(night.escrutado, 2)} del censo. El recuento es provisional hasta el escrutinio general.`
-              : 'Datos oficiales de la legislatura, el reparto de escaños, los resultados desde 1977, las encuestas y las entrevistas a los candidatos.'}
+            {!night &&
+              'Datos oficiales de la legislatura, el reparto de escaños, los resultados desde 1977, las encuestas y las entrevistas a los candidatos.'}
           </p>
         </div>
       </div>
@@ -511,7 +510,7 @@ export async function ElectionsHome() {
             <Stat
               value={
                 night
-                  ? percent(night.escrutado, 2)
+                  ? percent(night.participacion, 2)
                   : daysLeft > 0
                     ? daysLeft
                     : daysLeft === 0
@@ -520,7 +519,7 @@ export async function ElectionsHome() {
               }
               caption={
                 night
-                  ? `${thousands(night.votantes)} votantes · participación ${percent(night.participacion, 2)}`
+                  ? `de participación · ${thousands(night.votantes)} votantes`
                   : daysLeft > 1
                     ? 'días para la votación'
                     : daysLeft === 1
@@ -544,11 +543,8 @@ export async function ElectionsHome() {
           {...chapter('escrutinio')}
           insight={
             <>
-              Interior lleva escrutado el <b>{percent(night.escrutado, 2)}</b> del censo
-              {night.escanos < 350
-                ? ` y ha asignado ${night.escanos} de 350 escaños.`
-                : ' y ha asignado los 350 escaños.'}{' '}
-              Actualizado el {updatedAt}.
+              El voto de los residentes en el extranjero (CERA) cambió un escaño: en A Coruña, el
+              último pasó <b>del BNG al PSOE</b>.
             </>
           }
         >
@@ -575,7 +571,8 @@ export async function ElectionsHome() {
               caption={`de participación · ${thousands(night.votantes)} votantes`}
             />
             <p className="m-0 text-sm text-muted-foreground">
-              Fuente: {night.fuente}, resultados provisionales.{' '}
+              Escaños del escrutinio general. Votos y participación de la noche electoral, sin el
+              voto CERA: {night.fuente}, {percent(night.escrutado, 2)} escrutado a {updatedAt}.{' '}
               <a href={night.url} className="underline underline-offset-4">
                 resultados.29neleccionesgenerales.es
               </a>

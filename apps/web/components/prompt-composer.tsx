@@ -19,7 +19,7 @@ ${problema}
 
 ## Cómo trabajar
 1. Clona el repositorio y lee AGENTS.md, CONTRIBUTING.md y, si hay interfaz, DESIGN.md antes de tocar nada.
-2. Averigua dónde ocurre: las adaptaciones de cada sede van en sites/<portal>, lo compartido en packages/ y la composición en apps/.
+2. Averigua dónde ocurre: lo compartido en packages/ y la composición en apps/.
 3. Antes de escribir código, explícame la causa y propónme un plan corto. Pregúntame solo lo que cambie el enfoque.
 4. Implementa lo mínimo que lo resuelva, reutilizando los componentes y tokens que ya existen.
 5. Verifica con pnpm check y, si cambia el comportamiento en el navegador, con pnpm test:e2e.
@@ -28,13 +28,8 @@ ${problema}
 
 type Estado = 'escribiendo' | 'copiado' | 'error';
 
-// Ejemplos de lo que cubre el proyecto (la extensión en sus cuatro sedes, El Congreso y los MCP), uno
-// por tipo de comentario: algo que falla, algo que no se entiende, una pantalla sin adaptar y una idea.
 const ejemplos = [
-  'En la cita de Extranjería de Barcelona, el buscador no encuentra la toma de huellas…',
-  'Querría que la extensión también me guiara en la pantalla de datos personales de Extranjería…',
-  'En la cita del DNI no sé qué es el número de soporte ni dónde lo encuentro…',
-  'En el catálogo de Hacienda busco «renta» y no me sale la cita que necesito…',
+  'En Elecciones me cuesta encontrar los resultados de mi municipio…',
   'Querría que El Congreso me avisara cuando se vote una ley sobre vivienda…',
   'Querría un servidor MCP de la AEMET para preguntarle a mi agente por los avisos de mi zona…',
 ];

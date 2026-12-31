@@ -402,6 +402,17 @@ export const extraSchema = z.record(
         z.union([z.string(), z.array(z.union([z.string(), z.array(z.string())]))]),
       )
       .optional(),
+    bienes: z
+      .array(
+        z.object({
+          tipo: z.string(),
+          expediente: z.string(),
+          pagina: z.number(),
+          fecha: z.string().optional(),
+          url: z.string(),
+        }),
+      )
+      .optional(),
   }),
 );
 

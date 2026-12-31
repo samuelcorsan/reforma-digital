@@ -5,7 +5,7 @@ import { breadcrumbs, pageMetadata, webPage } from '../../../lib/seo';
 
 const title = 'Privacidad · Reforma Digital';
 const description =
-  'Sin cuenta y sin cookies. Qué datos tratan la web y la extensión de Reforma Digital, quién los recibe y cuánto tiempo se guardan.';
+  'Sin cuenta y sin cookies. Qué datos trata la web de Reforma Digital, quién los recibe y cuánto tiempo se guardan.';
 
 export const metadata: Metadata = pageMetadata({
   title,
@@ -36,8 +36,8 @@ export default function Privacy() {
         data-part="info-entradilla"
         className={'[max-width:65ch] mb-10 text-(--text-secondary) text-lg leading-1.6'}
       >
-        No necesitas una cuenta y no usamos cookies. Aquí explicamos qué datos tratan la web y la
-        extensión, quién los recibe y cuánto tiempo se guardan.
+        No necesitas una cuenta y no usamos cookies. Aquí explicamos qué datos trata la web, quién
+        los recibe y cuánto tiempo se guardan.
       </p>
 
       <h2>La web</h2>
@@ -75,13 +75,6 @@ export default function Privacy() {
           conecta.
         </li>
       </ul>
-
-      <h2>La extensión</h2>
-      <p>
-        Funciona dentro de tu navegador y no envía nada a nadie: no tiene servidor ni analítica y no
-        lee cookies. Solo guarda en el navegador si la tienes activada en cada web. Lo que escribes
-        en un formulario va de tu navegador a la web oficial, como sin ella.
-      </p>
 
       <h2>Por qué los tratamos</h2>
       <p>

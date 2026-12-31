@@ -6,8 +6,7 @@
   "license": "MIT",
   "workspaces": [
     "apps/*",
-    "packages/*",
-    "sites/*"
+    "packages/*"
   ],
   "engines": {
     "node": ">=22.18"
@@ -17,58 +16,39 @@
     "landing:dev": "pnpm --filter @reforma-digital/web dev",
     "landing:build": "pnpm --filter @reforma-digital/web build",
     "landing:og": "node apps/web/scripts/render-og.mjs",
-    "build": "pnpm build:extension && turbo build",
-    "build:test": "node scripts/build.mjs --test",
-    "typecheck": "pnpm typecheck:extension && turbo typecheck",
+    "build": "turbo build",
+    "typecheck": "tsc -p tsconfig.json && turbo typecheck",
     "test": "vitest run",
-    "test:e2e": "pnpm build:test && playwright test",
-    "check": "pnpm lint && pnpm check:workspaces && pnpm knip && pnpm typecheck && pnpm test && pnpm build && pnpm audit:bundle",
+    "test:e2e": "playwright test",
+    "check": "pnpm lint && pnpm check:workspaces && pnpm knip && pnpm typecheck && pnpm test && pnpm build",
     "lint": "oxlint --deny-warnings --report-unused-disable-directives-severity=error .",
-    "audit:bundle": "node scripts/audit-bundle.mjs",
-    "package": "pnpm check && node scripts/package.mjs",
-    "site:new": "node scripts/new-site.mjs",
-    "site:live": "node scripts/site-live.mjs",
-    "site:record": "node scripts/site-record.mjs",
-    "site:preview": "node scripts/site-preview.mjs",
     "check:workspaces": "node scripts/check-workspaces.mjs",
     "knip": "knip",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "eval": "tsx --env-file-if-exists=.env packages/evals/src/cli.ts",
     "db:migrate": "tsx --env-file-if-exists=.env packages/db/src/migrate.ts",
-    "dev:data": "bash scripts/dev-data.sh",
-    "feedback:export": "tsx --env-file-if-exists=.env packages/evals/src/feedback.ts",
-    "doctor": "tsx --env-file-if-exists=.env scripts/doctor.ts",
-    "eval:approve": "tsx --env-file-if-exists=.env packages/evals/src/approve-baseline.ts",
-    "dev:extension": "vite --config apps/playground/vite.config.ts",
-    "build:extension": "node scripts/build.mjs",
-    "typecheck:extension": "tsc --noEmit -p tsconfig.json"
+    "dev:data": "bash scripts/dev-data.sh"
   },
   "dependencies": {
-    "@reforma-digital/design": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@shadcn/lint": "0.2.5",
-    "@types/chrome": "0.2.9",
     "@types/node": "26.5.0",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react": "6.1.1",
     "jsdom": "30.0.1",
     "knip": "6.45.1",
     "oxlint": "1.86.0",
     "oxlint-plugin-eslint": "1.86.0",
     "oxlint-tsgolint": "7.0.2007",
-    "postcss": "8.5.28",
     "prettier": "3.9.6",
     "tsx": "^4.20.6",
     "turbo": "^2.5.8",
     "typescript": "7.0.2",
     "ultracite": "7.12.2",
-    "vite": "8.2.2",
     "vitest": "5.0.0"
   },
   "packageManager": "pnpm@11.1.1"

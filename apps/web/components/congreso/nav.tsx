@@ -54,12 +54,12 @@ export function CongressNav() {
       <nav
         data-part="cg-nav"
         className={
-          '[max-width:var(--container-content)] [margin:auto] py-4 px-(--page-gutter) flex items-center gap-6 border-t border-t-border flex-wrap [&_[data-slot=collapsible]]:relative [&_ul]:absolute [&_ul]:[z-index:10] [&_ul]:[top:100%] [&_ul]:[right:0] [&_ul]:[min-width:220px] [&_ul]:mt-3 [&_ul]:list-none [&_li_a]:w-full [&_li_a]:justify-start [@media(min-width:_1100px)]:hidden [@media(max-width:_800px)]:gap-3 [@media(max-width:_560px)]:[&_[data-slot=collapsible]:nth-last-child(-n_+_2)_ul]:[right:0] [@media(max-width:_560px)]:[&_[data-slot=collapsible]:first-of-type_ul]:[left:0] [@media(max-width:_560px)]:[&_[data-slot=collapsible]:first-of-type_ul]:[right:auto]'
+          '[max-width:var(--container-content)] [margin:auto] py-4 px-(--page-gutter) flex items-center gap-6 border-t border-t-border flex-wrap [&_[data-slot=collapsible]]:relative [&_ul]:absolute [&_ul]:[z-index:10] [&_ul]:[top:100%] [&_ul]:[right:0] [&_ul]:[min-width:220px] [&_ul]:mt-3 [&_ul]:list-none [&_li_a]:w-full [&_li_a]:justify-start [@media(min-width:_1100px)]:hidden max-[800px]:gap-3 max-[560px]:[&_[data-slot=collapsible]:nth-last-child(-n_+_2)_ul]:[right:0] max-[560px]:[&_[data-slot=collapsible]:first-of-type_ul]:[left:0] max-[560px]:[&_[data-slot=collapsible]:first-of-type_ul]:[right:auto]'
         }
         aria-label="Secciones del Congreso"
       >
         <Link
-          className={'text-lg font-semibold [margin-right:auto] [@media(max-width:_800px)]:w-full'}
+          className={'text-lg font-semibold [margin-right:auto] max-[800px]:w-full'}
           href={congressBase}
         >
           El Congreso

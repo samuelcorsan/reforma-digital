@@ -10,9 +10,9 @@
 
 ## Repository sources and ownership
 
-- Read [CONTRIBUTING.md](CONTRIBUTING.md) for development, portal contracts, and verification; [DESIGN.md](DESIGN.md) for UI changes; and [SECURITY.md](SECURITY.md) for security boundaries and reporting. Read only the documentation relevant to the task.
+- Read [CONTRIBUTING.md](CONTRIBUTING.md) for development and verification; [DESIGN.md](DESIGN.md) for UI changes; and [SECURITY.md](SECURITY.md) for security boundaries and reporting. Read only the documentation relevant to the task.
 - Follow the nearest applicable `AGENTS.md`. In `apps/web`, follow its instructions for the installed Next.js version.
-- Portal adaptations belong in `sites/<portal>`, shared capabilities in `packages/`, and application composition in `apps/`. Import other workspaces through their public exports and respect the existing dependency checks.
+- Shared capabilities belong in `packages/`, and application composition in `apps/`. Import other workspaces through their public exports and respect the existing dependency checks.
 - Keep server dependencies out of browser code. Use the shared design components and tokens before adding new ones.
 
 ## Writing code
@@ -27,11 +27,8 @@
 - Comments explain why, never what the code does.
 - A defect your change introduced is fixed in the same PR, not left for later. When review catches the same mistake twice, propose a lint rule instead of another line here.
 
-## Portal and data boundaries
+## Data boundaries
 
-- For portal adaptations, preserve the original forms, validation, navigation, and security controls. Do not replace CAPTCHA, signatures, certificates, passwords, or file-upload controls.
-- Do not extract cookies, tokens, or session data from official portals. If the DOM does not satisfy the adapter contract, preserve or restore the original interface.
-- Distinguish synthetic fixtures, anonymized fixtures, and captures from the real portal. Fixture-based tests are not evidence that the real portal was verified.
 - Do not include personal data or secrets in fixtures, logs, screenshots, commits, or PRs.
 
 ## Verification and temporary changes
@@ -61,11 +58,6 @@
 
 `/code-review`, `/review` and human reviewers apply these; there is no automated review on PRs. Each finding cites `file:line` and a concrete failure scenario. Formatting, lint and types are CI's job; over-engineering is Ponytail Review's. Skip `pnpm-lock.yaml`, generated data and fixtures captured from official portals.
 
-### Official portals
-
-- Flag an adaptation that replaces, removes or bypasses an original CAPTCHA, signature, certificate, password or file-upload control, submits on the user's behalf, or reads cookies, tokens or session data. Users must complete the official procedure with its validation and security intact. Safe path: keep the control original, or bind it through `DomBridge` while the official control stays in its form (CONTRIBUTING.md).
-- Flag new manifest permissions or host matches, and extension or site code that keeps or passes on what users type into official forms. The extension only stores its activation preferences in `chrome.storage.local` (SECURITY.md); lint and `audit:bundle` already block network, page-storage and dynamic-code APIs. Safe path: form data stays in the official form; server features belong in `apps/web`.
-
 ### Published data
 
 - Flag a catch, fallback or default that turns a failed or missing source into plausible data shown to users, such as a zero count, an empty list or a stale result presented as current. This project publishes civic and electoral data; a silent default is misinformation. Safe path: an explicit error or empty state that says the data is unavailable.
@@ -81,7 +73,7 @@
 ## Delivery
 
 - Explain what changed, why, and how it was verified. State concrete limitations and pending decisions.
-- Distinguish executed evidence from inference. Never claim that a test, manual check, or live-portal verification ran when it did not.
+- Distinguish executed evidence from inference. Never claim that a test, manual check or live verification ran when it did not.
 - Shared skills live in `.agents/skills/`. The `.claude/skills/` and `.cursor/skills/` links point to that source; edit the source rather than maintaining separate copies.
 
 <!-- BEGIN:turborepo-agent-rules -->

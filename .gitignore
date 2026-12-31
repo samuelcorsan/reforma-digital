@@ -1,6 +1,5 @@
 node_modules/
 dist/
-dist-test/
 artifacts/
 playwright-report/
 test-results/
@@ -15,7 +14,4 @@ test-results/
 .turbo/
 coverage/
 *.tsbuildinfo
-artifacts/runs/
-artifacts/feedback/
-artifacts/crawl/
 .vercel

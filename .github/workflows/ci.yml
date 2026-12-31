@@ -37,11 +37,6 @@ jobs:
         with:
           path: .turbo
           key: turbo-${{ runner.os }}-${{ github.sha }}
-      - run: node scripts/package.mjs
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
-        with:
-          name: reforma-digital-extension
-          path: artifacts/*.zip
 
   e2e:
     runs-on: ubuntu-latest

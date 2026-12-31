@@ -34,8 +34,6 @@ No es un dictamen jurídico: conviene que lo revise quien asesore al proyecto en
 
 ### Fuera del registro
 
-- **La extensión** no envía datos a Reforma Digital ni a terceros. Solo guarda en el navegador si está activada en cada web.
-
 ## Evaluación de impacto
 
 La evaluación de impacto (art. 35) se hizo por el asistente de la app de escritorio, que ya no existe. Los tratamientos que quedan no manejan identificadores ni datos de salud ni usan tecnología nueva, así que no parecen cumplir los criterios de las listas de la AEPD y del CEPD. Lo confirma quien asesore al proyecto.

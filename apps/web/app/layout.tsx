@@ -33,7 +33,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="es"
       className={`${fuentesSol} motion-safe:scroll-smooth`}
-      data-bg-landing=""
       data-scroll-behavior="smooth"
     >
       <body className="bg-background font-sans text-base leading-1.55 text-foreground antialiased font-synthesis-none [:where(&)_h1]:font-heading [:where(&)_h1]:font-normal [:where(&)_h2]:font-heading [:where(&)_h2]:font-normal [&_:is(h1,h2,h3,h4,dt)]:text-balance [&_:is(p,li,dd,figcaption,small)]:text-pretty selection:bg-brand-yellow selection:text-foreground [&_main:focus]:outline-none [&_.cg-voto-si]:bg-voto-si [&_.cg-voto-si]:fill-voto-si [&_.cg-voto-no]:bg-brand [&_.cg-voto-no]:fill-brand [&_.cg-voto-abst]:bg-brand-yellow [&_.cg-voto-abst]:fill-brand-yellow [&_.cg-voto-ausente]:bg-(--disabled) [&_.cg-voto-ausente]:fill-(--disabled)">

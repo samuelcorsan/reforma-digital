@@ -48,7 +48,7 @@ export default async function CoreTeamPage() {
           <main id="main" tabIndex={-1}>
             <section
               className={
-                '[max-width:var(--container-content)] [margin-inline:auto] px-(--page-gutter) pt-12 [&_>_h1]:mb-8 [@media(max-width:_600px)]:pt-8'
+                '[max-width:var(--container-content)] [margin-inline:auto] px-(--page-gutter) pt-12 [&_>_h1]:mb-8 max-[600px]:pt-8'
               }
               aria-labelledby="ct-titulo"
             >
@@ -62,14 +62,14 @@ export default async function CoreTeamPage() {
               </h1>
               <ul
                 className={
-                  'grid [grid-template-columns:repeat(4,_minmax(0,_1fr))] p-0 m-0 border border-border list-none [&_>_li_+_li]:border-l [&_>_li_+_li]:border-l-border [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:bg-(image:--retrato-gradient-yellow) [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:bg-brand-yellow [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:text-foreground [&_>_li:nth-child(3n)_[data-part=ct-retrato]]:bg-(image:--retrato-gradient-ink) [&_>_li:nth-child(3n)_[data-part=ct-retrato]]:bg-foreground [@media(max-width:_600px)]:[grid-template-columns:minmax(0,_1fr)] [@media(max-width:_600px)]:[&_>_li_+_li]:border-l-0 [@media(max-width:_600px)]:[&_>_li_+_li]:border-t [@media(max-width:_600px)]:[&_>_li_+_li]:border-t-border'
+                  'grid [grid-template-columns:repeat(4,_minmax(0,_1fr))] p-0 m-0 border border-border list-none [&_>_li_+_li]:border-l [&_>_li_+_li]:border-l-border [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:bg-(image:--retrato-gradient-yellow) [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:bg-brand-yellow [&_>_li:nth-child(3n_+_2)_[data-part=ct-retrato]]:text-foreground [&_>_li:nth-child(3n)_[data-part=ct-retrato]]:bg-(image:--retrato-gradient-ink) [&_>_li:nth-child(3n)_[data-part=ct-retrato]]:bg-foreground max-[600px]:[grid-template-columns:minmax(0,_1fr)] max-[600px]:[&_>_li_+_li]:border-l-0 max-[600px]:[&_>_li_+_li]:border-t max-[600px]:[&_>_li_+_li]:border-t-border'
                 }
               >
                 {coreTeam.map(({ name, login, twitter, image }, index) => (
                   <li key={login}>
                     <a
                       className={
-                        'block p-6 [&:focus-visible_[data-part=ct-retrato]]:[transform:translateY(calc(-4px_*_var(--ct-mov)))] [&:focus-visible_[data-part=ct-persona-flecha]_svg]:[transform:rotate(calc(-15deg_*_var(--ct-mov)))] [&:focus-visible_h2]:underline [&:focus-visible_h2]:decoration-1 [&:focus-visible_h2]:underline-offset-em-15 [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_[data-part=ct-retrato]]:[transform:translateY(calc(-4px_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_[data-part=ct-persona-flecha]_svg]:[transform:rotate(calc(-15deg_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:underline [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:decoration-1 [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:underline-offset-em-15 [@media(max-width:_800px)]:p-4 [@media(max-width:_600px)]:p-5 '
+                        'block p-6 [&:focus-visible_[data-part=ct-retrato]]:[transform:translateY(calc(-4px_*_var(--ct-mov)))] [&:focus-visible_[data-part=ct-persona-flecha]_svg]:[transform:rotate(calc(-15deg_*_var(--ct-mov)))] [&:focus-visible_h2]:underline [&:focus-visible_h2]:decoration-1 [&:focus-visible_h2]:underline-offset-em-15 [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_[data-part=ct-retrato]]:[transform:translateY(calc(-4px_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_[data-part=ct-persona-flecha]_svg]:[transform:rotate(calc(-15deg_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:underline [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:decoration-1 [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_h2]:underline-offset-em-15 max-[800px]:p-4 max-[600px]:p-5 '
                       }
                       href={`https://x.com/${twitter}`}
                       aria-label={`Conoce a ${name} en X`}
@@ -92,7 +92,7 @@ export default async function CoreTeamPage() {
                       </div>
                       <div
                         className={
-                          'flex items-center justify-between gap-4 pt-6 [&_h2]:font-heading [&_p]:mt-2 [&_p]:text-(--text-secondary) [@media(max-width:_800px)]:items-start [@media(max-width:_800px)]:flex-col [@media(max-width:_600px)]:[flex-direction:row] [@media(max-width:_600px)]:items-center'
+                          'flex items-center justify-between gap-4 pt-6 [&_h2]:font-heading [&_p]:mt-2 [&_p]:text-(--text-secondary) max-[800px]:items-start max-[800px]:flex-col max-[600px]:[flex-direction:row] max-[600px]:items-center'
                         }
                       >
                         <div>
@@ -168,14 +168,14 @@ export default async function CoreTeamPage() {
               ) : (
                 <ul
                   className={
-                    'grid [grid-template-columns:repeat(6,_minmax(0,_1fr))] gap-0 m-0 p-0 border-t border-t-border border-l border-l-border list-none [&_>_li]:border-r [&_>_li]:border-r-border [&_>_li]:border-b [&_>_li]:border-b-border [@media(max-width:_800px)]:[grid-template-columns:repeat(4,_minmax(0,_1fr))] [@media(max-width:_480px)]:[grid-template-columns:repeat(2,_minmax(0,_1fr))]'
+                    'grid [grid-template-columns:repeat(6,_minmax(0,_1fr))] gap-0 m-0 p-0 border-t border-t-border border-l border-l-border list-none [&_>_li]:border-r [&_>_li]:border-r-border [&_>_li]:border-b [&_>_li]:border-b-border max-[800px]:[grid-template-columns:repeat(4,_minmax(0,_1fr))] max-[480px]:[grid-template-columns:repeat(2,_minmax(0,_1fr))]'
                   }
                 >
                   {contributors.map(({ id, login }) => (
                     <li key={login}>
                       <a
                         className={
-                          'flex flex-col items-center gap-3 h-full p-6 text-sm text-center [overflow-wrap:anywhere] [&:focus-visible]:bg-muted [&:focus-visible_img]:[transform:translateY(calc(-2px_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover]:bg-muted [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_img]:[transform:translateY(calc(-2px_*_var(--ct-mov)))] [&_img]:block [&_img]:w-20 [&_img]:[max-width:100%] [&_img]:h-auto [&_img]:[aspect-ratio:1] [&_img]:[object-fit:cover] [&_img]:rounded-12 [&_img]:bg-muted [&_img]:transition-transform [&_img]:duration-200 [&_img]:ease-(--ease-brand) [@media(max-width:_480px)]:p-5'
+                          'flex flex-col items-center gap-3 h-full p-6 text-sm text-center [overflow-wrap:anywhere] [&:focus-visible]:bg-muted [&:focus-visible_img]:[transform:translateY(calc(-2px_*_var(--ct-mov)))] [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover]:bg-muted [@media(hover:_hover)_and_(pointer:_fine)]:[&:hover_img]:[transform:translateY(calc(-2px_*_var(--ct-mov)))] [&_img]:block [&_img]:w-20 [&_img]:[max-width:100%] [&_img]:h-auto [&_img]:[aspect-ratio:1] [&_img]:[object-fit:cover] [&_img]:rounded-12 [&_img]:bg-muted [&_img]:transition-transform [&_img]:duration-200 [&_img]:ease-(--ease-brand) max-[480px]:p-5'
                         }
                         href={`https://github.com/${encodeURIComponent(login)}`}
                       >

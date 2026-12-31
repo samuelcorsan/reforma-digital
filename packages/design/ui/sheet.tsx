@@ -1,7 +1,6 @@
 'use client';
 
 import * as React from 'react';
-import { PortalContainerContext } from '../lib/portal';
 import { Dialog as SheetPrimitive } from '@base-ui/react/dialog';
 import { cn } from '../lib/utils';
 
@@ -21,8 +20,7 @@ function SheetClose({ ...props }: SheetPrimitive.Close.Props) {
 }
 
 function SheetPortal({ ...props }: SheetPrimitive.Portal.Props) {
-  const container = React.useContext(PortalContainerContext);
-  return <SheetPrimitive.Portal container={container} data-slot="sheet-portal" {...props} />;
+  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
 function SheetOverlay({ className, ...props }: SheetPrimitive.Backdrop.Props) {

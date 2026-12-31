@@ -4,11 +4,12 @@ import json
 import sys
 import tarfile
 import pytest
+import requests
 from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from escano import analisis, explora
+from escano import analisis, cli, construir, explora, llamamiento
 import run
 
 
@@ -26,6 +27,41 @@ def test_runner_uses_writer_connection(monkeypatch, writer_url):
     monkeypatch.setattr(run.psycopg, "connect", connect)
     with pytest.raises(RuntimeError, match="synthetic-connection-selected"):
         run.main()
+
+
+@pytest.mark.parametrize("error,publica", [(requests.HTTPError("403"), True), (ValueError("datos incompatibles"), False)])
+def test_update_publishes_when_congreso_is_unreachable(monkeypatch, error, publica):
+    monkeypatch.setenv("DATABASE_URL", "postgresql://synthetic/database")
+    monkeypatch.delenv("CONGRESS_DATABASE_URL", raising=False)
+    monkeypatch.delenv("NAN_API_KEY", raising=False)
+    monkeypatch.setattr(sys, "argv", ["run.py", "update"])
+
+    class Database:
+        def __enter__(self):
+            return self
+        def __exit__(self, *_):
+            return None
+        def execute(self, _):
+            return self
+        def fetchone(self):
+            return "synthetic-state", "synthetic-revision"
+
+    def actualizar(*args, **kwargs):
+        raise error
+
+    pasos = []
+    monkeypatch.setattr(run.psycopg, "connect", lambda *args, **kwargs: Database())
+    monkeypatch.setattr(run, "restore", lambda _: None)
+    monkeypatch.setattr(run, "checkpoint", lambda *_: pasos.append("checkpoint"))
+    monkeypatch.setattr(run, "publish", lambda *_: pasos.append("publish") or {})
+    monkeypatch.setattr(cli, "actualizar", actualizar)
+    monkeypatch.setattr(llamamiento, "actualizar", lambda: pasos.append("llamamiento"))
+    monkeypatch.setattr(construir, "construir", lambda **_: pasos.append("construir"))
+
+    # En los dos casos el trabajo acaba en rojo: publicar sin datos nuevos no se da por bueno.
+    with pytest.raises(SystemExit if publica else ValueError):
+        run.main()
+    assert pasos == (["llamamiento", "construir", "checkpoint", "publish"] if publica else ["checkpoint"])
 
 
 def test_nan_retries_and_validates(monkeypatch):
@@ -152,7 +188,6 @@ def test_session_summary_waits_for_new_analyses(monkeypatch, tmp_path):
 
 
 def test_normalization_disables_reasoning(monkeypatch):
-    import requests
     from escano import normalizar
     monkeypatch.setenv("NAN_API_KEY", "synthetic-test-token")
     bodies = []

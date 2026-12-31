@@ -5,16 +5,16 @@
   "tsx": true,
   "tailwind": {
     "config": "",
-    "css": "packages/design/src/shadow.css",
+    "css": "packages/design/styles/web.css",
     "baseColor": "neutral",
     "cssVariables": true
   },
   "iconLibrary": "lucide",
   "aliases": {
-    "components": "@reforma-digital/design/ui",
-    "utils": "@reforma-digital/design/lib/utils",
-    "ui": "@reforma-digital/design/ui",
-    "lib": "@reforma-digital/design/lib",
-    "hooks": "@reforma-digital/design/hooks"
+    "components": "./packages/design/ui",
+    "utils": "./packages/design/lib/utils",
+    "ui": "./packages/design/ui",
+    "lib": "./packages/design/lib",
+    "hooks": "./packages/design/hooks"
   }
 }

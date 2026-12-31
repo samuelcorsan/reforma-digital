@@ -66,9 +66,7 @@
   .miniatura-api-json,
   .miniatura-papeleta,
   .miniatura-papeleta-fondo,
-  .miniatura-marca,
-  .miniatura-extension,
-  .miniatura-resultado {
+  .miniatura-marca {
     transform: none !important;
   }
 }
@@ -118,16 +116,6 @@
   animation: miniatura-papeleta-fondo 2.5s var(--ease-brand-in-out) 350ms both;
 }
 
-[data-historia] .miniatura-resultado {
-  animation:
-    miniatura-sale 200ms var(--ease-brand) forwards,
-    miniatura-entra 250ms var(--ease-brand) forwards;
-  animation-delay: calc(var(--i) * 30ms), calc(600ms + var(--i) * 60ms);
-}
-[data-historia] .miniatura-extension {
-  animation: miniatura-extension 2.6s var(--ease-brand-in-out) 1600ms both;
-}
-
 @keyframes miniatura-vacia {
   to {
     opacity: 1;
@@ -167,12 +155,6 @@
   88% {
     transform: translate(calc(var(--translate-6px) * 3), calc(var(--translate-6px) * -2))
       rotate(4deg);
-  }
-}
-@keyframes miniatura-extension {
-  11.5%,
-  88.5% {
-    transform: translateY(-32%);
   }
 }
 

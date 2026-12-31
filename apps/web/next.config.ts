@@ -33,10 +33,6 @@ const config: NextConfig = {
   },
   redirects() {
     return [
-      { source: '/explorar', destination: '/', permanent: true },
-      { source: '/chat', destination: '/', permanent: true },
-      { source: '/sources', destination: '/', permanent: true },
-      { source: '/how-it-works', destination: '/', permanent: true },
       { source: '/propuesta', destination: '/#iniciativa', permanent: true },
       { source: '/congreso/elecciones/calendario', destination: '/elecciones', permanent: true },
       { source: '/congreso/elecciones/:path*', destination: '/elecciones/:path*', permanent: true },

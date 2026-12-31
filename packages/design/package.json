@@ -4,26 +4,17 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/index.ts",
-    "./shadow.css": "./src/shadow.css",
-    "./postcss": {
-      "types": "./postcss.d.ts",
-      "default": "./postcss.js"
-    },
     "./ui/*": "./ui/*.tsx",
     "./lib/*": "./lib/*.ts",
     "./web.css": "./styles/web.css",
     "./hooks/*": "./hooks/*.ts",
-    "./theme.css": "./styles/theme.css",
-    "./portal.css": "./styles/portal.css",
-    "./playground.css": "./styles/playground.css"
+    "./theme.css": "./styles/theme.css"
   },
   "peerDependencies": {
     "react": "catalog:"
   },
   "dependencies": {
     "@base-ui/react": "1.8.0",
-    "@tailwindcss/postcss": "catalog:",
     "class-variance-authority": "0.7.1",
     "cn": "^0.4.0",
     "lucide-react": "0.468.0",
