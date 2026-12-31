@@ -106,10 +106,7 @@ describe('calendario del contribuyente de la AEAT', () => {
       total: 2,
     });
     expect(d.no_disponibles).toEqual([]);
-    expect(d.eventos.map((v: { fecha: string }) => v.fecha)).toEqual([
-      '2026-01-30',
-      '2026-02-20',
-    ]);
+    expect(d.eventos.map((v: { fecha: string }) => v.fecha)).toEqual(['2026-01-30', '2026-02-20']);
     const primero = d.eventos[0];
     expect(primero.agenda).toBe('iva');
     expect(primero.resumen).toBe('IVA');
@@ -132,17 +129,21 @@ describe('calendario del contribuyente de la AEAT', () => {
       '<ul><li>Cuarto trimestre 2025: 379</li></ul>',
     ].join('');
     const d = datos(
-      await llamar(createAeatMcp(conFuente({ ics: { [IVA]: ics([evento('20260202', largo)]) } })), 'buscar_eventos', {
-        desde: '2026-02-01',
-        hasta: '2026-02-28',
-        impuesto: 'iva',
-      }),
+      await llamar(
+        createAeatMcp(conFuente({ ics: { [IVA]: ics([evento('20260202', largo)]) } })),
+        'buscar_eventos',
+        {
+          desde: '2026-02-01',
+          hasta: '2026-02-28',
+          impuesto: 'iva',
+        },
+      ),
     );
-    const evento = d.eventos[0];
-    expect(evento.modelos).toContain('379');
-    expect(evento.texto.length).toBeLessThanOrEqual(2000);
-    expect(evento.texto).toContain('… [texto truncado]');
-    expect(evento.texto).not.toContain('379');
+    const primero = d.eventos[0];
+    expect(primero.modelos).toContain('379');
+    expect(primero.texto.length).toBeLessThanOrEqual(2000);
+    expect(primero.texto).toContain('… [texto truncado]');
+    expect(primero.texto).not.toContain('379');
   });
 
   it('consulta todas las agendas si no se indica impuesto', async () => {
@@ -155,11 +156,7 @@ describe('calendario del contribuyente de la AEAT', () => {
     );
     expect(fetchImpl).toHaveBeenCalledTimes(18);
     expect(d.impuesto).toBeNull();
-    expect(d.eventos.map((v: { agenda: string }) => v.agenda)).toEqual([
-      'iva',
-      'iva',
-      'renta',
-    ]);
+    expect(d.eventos.map((v: { agenda: string }) => v.agenda)).toEqual(['iva', 'iva', 'renta']);
   });
 
   it('rechaza un rango invertido sin consultar la fuente', async () => {

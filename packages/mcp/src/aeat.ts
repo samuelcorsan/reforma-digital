@@ -118,9 +118,11 @@ const INSTRUCCIONES = `Eventos del calendario del contribuyente de la AEAT (venc
 
 const entrada = z.object({
   desde: z.iso.date().describe('Primer día incluido, AAAA-MM-DD.'),
-  hasta: z.iso.date().describe(
-    'Último día incluido, AAAA-MM-DD. Si es posterior a la última fecha publicada, se avisa.',
-  ),
+  hasta: z.iso
+    .date()
+    .describe(
+      'Último día incluido, AAAA-MM-DD. Si es posterior a la última fecha publicada, se avisa.',
+    ),
   impuesto: z.enum(AGENDA_IDS).optional().describe('Agenda concreta. Por defecto, todas.'),
 });
 
