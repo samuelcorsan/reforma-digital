@@ -1,6 +1,7 @@
 // @vitest-environment node
-// CIMA sin red: recortes mínimos de las respuestas reales de la API (registros 67939 y 80298),
-// sin datos personales. Solo se comprueba el contrato del servidor, no el portal de la AEMPS.
+// CIMA sin red: recortes mínimos de las respuestas reales de la API (registros 67939, 80298,
+// 2011 y 1231791001), sin datos personales. Solo se comprueba el contrato del servidor, no el
+// portal de la AEMPS.
 import { describe, expect, it, vi } from 'vitest';
 import { createCimaMcp } from './cima';
 
@@ -58,9 +59,11 @@ const ibuprofeno67939 = {
   labcomercializador: 'Laboratorios Cinfa S.A.',
   cpresc: 'Medicamento Sujeto A Prescripción Médica',
   estado: { aut: 1152223200000 },
+  comerc: true,
   receta: true,
   generico: true,
   conduc: false,
+  psum: false,
   docs: [ft67939, prospecto67939],
 };
 const grippostad80298 = {
@@ -70,9 +73,11 @@ const grippostad80298 = {
   labcomercializador: 'Laboratorio Stada S.L.',
   cpresc: 'Sin Receta',
   estado: { aut: 1444860000000, rev: 1761310802000 },
+  comerc: false,
   receta: false,
   generico: false,
   conduc: true,
+  psum: false,
   docs: [
     {
       tipo: 1,
@@ -99,6 +104,32 @@ const busquedaAtc = {
   pagina: 1,
   tamanioPagina: 200,
   resultados: [ibuprofeno67939],
+};
+const aspirina2011 = {
+  nregistro: '2011',
+  nombre: 'ASPIRINA 500 mg COMPRIMIDOS',
+  labtitular: 'Bayer Hispania S.L.',
+  labcomercializador: 'Bayer Hispania S.L.',
+  cpresc: 'Sin Receta',
+  estado: { aut: -1499126400000 },
+  comerc: true,
+  receta: false,
+  generico: false,
+  conduc: false,
+  psum: true,
+  docs: [],
+};
+const ibuprofenoLargo = {
+  ...ibuprofeno67939,
+  nregistro: '1231791001',
+  nombre: 'IBUPROFENO CINFA 400 mg COMPRIMIDOS RECUBIERTOS CON PELICULA EFG',
+  estado: { aut: 1720181597000 },
+};
+const busquedaAspirina = {
+  totalFilas: 17,
+  pagina: 1,
+  tamanioPagina: 200,
+  resultados: [aspirina2011, ibuprofenoLargo],
 };
 const detalle67939 = {
   ...ibuprofeno67939,
@@ -146,8 +177,15 @@ describe('CIMA', () => {
     expect(url.origin + url.pathname).toBe('https://cima.aemps.es/cima/rest/medicamentos');
     expect(url.searchParams.get('nombre')).toBe('ibuprofeno');
     expect(url.searchParams.has('atc')).toBe(false);
-    // El recorte trae 2 de los 136: se avisa de que hay más en vez de fingir que no.
-    expect(d).toMatchObject({ total: 136, devueltos: 2, hay_mas: true });
+    // El recorte trae 2 de los 136: la respuesta lo dice y remite a la página siguiente.
+    expect(d).toMatchObject({
+      total: 136,
+      pagina: 1,
+      paginas: 1,
+      devueltos: 2,
+      hay_mas: false,
+      aviso: undefined,
+    });
     expect(d.resultados[0]).toMatchObject({
       nregistro: '67939',
       nombre: ibuprofeno67939.nombre,
@@ -157,16 +195,22 @@ describe('CIMA', () => {
       receta: true,
       generico: true,
       advertencia_conduccion: false,
-      estado: { autorizado: '2006-07-06', revision: null, suspendido: null },
+      estado: { autorizado: '2006-07-07', revocado: null, suspendido: null },
+      comercializado: true,
+      problemas_suministro: false,
       fecha_actualizacion: '2024-11-15T06:56:10.000Z',
     });
     expect(d.resultados[1]).toMatchObject({
+      nregistro: '80298',
       receta: false,
       generico: false,
       advertencia_conduccion: true,
-      estado: { autorizado: '2015-10-14', revision: '2025-10-24' },
+      estado: { autorizado: '2015-10-15', revocado: '2025-10-24', suspendido: null },
+      comercializado: false,
+      problemas_suministro: false,
       fecha_actualizacion: '2025-09-15T22:13:37.000Z',
     });
+    expect(d.resultados[1].estado).not.toHaveProperty('revision');
     expect(d.resultados[0].documentos).toEqual({
       ficha_tecnica: {
         pdf: 'https://cima.aemps.es/cima/pdfs/ft/67939/FT_67939.pdf',
@@ -184,17 +228,74 @@ describe('CIMA', () => {
     expect(r.content[1]?.text).toContain('no consejo médico');
   });
 
-  it('warns about the 200-row ceiling without offering a cursor', async () => {
+  it('reports the total and points to the next page instead of pretending there are only 200', async () => {
     const d = datos(
       await llamar(createCimaMcp(conCima(busquedaAtc)), 'buscar_medicamentos', {
         atc: 'M01AE01',
       }),
     );
-    expect(d).toMatchObject({ total: 202, devueltos: 1, hay_mas: true });
-    expect(d.aviso).toContain('Afina la búsqueda');
-    expect(d.aviso).toContain('no permite paginar');
-    expect(Object.keys(d)).not.toContain('cursor');
+    expect(d).toMatchObject({
+      total: 202,
+      pagina: 1,
+      paginas: 2,
+      devueltos: 1,
+      hay_mas: true,
+    });
+    expect(d.aviso).toContain('202');
+    expect(d.aviso).toContain('página 2');
+    expect(d.aviso).not.toContain('no permite paginar');
     expect(d.resultados).toHaveLength(1);
+  });
+
+  it('requests the page asked for and marks the last one as complete', async () => {
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      if (typeof input !== 'string') throw new Error('Se esperaba una petición como cadena.');
+      const url = new URL(input);
+      const pagina = url.searchParams.get('pagina');
+      if (pagina === '2')
+        return Response.json({
+          totalFilas: 202,
+          pagina: 2,
+          tamanioPagina: 200,
+          resultados: [ibuprofeno67939],
+        });
+      return Response.json(busquedaAtc);
+    });
+    const d = datos(
+      await llamar(createCimaMcp(fetchImpl), 'buscar_medicamentos', {
+        atc: 'M01AE01',
+        pagina: 2,
+      }),
+    );
+    expect(new URL(String(fetchImpl.mock.calls[0]?.[0])).searchParams.get('pagina')).toBe('2');
+    expect(d).toMatchObject({
+      total: 202,
+      pagina: 2,
+      paginas: 2,
+      devueltos: 1,
+      hay_mas: false,
+      aviso: undefined,
+    });
+  });
+
+  it('accepts long registration numbers and pre-1970 dates without dropping the whole search', async () => {
+    const r = await llamar(createCimaMcp(conCima(busquedaAspirina)), 'buscar_medicamentos', {
+      nombre: 'aspirina',
+    });
+    expect(r.isError).toBeUndefined();
+    const d = datos(r);
+    expect(d).toMatchObject({ total: 17, devueltos: 2, hay_mas: false });
+    expect(d.resultados[0]).toMatchObject({
+      nregistro: '2011',
+      estado: { autorizado: '1922-07-01', revocado: null, suspendido: null },
+      comercializado: true,
+      problemas_suministro: true,
+      fecha_actualizacion: null,
+    });
+    expect(d.resultados[1]).toMatchObject({
+      nregistro: '1231791001',
+      estado: { autorizado: '2024-07-05', revocado: null, suspendido: null },
+    });
   });
 
   it('normalizes a lowercase ATC code in the query', async () => {
@@ -266,10 +367,26 @@ describe('CIMA', () => {
     });
   });
 
-  it('rejects a non-numeric registration number before fetching', async () => {
+  it('accepts a registration number with letters, spaces or hyphens and sends it trimmed', async () => {
+    const fetchImpl = conCima(busquedaIbuprofeno, {
+      ...detalle67939,
+      nregistro: '40 400-95-96',
+    });
+    const r = await llamar(createCimaMcp(fetchImpl), 'ver_medicamento', {
+      nregistro: ' 40 400-95-96 ',
+    });
+    expect(r.isError).toBeUndefined();
+    expect(primeraUrl(fetchImpl).searchParams.get('nregistro')).toBe('40 400-95-96');
+  });
+
+  it('rejects a blank or oversized registration number before fetching', async () => {
     const fetchImpl = conCima(busquedaIbuprofeno);
-    const r = await llamar(createCimaMcp(fetchImpl), 'ver_medicamento', { nregistro: 'abc' });
-    expect(r.isError).toBe(true);
+    const vacio = await llamar(createCimaMcp(fetchImpl), 'ver_medicamento', { nregistro: '   ' });
+    expect(vacio.isError).toBe(true);
+    const largo = await llamar(createCimaMcp(fetchImpl), 'ver_medicamento', {
+      nregistro: '1'.repeat(33),
+    });
+    expect(largo.isError).toBe(true);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 

@@ -373,7 +373,7 @@ const servidores: Servidor[] = [
     logo: { src: '/mcp/cima.svg' },
     escena: cimaEscena,
     summary:
-      'Los medicamentos autorizados en España: búsqueda por nombre o código ATC y ficha de cada uno con principios activos, condición de prescripción, genéricos, advertencia de conducción y enlaces al prospecto y la ficha técnica oficiales.',
+      'Los medicamentos autorizados en España: búsqueda paginada por nombre o código ATC y ficha de cada uno con principios activos, condición de prescripción, genéricos, advertencia de conducción, estado (autorizado, revocado, suspendido), comercialización, problemas de suministro y enlaces al prospecto y la ficha técnica oficiales.',
     examples: [
       '¿El ibuprofeno necesita receta?',
       '¿Qué genéricos hay del omeprazol y quién los comercializa?',

@@ -1,6 +1,7 @@
 // Servidor MCP de CIMA (AEMPS): búsqueda de medicamentos por nombre o código ATC y ficha por
 // número de registro. Solo metadatos y enlaces a los documentos oficiales: los PDF y el HTML no se
-// descargan. La API no pagina, así que una búsqueda amplia se avisa en vez de inventar un cursor.
+// descargan. La API devuelve hasta 200 resultados por página y acepta `pagina`; se expone el total
+// y las páginas para no perder filas en búsquedas amplias.
 import { z } from 'zod';
 import { fold, READ_ONLY_EXTERNAL, run, server, SourceError, type Fetch } from './comun';
 
@@ -9,8 +10,9 @@ const FUENTE =
   'Fuente original: AEMPS (CIMA), cima.aemps.es. Información orientativa, no consejo médico: consulta siempre el prospecto y la ficha técnica oficiales.';
 
 const INSTRUCCIONES = `El Centro de Información de Medicamentos de la AEMPS (CIMA) publica los medicamentos autorizados en España. Este servidor busca por nombre o código ATC y devuelve la ficha de cada medicamento con sus documentos oficiales.
-- buscar_medicamentos admite nombre, código ATC o ambos. CIMA devuelve hasta 200 resultados en una sola página: si el total es mayor, la respuesta avisa de que hay que afinar la búsqueda, sin cursor.
-- ver_medicamento consulta por número de registro y devuelve principios activos, códigos ATC, forma farmacéutica, vías de administración, estado y enlaces al prospecto y la ficha técnica.
+- buscar_medicamentos admite nombre, código ATC o ambos, y pagina con \`pagina\` (200 resultados por página). La respuesta dice el total, la página y cuántas hay: si hay más, pide la siguiente.
+- ver_medicamento consulta por número de registro (puede llevar letras o guiones) y devuelve principios activos, códigos ATC, forma farmacéutica, vías de administración, estado, comercialización, problemas de suministro y enlaces al prospecto y la ficha técnica.
+- \`estado.revocado\` es la fecha de revocación y \`comercializado\` dice si el medicamento se comercializa; no son lo mismo: uno revocado puede no estar comercializado y viceversa.
 - Cada respuesta lleva la fecha de última actualización que publica CIMA. La información es orientativa, no consejo médico: no sustituye al prospecto ni a la ficha técnica.
 ${FUENTE}`;
 
@@ -36,21 +38,28 @@ const entradaBusqueda = z.object({
     .transform((valor) => limpiar(valor).toUpperCase())
     .optional()
     .describe('Código ATC, por ejemplo M01AE01. Opcional si se da nombre.'),
+  pagina: z
+    .number()
+    .int()
+    .min(1)
+    .max(10_000)
+    .default(1)
+    .describe('Página de resultados, desde 1 (CIMA devuelve hasta 200 por página).'),
 });
 
 const entradaDetalle = z.object({
   nregistro: z
     .string()
-    .max(9)
+    .max(32)
     .transform(limpiar)
-    .refine(
-      (valor) => /^\d{1,9}$/.test(valor),
-      'Introduce un número de registro de CIMA (solo dígitos).',
-    )
-    .describe('Número de registro de CIMA, solo dígitos.'),
+    .refine((valor) => valor.length > 0, 'Introduce un número de registro de CIMA.')
+    .describe(
+      'Número de registro de CIMA, tal como sale en la búsqueda: dígitos, letras o guiones (por ejemplo 67939 o 20000836IP1).',
+    ),
 });
 
-const marcaTiempo = z.number().int().nonnegative();
+// CIMA publica autorizaciones anteriores a 1970 como timestamps negativos.
+const marcaTiempo = z.number().int();
 const estado = z.object({
   aut: marcaTiempo.optional(),
   rev: marcaTiempo.optional(),
@@ -80,7 +89,7 @@ const documento = z.object({
 });
 
 const basico = z.object({
-  nregistro: z.string().regex(/^\d{1,9}$/),
+  nregistro: z.string().min(1).max(32),
   nombre: z.string(),
   labtitular: z.string(),
   labcomercializador: z.string(),
@@ -89,11 +98,15 @@ const basico = z.object({
   generico: z.boolean(),
   conduc: z.boolean(),
   estado,
+  comerc: z.boolean(),
+  psum: z.boolean(),
   docs: z.array(documento),
 });
 
 const busquedaApi = z.object({
   totalFilas: z.number().int().nonnegative(),
+  pagina: z.number().int().min(1),
+  tamanioPagina: z.number().int().positive(),
   resultados: z.array(basico),
 });
 
@@ -171,7 +184,9 @@ async function pedir<T extends z.ZodType>(
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
-const dia = (ms: number | undefined) => (ms === undefined ? null : iso(ms).slice(0, 10));
+// CIMA manda las fechas de estado como medianoche de Madrid: en UTC caerían un día antes.
+const madrid = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid' });
+const dia = (ms: number | undefined) => (ms === undefined ? null : madrid.format(new Date(ms)));
 
 /** La fecha de actualización es la del documento más reciente; si CIMA no la da, no la inventa. */
 function actualizacion(item: z.output<typeof basico>) {
@@ -207,9 +222,11 @@ function resumen(item: z.output<typeof basico>) {
     advertencia_conduccion: item.conduc,
     estado: {
       autorizado: dia(item.estado.aut),
-      revision: dia(item.estado.rev),
+      revocado: dia(item.estado.rev),
       suspendido: dia(item.estado.susp),
     },
+    comercializado: item.comerc,
+    problemas_suministro: item.psum,
     fecha_actualizacion: actualizacion(item),
     documentos: documentos(item.docs),
   };
@@ -219,7 +236,7 @@ export function createCimaMcp(fetchImpl: Fetch = fetch) {
   const cache: Cache = new Map();
 
   async function buscar(args: z.infer<typeof entradaBusqueda>) {
-    const { nombre, atc } = entradaBusqueda.parse(args);
+    const { nombre, atc, pagina } = entradaBusqueda.parse(args);
     if (fold(nombre ?? '') === '' && fold(atc ?? '') === '')
       throw new SourceError('Indica al menos un filtro: nombre del medicamento o código ATC.');
     if (atc && !/^[A-Z]\d{2}[A-Z]{0,2}(?:\d{2})?$/.test(atc))
@@ -227,22 +244,34 @@ export function createCimaMcp(fetchImpl: Fetch = fetch) {
     const query = new URLSearchParams();
     if (nombre) query.set('nombre', nombre);
     if (atc) query.set('atc', atc);
+    if (pagina > 1) query.set('pagina', String(pagina));
     const url = `${BASE}medicamentos?${query}`;
-    const { totalFilas, resultados } = await pedir(fetchImpl, cache, url, busquedaApi);
+    const { totalFilas, pagina: paginaApi, tamanioPagina, resultados } = await pedir(
+      fetchImpl,
+      cache,
+      url,
+      busquedaApi,
+    );
     const filas = resultados.map(resumen);
-    const hay_mas = totalFilas > resultados.length;
+    const paginas = Math.ceil(totalFilas / tamanioPagina);
+    const hay_mas = paginaApi < paginas;
     const fechas = filas
       .map((fila) => fila.fecha_actualizacion)
       .filter((fecha): fecha is string => fecha !== null);
+    const aviso = hay_mas
+      ? `CIMA devuelve hasta ${tamanioPagina} resultados por página. Hay ${totalFilas} en ${paginas} páginas: pide la página ${paginaApi + 1} con «pagina».`
+      : paginaApi > paginas && totalFilas > 0
+        ? `La página ${paginaApi} no existe: esta búsqueda tiene ${paginas} ${paginas === 1 ? 'página' : 'páginas'}.`
+        : undefined;
     return {
       filtros: { nombre: nombre || null, atc: atc || null },
       total: totalFilas,
+      pagina: paginaApi,
+      paginas,
       devueltos: resultados.length,
       hay_mas,
       fecha_actualizacion: fechas.length ? fechas.sort().at(-1) : null,
-      aviso: hay_mas
-        ? 'CIMA devuelve como máximo 200 resultados y no permite paginar. Afina la búsqueda por nombre o por código ATC para ver los que faltan.'
-        : undefined,
+      aviso,
       resultados: filas,
     };
   }
@@ -279,7 +308,7 @@ export function createCimaMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Buscar medicamentos en CIMA',
         description:
-          'Medicamentos autorizados en España por nombre o código ATC (al menos uno). Devuelve laboratorio, condición de prescripción, receta, genérico, advertencia de conducción, fecha de actualización y enlaces al prospecto y la ficha técnica. Sin paginación: si hay más de 200 resultados, afina la búsqueda.',
+          'Medicamentos autorizados en España por nombre o código ATC (al menos uno), 200 por página. Devuelve laboratorio, condición de prescripción, receta, genérico, advertencia de conducción, estado (autorizado, revocado, suspendido), comercializado, problemas de suministro, fecha de actualización y enlaces al prospecto y la ficha técnica. La respuesta dice el total y las páginas: usa `pagina` para ver las siguientes.',
         inputSchema: entradaBusqueda,
         annotations: READ_ONLY_EXTERNAL,
       },
@@ -290,7 +319,7 @@ export function createCimaMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Ver un medicamento de CIMA',
         description:
-          'Ficha de un medicamento por su número de registro: principios activos, códigos ATC, forma farmacéutica, vías de administración, estado y enlaces a los documentos oficiales. Información orientativa, no consejo médico.',
+          'Ficha de un medicamento por su número de registro (dígitos, letras o guiones): principios activos, códigos ATC, forma farmacéutica, vías de administración, estado, comercialización, problemas de suministro y enlaces a los documentos oficiales. Información orientativa, no consejo médico.',
         inputSchema: entradaDetalle,
         annotations: READ_ONLY_EXTERNAL,
       },
