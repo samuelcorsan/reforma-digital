@@ -400,11 +400,9 @@ describe('CartoCiudad', () => {
         { text: 'No se ha encontrado esa dirección. Prueba con el municipio o la provincia.' },
       ],
     });
-    const vacia = await llamar(
-      createCartociudadMcp(conCartociudad([])),
-      'geocodificar_direccion',
-      { direccion: 'calle que no existe 1' },
-    );
+    const vacia = await llamar(createCartociudadMcp(conCartociudad([])), 'geocodificar_direccion', {
+      direccion: 'calle que no existe 1',
+    });
     expect(vacia).toMatchObject({
       isError: true,
       content: [

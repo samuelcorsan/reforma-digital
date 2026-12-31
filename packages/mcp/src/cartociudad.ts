@@ -165,8 +165,7 @@ const colaMunicipio = (q: string) => {
 };
 
 /** Números de portal pedidos (de 1 a 4 cifras; se descartan los códigos postales de 5). */
-const numerosPedidos = (q: string) =>
-  (q.match(/(?<!\d)\d{1,4}(?!\d)/g) ?? []).map(Number);
+const numerosPedidos = (q: string) => (q.match(/(?<!\d)\d{1,4}(?!\d)/g) ?? []).map(Number);
 
 const evaluarCandidatos = (q: string, resultados: Resumen[]) => {
   const consulta = fold(q);
