@@ -79,8 +79,7 @@ const limpio = (html: string) =>
     .trim();
 
 /** El portal contesta 200 sin sumario y con este texto cuando el número no existe. */
-const sinResultados = (html: string) =>
-  /no se han encontrado resultados/i.test(limpio(html));
+const sinResultados = (html: string) => /no se han encontrado resultados/i.test(limpio(html));
 
 function analizar(html: string, anio: number, numero: number): Boletin {
   const texto = limpio(html);
