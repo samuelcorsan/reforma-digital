@@ -55,7 +55,9 @@ const oferta = {
   enlace_al_contenido: 'https://datosabiertos.jcyl.es/web/jcyl/Empleo/es/oferta',
 };
 
-function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: boolean } = {}) {
+function conFuente(
+  opciones: { status?: number; cuerpo?: string; sinDatos?: boolean; aireTotal?: number } = {},
+) {
   return vi.fn<typeof fetch>(async (input) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (opciones.status !== undefined)
@@ -84,7 +86,7 @@ function conFuente(opciones: { status?: number; cuerpo?: string; sinDatos?: bool
         });
       case 'calidad-del-aire-del-dia-en-curso':
         return json({
-          total_count: 1,
+          total_count: opciones.aireTotal ?? 1,
           results: [
             {
               dia: '2026-11-29',
@@ -205,13 +207,62 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
       provincia: 'Ávila',
     });
     const url = pedido(fetchImpl);
-    expect(url.searchParams.get('where')).toContain("nombre_territorio like '%avila%'");
+    expect(url.searchParams.get('where')).toContain("codigo_territorio='05'");
+    expect(url.searchParams.get('where')).not.toContain('nombre_territorio');
     const cuerpo = datos(resultado);
     expect(cuerpo.provincia).toBe('Ávila');
+    expect(cuerpo.codigo_territorio).toBe('05');
     expect(cuerpo.ultimo).toEqual(paro[0]);
     expect(cuerpo.serie).toEqual(paro);
     expect(cuerpo.dataset_actualizado_hasta).toBe('2026-10-31');
     expect(resultado.isError).toBeUndefined();
+  });
+
+  it('distingue León de Castilla y León y rechaza territorios desconocidos', async () => {
+    const fetchImpl = conFuente();
+    const cuerpo = datos(
+      await llamar(createJcylMcp(fetchImpl), 'afiliacion_provincia', { provincia: 'León' }),
+    );
+    const url = pedido(fetchImpl);
+    expect(url.searchParams.get('where')).toBe("codigo_territorio='24'");
+    expect(cuerpo.provincia).toBe('León');
+    const region = datos(
+      await llamar(createJcylMcp(conFuente()), 'paro_provincia', {
+        provincia: 'Castilla y León',
+      }),
+    );
+    expect(region.provincia).toBe('Castilla y León');
+    const fetchMalo = conFuente();
+    const malo = await llamar(createJcylMcp(fetchMalo), 'paro_provincia', {
+      provincia: 'Madrid',
+    });
+    expect(malo.isError).toBe(true);
+    expect(malo.content[0]?.text).toContain('Territorio no reconocido');
+    expect(fetchMalo).not.toHaveBeenCalled();
+  });
+
+  it('pagina la serie en páginas de 100 hasta leer todos los registros', async () => {
+    const filas = Array.from({ length: 250 }, (_, i) => ({
+      fecha: `20${String(20 + Math.floor((249 - i) / 12)).padStart(2, '0')}-${String(12 - ((249 - i) % 12)).padStart(2, '0')}-01`,
+      total: 1000 + i,
+      mujer: 500,
+      varon: 500,
+    }));
+    const offsets: number[] = [];
+    const fetchImpl = vi.fn<typeof fetch>(async (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.searchParams.get('select')) return json({ results: [{ fecha: '2026-10-31' }] });
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      offsets.push(offset);
+      expect(url.searchParams.get('limit')).toBe('100');
+      return json({ total_count: 250, results: filas.slice(offset, offset + 100) });
+    });
+    const cuerpo = datos(
+      await llamar(createJcylMcp(fetchImpl), 'paro_provincia', { provincia: 'Zamora' }),
+    );
+    expect(offsets).toEqual([0, 100, 200]);
+    expect(cuerpo.serie).toHaveLength(250);
+    expect(cuerpo.aviso).toBeUndefined();
   });
 
   it('no inventa un cero cuando el periodo no tiene registro', async () => {
@@ -249,6 +300,20 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(url.searchParams.get('where')).toContain("nombreprovincia like '%burgos%'");
     expect(cuerpo.mediciones[0].contaminantes).toBe('O3 (ug/m3)');
     expect(cuerpo.dataset_actualizado_hasta).toBe('2026-11-29');
+    expect(cuerpo.total).toBe(1);
+    expect(cuerpo.aviso).toBeUndefined();
+  });
+
+  it('da el total real del aire y avisa si la lista llega cortada', async () => {
+    const cuerpo = datos(
+      await llamar(createJcylMcp(conFuente({ aireTotal: 400 })), 'aire_hoy', {
+        provincia: 'León',
+      }),
+    );
+    expect(cuerpo.total).toBe(400);
+    expect(cuerpo.mostradas).toBe(1);
+    expect(cuerpo.aviso).toContain('400');
+    expect(cuerpo.aviso).toContain('afina');
   });
 
   it('limpia las ofertas de HTML y teléfonos y valida el enlace', async () => {
@@ -264,6 +329,31 @@ describe('servidor MCP de datos abiertos de Castilla y León', () => {
     expect(cuerpo.ofertas[0].enlace).toBe(
       'https://datosabiertos.jcyl.es/web/jcyl/Empleo/es/oferta',
     );
+  });
+
+  it('acepta los enlaces de empleo.jcyl.es y descarta hosts ajenos', async () => {
+    for (const [enlace, esperado] of [
+      [
+        'https://empleo.jcyl.es/web/jcyl/Empleo/es/Plantilla100Detalle/1284216458054/OfertasEmpleo/1285710563448/Empleo',
+        'https://empleo.jcyl.es/web/jcyl/Empleo/es/Plantilla100Detalle/1284216458054/OfertasEmpleo/1285710563448/Empleo',
+      ],
+      ['https://empleo.jcyl.es.ejemplo.org/oferta', null],
+    ] as const) {
+      const fetchImpl = conFuente();
+      fetchImpl.mockImplementation(async (input) => {
+        const url = new URL(input instanceof Request ? input.url : input);
+        if (url.searchParams.get('select'))
+          return json({ results: [{ fecha_publicacion: '2026-10-12' }] });
+        return json({
+          total_count: 1,
+          results: [{ ...oferta, enlace_al_contenido: enlace }],
+        });
+      });
+      const cuerpo = datos(
+        await llamar(createJcylMcp(fetchImpl), 'buscar_ofertas_empleo', { q: 'cocineros' }),
+      );
+      expect(cuerpo.ofertas[0].enlace).toBe(esperado);
+    }
   });
 
   it('no deja que comillas ni comodines rompan la consulta', async () => {

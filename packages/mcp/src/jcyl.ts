@@ -32,6 +32,40 @@ const provincia = z
   .max(60)
   .describe('Nombre de la provincia, por ejemplo «Zamora» o «Burgos».');
 
+// El portal guarda los territorios con un código oficial. Se filtra por código para que «León»
+// no arrastre también la fila de toda la comunidad («Castilla León»).
+const TERRITORIOS = [
+  { codigo: '05', nombre: 'Ávila' },
+  { codigo: '09', nombre: 'Burgos' },
+  { codigo: '24', nombre: 'León' },
+  { codigo: '34', nombre: 'Palencia' },
+  { codigo: '37', nombre: 'Salamanca' },
+  { codigo: '40', nombre: 'Segovia' },
+  { codigo: '42', nombre: 'Soria' },
+  { codigo: '47', nombre: 'Valladolid' },
+  { codigo: '49', nombre: 'Zamora' },
+] as const;
+const COMUNIDAD = { codigo: '07', nombre: 'Castilla y León' } as const;
+
+const normalizar = (valor: string) =>
+  valor
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+
+function territorio(nombre: string) {
+  const clave = normalizar(limpiar(nombre));
+  if (clave === 'castilla leon' || clave === 'castilla y leon') return COMUNIDAD;
+  const encontrado = TERRITORIOS.find((t) => normalizar(t.nombre) === clave);
+  if (!encontrado)
+    throw new SourceError(
+      `Territorio no reconocido: «${nombre}». Usa una provincia de Castilla y León (${TERRITORIOS.map((t) => t.nombre).join(', ')}) o «Castilla y León».`,
+    );
+  return encontrado;
+}
+
 const desde = z.iso.date().optional().describe('Fecha mínima del dato, AAAA-MM-DD.');
 const hasta = z.iso.date().optional().describe('Fecha máxima del dato, AAAA-MM-DD.');
 
@@ -133,6 +167,33 @@ async function pedir<T extends z.ZodType>(
   return data;
 }
 
+/** Lee todas las páginas de una consulta (la API admite como mucho 100 filas por página). */
+async function paginar<T>(
+  fetchImpl: Fetch,
+  cache: Cache,
+  dataset: string,
+  params: Record<string, string | undefined>,
+  schema: z.ZodType<T>,
+) {
+  const porPagina = 100;
+  const results: T[] = [];
+  let total = 0;
+  // Las series provinciales rondan las 300 filas; 50 páginas sobran y cortan un bucle infinito.
+  for (let pagina = 0; pagina < 50; pagina++) {
+    const respuesta = await pedir(
+      fetchImpl,
+      cache,
+      dataset,
+      { ...params, limit: String(porPagina), offset: String(pagina * porPagina) },
+      conRegistros(schema),
+    );
+    total = respuesta.total_count;
+    results.push(...respuesta.results);
+    if (respuesta.results.length < porPagina || results.length >= total) break;
+  }
+  return { results, total_count: total, completo: results.length >= total };
+}
+
 /** La fecha máxima del conjunto, que es la única referencia de frescura que publica el portal. */
 async function ultimaFecha(fetchImpl: Fetch, cache: Cache, dataset: string, campo = 'fecha') {
   const respuesta = await pedir(
@@ -177,35 +238,42 @@ async function serie<T extends Registro>(
   desdeValor: string | undefined,
   hastaValor: string | undefined,
 ) {
-  // `like` no distingue mayúsculas y el portal guarda los nombres sin tildes: se pliega la entrada.
+  const elegido = territorio(nombre);
   const filtros = [
-    `nombre_territorio like '%${fold(limpiar(nombre))}%'`,
+    `codigo_territorio='${elegido.codigo}'`,
     ...rangoFechas(desdeValor, hastaValor),
   ];
   const [respuesta, cargado] = await Promise.all([
-    pedir(
+    paginar(
       fetchImpl,
       cache,
       dataset,
-      { where: filtros.join(' and '), order_by: 'fecha desc', limit: '120' },
-      conRegistros(schema),
+      { where: filtros.join(' and '), order_by: 'fecha desc' },
+      schema,
     ),
     ultimaFecha(fetchImpl, cache, dataset),
   ]);
   const datos = respuesta.results;
   if (datos.length === 0)
     return {
-      provincia: nombre,
+      provincia: elegido.nombre,
+      codigo_territorio: elegido.codigo,
       dataset_actualizado_hasta: cargado,
       ultimo: null,
       serie: [],
-      nota: `No consta ningún dato de ${nombre} en el periodo pedido. El conjunto está cargado hasta el ${cargado}; no se devuelve un cero en su lugar.`,
+      nota: `No consta ningún dato de ${elegido.nombre} en el periodo pedido. El conjunto está cargado hasta el ${cargado}; no se devuelve un cero en su lugar.`,
     };
   return {
-    provincia: nombre,
+    provincia: elegido.nombre,
+    codigo_territorio: elegido.codigo,
     dataset_actualizado_hasta: cargado,
     ultimo: datos[0],
     serie: datos,
+    ...(respuesta.completo
+      ? {}
+      : {
+          aviso: `La serie tiene ${respuesta.total_count} registros y se han leído ${datos.length}: la respuesta está cortada.`,
+        }),
   };
 }
 
@@ -219,7 +287,9 @@ function enlace(valor: string | null) {
     url.port !== '' ||
     url.username !== '' ||
     url.password !== '' ||
-    (url.hostname !== 'datosabiertos.jcyl.es' && url.hostname !== 'www.jcyl.es')
+    (url.hostname !== 'datosabiertos.jcyl.es' &&
+      url.hostname !== 'www.jcyl.es' &&
+      url.hostname !== 'empleo.jcyl.es')
   )
     return null;
   return url.toString();
@@ -481,10 +551,15 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
               ),
               ultimaFecha(fetchImpl, consultas, 'calidad-del-aire-del-dia-en-curso', 'dia'),
             ]);
+            const cortada = respuesta.total_count > respuesta.results.length;
             return {
               dataset_actualizado_hasta: cargado,
-              total: respuesta.results.length,
+              total: respuesta.total_count,
+              mostradas: respuesta.results.length,
               mediciones: respuesta.results,
+              aviso: cortada
+                ? `Hay ${respuesta.total_count} mediciones para ese filtro y solo se muestran las ${respuesta.results.length} más recientes: afina por provincia o estación.`
+                : undefined,
               nota:
                 respuesta.results.length === 0
                   ? `No hay mediciones para ese filtro. El conjunto tiene datos hasta el ${cargado}; no se inventa un nivel.`
