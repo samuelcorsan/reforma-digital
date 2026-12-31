@@ -255,12 +255,7 @@ export const polen = z.object({
 
 export const entradaParticipacion = z.object({
   municipio: z.string().trim().min(2).max(80).describe('Municipio, con o sin tildes.'),
-  anio: z
-    .number()
-    .int()
-    .min(1983)
-    .max(2100)
-    .describe('Año de la convocatoria (obligatorio).'),
+  anio: z.number().int().min(1983).max(2100).describe('Año de la convocatoria (obligatorio).'),
   limite_mesas: z
     .number()
     .int()

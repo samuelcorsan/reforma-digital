@@ -73,12 +73,7 @@ const TERRITORIOS = [
 const COMUNIDAD = { codigo: '07', nombre: 'Castilla y León' } as const;
 
 const normalizar = (valor: string) =>
-  valor
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
+  valor.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 function territorio(nombre: string) {
   const clave = normalizar(limpiar(nombre));
@@ -247,10 +242,7 @@ async function serie<T extends Registro>(
   hastaValor: string | undefined,
 ) {
   const elegido = territorio(nombre);
-  const filtros = [
-    `codigo_territorio='${elegido.codigo}'`,
-    ...rangoFechas(desdeValor, hastaValor),
-  ];
+  const filtros = [`codigo_territorio='${elegido.codigo}'`, ...rangoFechas(desdeValor, hastaValor)];
   const [respuesta, cargado] = await Promise.all([
     paginar(
       fetchImpl,
@@ -960,9 +952,7 @@ export function createJcylMcp(fetchImpl: Fetch = fetch) {
                 `El último parte publicado es del ${ultimo}: después de esa fecha (fuera de la campaña de incendios) no consta ningún parte, lo que no significa que no haya habido incendios.`,
               );
             else if (r.total === 0)
-              avisos.push(
-                `No consta ningún parte en esas fechas${prov ? ` para ${prov}` : ''}.`,
-              );
+              avisos.push(`No consta ningún parte en esas fechas${prov ? ` para ${prov}` : ''}.`);
             if (r.nota) avisos.push(r.nota);
             return {
               desde,

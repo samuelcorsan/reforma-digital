@@ -85,9 +85,7 @@ function conFuente(
     const select = url.searchParams.get('select');
     if (
       select &&
-      ['fecha', 'dia', 'fecha_publicacion', 'fecha_fiesta', 'fecha_del_parte'].includes(
-        select,
-      )
+      ['fecha', 'dia', 'fecha_publicacion', 'fecha_fiesta', 'fecha_del_parte'].includes(select)
     ) {
       const fecha =
         select === 'dia'
