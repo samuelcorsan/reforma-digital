@@ -82,8 +82,7 @@ export function finDelDia(dia: string) {
   const parte = (tipo: 'hour' | 'minute') => Number(partes.find((p) => p.type === tipo)?.value);
   const hora = parte('hour');
   const minuto = parte('minute');
-  if (hora * 60 + minuto >= 20 * 60 + 30)
-    return `23:${57 + Math.floor((hora - 20) / 2)}`;
+  if (hora * 60 + minuto >= 20 * 60 + 30) return `23:${57 + Math.floor((hora - 20) / 2)}`;
   return `23:${45 + Math.floor(hora / 2)}`;
 }
 
