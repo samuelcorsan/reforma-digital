@@ -43,7 +43,9 @@ const entradaBuscar = z.object({
     .min(2)
     .max(80)
     .optional()
-    .describe('Parte de la sección, por ejemplo «OTRAS DISPOSICIONES» o «ANUNCIOS».'),
+    .describe(
+      'Parte de la sección o subsección, por ejemplo «OTRAS DISPOSICIONES», «ANUNCIOS» o «particulares».',
+    ),
   desde: z.iso.date().describe('Primera fecha de publicación, AAAA-MM-DD.'),
   hasta: z.iso.date().describe('Última fecha de publicación, AAAA-MM-DD.'),
   limite: z.number().int().min(1).max(50).default(20).describe('Resultados por página (20).'),
@@ -65,8 +67,8 @@ const actoApi = z.object({
   mainEntityOfPage: z.string().optional(),
 });
 const pagina = z.object({
-  totalItems: z.number().optional(),
-  totalPages: z.number().optional(),
+  totalItems: z.number(),
+  totalPages: z.number(),
   // Un mes sin actos llega sin `items`.
   items: z.array(actoApi).optional(),
 });
@@ -142,7 +144,7 @@ async function descargarMes(fetchImpl: Fetch, anio: number, mes: number): Promis
   let paginaActual = 1;
   // Un mes tiene unos cientos de actos; el tope corta un bucle si la fuente deja de paginar.
   while (paginaActual <= 50) {
-    const url = `${BASE_API}/${anio}/${mes}?lang=SPANISH&itemsOfPage=100&currentPage=${paginaActual}`;
+    const url = `${BASE_API}/${anio}/${String(mes).padStart(2, '0')}?lang=SPANISH&itemsOfPage=100&currentPage=${paginaActual}`;
     let response: Response;
     try {
       response = await fetchImpl(url, {
@@ -239,12 +241,13 @@ function parsearSumarioOficial(
     const bloqueActo = m[4] ?? '';
     const enlaceTitulo = /<a href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/.exec(bloqueActo);
     const orden = /<span class="BOPVSumarioOrden">\s*(\d+)\s*<\/span>/.exec(bloqueActo);
-    if (!enlaceTitulo || !orden) continue;
+    const href = enlaceTitulo?.[1];
+    if (!enlaceTitulo || !orden || !href) continue;
     const valorOrden = Number(orden[1]);
     if (!Number.isFinite(valorOrden)) continue;
     let ficha: URL | null = null;
     try {
-      ficha = new URL(enlaceTitulo[1], urlPagina);
+      ficha = new URL(href, urlPagina);
     } catch {
       ficha = null;
     }
@@ -402,7 +405,7 @@ export function createBopvMcp(fetchImpl: Fetch = fetch) {
       {
         title: 'Buscar disposiciones en el BOPV',
         description:
-          'Busca disposiciones del BOPV por palabras del título y sección opcional, entre dos fechas (máximo tres meses). Lee los sumarios oficiales de los boletines del rango (incluida la sección ANUNCIOS) y devuelve resultados paginados con el total y los enlaces oficiales. Si algún sumario oficial no se puede leer, avisa de que esos días son una selección parcial.',
+          'Busca disposiciones del BOPV por palabras del título y sección o subsección opcional, entre dos fechas (máximo tres meses). Lee los sumarios oficiales de los boletines del rango (incluida la sección ANUNCIOS) y devuelve resultados paginados con el total y los enlaces oficiales. Si algún sumario oficial no se puede leer, avisa de que esos días son una selección parcial.',
         inputSchema: entradaBuscar,
         annotations: READ_ONLY_EXTERNAL,
       },
@@ -420,7 +423,10 @@ export function createBopvMcp(fetchImpl: Fetch = fetch) {
             meses.map((m) => pedirMes(fetchImpl, cacheMes, m.anio, m.mes)),
           );
           // Se procesa cada boletín una sola vez: su fecha y su número salen del mes de la API.
-          const boletines = new Map<string, { anio: number; mes: number; numero: number; api: Acto[] }>();
+          const boletines = new Map<
+            string,
+            { anio: number; mes: number; numero: number; api: Acto[] }
+          >();
           for (const acto of porMes.flat()) {
             if (acto.fecha < desde || acto.fecha > hasta) continue;
             const existente = boletines.get(acto.fecha);
@@ -468,12 +474,13 @@ export function createBopvMcp(fetchImpl: Fetch = fetch) {
           const encontrados = actos
             .filter((a) => a.fecha >= desde && a.fecha <= hasta)
             .filter((a) => matches(a.titulo, w))
-            .filter((a) => !seccion || fold(a.seccion).includes(fold(seccion)))
-            .sort(
-              (a, b) =>
-                b.fecha.localeCompare(a.fecha) ||
-                a.orden - b.orden,
-            );
+            .filter(
+              (a) =>
+                !seccion ||
+                fold(a.seccion).includes(fold(seccion)) ||
+                fold(a.subseccion ?? '').includes(fold(seccion)),
+            )
+            .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.orden - b.orden);
           return {
             desde,
             hasta,

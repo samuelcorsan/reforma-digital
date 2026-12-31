@@ -144,7 +144,8 @@ describe('BOPV (EHAA)', () => {
       id: '2026/12/5116',
       numero: '230/2026',
       fecha: '2026-12-01',
-      titulo: 'DECRETO 193/2026, de 17 de noviembre, por el que se regula el premio «Manuel de Irujo» de Justicia.',
+      titulo:
+        'DECRETO 193/2026, de 17 de noviembre, por el que se regula el premio «Manuel de Irujo» de Justicia.',
       seccion: 'DISPOSICIONES GENERALES',
       organismo: 'DEPARTAMENTO DE JUSTICIA Y DERECHOS HUMANOS',
       pdf: 'https://www.euskadi.eus/bopv2/datos/2026/12/2605116a.pdf',
