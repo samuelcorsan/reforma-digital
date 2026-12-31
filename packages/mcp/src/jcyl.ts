@@ -91,52 +91,6 @@ function territorio(nombre: string) {
   return encontrado;
 }
 
-const desde = z.iso.date().optional().describe('Fecha mínima del dato, AAAA-MM-DD.');
-const hasta = z.iso.date().optional().describe('Fecha máxima del dato, AAAA-MM-DD.');
-
-const entradaSerie = z.object({ provincia, desde, hasta });
-const entradaAire = z.object({
-  provincia: provincia.optional().describe('Provincia de la medición.'),
-  estacion: z.string().max(80).optional().describe('Nombre o parte del nombre de la estación.'),
-});
-const entradaOfertas = z.object({
-  q: z.string().max(200).optional().describe('Palabras que deben aparecer en el título.'),
-  provincia: provincia.optional(),
-  limite: z.number().int().min(1).max(50).default(20).describe('Ofertas por respuesta (20).'),
-});
-
-// Un campo obligatorio que falta en la fuente es un error de lectura, nunca un cero.
-const paro = z.object({
-  fecha: z.iso.date(),
-  total: z.number(),
-  mujer: z.number(),
-  varon: z.number(),
-});
-const afiliacion = z.object({ fecha: z.iso.date(), total: z.number() });
-const contratos = z.object({
-  fecha: z.iso.date(),
-  total: z.number(),
-  indefinido: z.number(),
-  temporal: z.number(),
-});
-const aire = z.object({
-  dia: z.iso.date(),
-  hora: z.string(),
-  nombreprovincia: z.string(),
-  nombreestacion: z.string(),
-  contaminantes: z.string(),
-  valor: z.number(),
-});
-const oferta = z.object({
-  titulo: z.string(),
-  provincia: z.string(),
-  fecha_publicacion: z.iso.date().nullable(),
-  descripcion: z.string().nullable(),
-  identificador: z.string().nullable(),
-  enlace_al_contenido: z.string().nullable(),
-});
-
-type Registro = z.output<typeof paro> | z.output<typeof afiliacion> | z.output<typeof contratos>;
 const conRegistros = <T extends z.ZodType>(esquema: T) =>
   z.object({ total_count: z.number(), results: z.array(esquema) });
 
